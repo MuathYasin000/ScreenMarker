@@ -180,6 +180,17 @@ Performance and reliability hardening is implemented across rendering, infrastru
 - `OverlayDrawingController` is disposable, unregisters coordinator/window event subscriptions, releases active mouse capture, and clears active preview state during shutdown.
 - Large retained drawing-state diagnostics are covered by automated tests using 5,000 finalized simple drawing objects.
 
+## Phase 12 Packaging And Release
+
+Release packaging is implemented through project metadata, scripts, and installer definition files:
+
+- `ScreenMarker.App` defines release metadata, stable version `1.0.0`, product/company metadata, `win-x64` as the primary runtime identifier, and a committed application icon.
+- `scripts/restore.ps1`, `build.ps1`, `test.ps1`, and `run.ps1` provide reproducible developer commands.
+- `scripts/publish-portable.ps1` produces a self-contained single-file portable executable under `artifacts/publish/win-x64/`.
+- `scripts/verify-release.ps1` runs restore/build/tests/publish, checks published executable metadata, verifies no mutable `settings.json` is embedded in the publish output, launches the published executable with `--smoke-test`, and writes a release-verification summary under `artifacts/logs/`.
+- `installer/ScreenMarker.wxs` defines a WiX v4 per-user installer under `%LOCALAPPDATA%\Programs\ScreenMarker` with Start menu shortcut support and optional public properties for desktop shortcut and start-with-Windows registration.
+- `scripts/package-installer.ps1` builds the WiX installer when the `wix` command is available. When WiX is absent, it writes a prerequisite report under `artifacts/installer/` and does not download installer tooling.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

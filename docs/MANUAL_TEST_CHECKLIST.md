@@ -102,7 +102,9 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Automated tests pass.
 - [ ] Portable publish succeeds.
 - [ ] Published executable launches without relying on development output.
-- [ ] Installer generation succeeds where tooling is available.
+- [ ] Release verification script succeeds.
+- [ ] Installer generation succeeds where WiX tooling is available.
+- [ ] Installer script reports a clear prerequisite when WiX is unavailable.
 - [ ] Installer installs per-user by default.
 - [ ] Uninstall works.
 - [ ] Upgrade works.

@@ -14,37 +14,65 @@ The completed ScreenMarker release must provide:
 
 ## Portable Publish Strategy
 
-Portable publishing will target `win-x64` and use self-contained single-file output:
+Portable publishing targets `win-x64` and uses self-contained single-file output:
 
 ```powershell
-dotnet publish src/ScreenMarker.App/ScreenMarker.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/publish/win-x64
+./scripts/publish-portable.ps1
 ```
 
-The release verification script must confirm the expected executable exists, metadata is present, settings files are not incorrectly embedded as mutable defaults, and a smoke-test instance can launch and close cleanly.
+Equivalent direct command:
+
+```powershell
+dotnet publish src/ScreenMarker.App/ScreenMarker.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=false -o artifacts/publish/win-x64
+```
+
+The expected executable is:
+
+```text
+artifacts/publish/win-x64/ScreenMarker.exe
+```
+
+Release verification confirms the executable exists, metadata is present, settings files are not incorrectly embedded as mutable defaults, and a smoke-test instance launches and exits cleanly:
+
+```powershell
+./scripts/verify-release.ps1
+```
 
 ## Installer Strategy
 
-Phase 0 did not find WiX, Inno Setup, or NSIS command-line tools in PATH.
+Phase 0 and Phase 12 did not find WiX, Inno Setup, or NSIS command-line tools in PATH.
 
-The preferred installer path is a reproducible committed installer definition under `installer/`, using a stable, pinned WiX Toolset version through a local .NET tool manifest if that proves available and suitable. If WiX cannot produce the required installer executable in the local environment, the packaging script must report the missing prerequisite clearly rather than downloading opaque executable tooling without permission.
+The installer path is a reproducible committed WiX v4 definition under `installer/ScreenMarker.wxs`. If the `wix` command is available, run:
+
+```powershell
+./scripts/package-installer.ps1
+```
+
+If WiX cannot be found in the local environment, the packaging script writes `artifacts/installer/installer-prerequisite.txt` and exits without downloading opaque executable tooling.
 
 Installer requirements:
 
 - Per-user installation by default.
 - Start menu shortcut.
-- Optional desktop shortcut.
+- Optional desktop shortcut through `INSTALLDESKTOPSHORTCUT=1`.
 - Uninstall.
 - Upgrade.
-- Optional start-with-Windows choice.
-- Clean preservation or removal choice for user settings.
+- Optional start-with-Windows registration through `STARTWITHWINDOWS=1`.
+- User settings are stored outside the install directory and are preserved by default.
 
 ## Code Signing
 
-Code signing requires a real private signing certificate and is not available in this repository. The release process must document the exact signing command once a certificate is provided, but it must not claim unsigned binaries are signed.
+Code signing requires a real private signing certificate and is not available in this repository. The release process documents the signing shape, but it must not claim unsigned binaries are signed.
+
+Example signing command once a real certificate is available:
+
+```powershell
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a artifacts/publish/win-x64/ScreenMarker.exe
+```
 
 ## Release Scripts
 
-The following scripts are planned:
+The following scripts are implemented:
 
 - `scripts/restore.ps1`
 - `scripts/build.ps1`
@@ -54,9 +82,22 @@ The following scripts are planned:
 - `scripts/package-installer.ps1`
 - `scripts/verify-release.ps1`
 
-Script outputs are planned under:
+Script outputs are written under:
 
 - `artifacts/publish/win-x64/`
 - `artifacts/installer/`
 - `artifacts/logs/`
 - `artifacts/test-results/`
+
+## Clean Clone Verification
+
+From a clean clone on Windows with .NET SDK `10.0.301` or a compatible stable .NET 10 SDK:
+
+```powershell
+dotnet restore ScreenMarker.sln
+dotnet build ScreenMarker.sln -c Release --no-restore
+dotnet test ScreenMarker.sln -c Release --no-build
+./scripts/verify-release.ps1
+```
+
+WiX is required only for generating an installer executable. Without WiX, release verification still passes and reports installer packaging as skipped.

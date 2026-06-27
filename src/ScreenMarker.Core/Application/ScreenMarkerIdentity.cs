@@ -10,7 +10,7 @@ public sealed record ScreenMarkerIdentity(
         ProductName: "ScreenMarker",
         CompanyName: "ScreenMarker",
         SettingsDirectoryName: "ScreenMarker",
-        Version: new Version(0, 1, 0, 0));
+        Version: new Version(1, 0, 0, 0));
 
     public string DisplayVersion => Version.ToString(fieldCount: 3);
 }

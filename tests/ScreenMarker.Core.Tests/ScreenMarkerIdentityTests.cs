@@ -12,6 +12,6 @@ public sealed class ScreenMarkerIdentityTests
         Assert.Equal("ScreenMarker", identity.ProductName);
         Assert.Equal("ScreenMarker", identity.CompanyName);
         Assert.Equal("ScreenMarker", identity.SettingsDirectoryName);
-        Assert.Equal("0.1.0", identity.DisplayVersion);
+        Assert.Equal("1.0.0", identity.DisplayVersion);
     }
 }

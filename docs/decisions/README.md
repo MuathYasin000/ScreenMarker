@@ -8,3 +8,4 @@ Current decisions:
 - `0002-retained-wpf-overlay.md`
 - `0003-settings-hotkeys-packaging.md`
 - `0004-tray-single-instance-lifecycle.md`
+- `0005-release-automation-and-wix.md`

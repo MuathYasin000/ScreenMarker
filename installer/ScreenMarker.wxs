@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="ScreenMarker"
+    Manufacturer="ScreenMarker"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="{C0AF8B35-19A9-4DA5-BA58-A5C8111050C6}"
+    Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of ScreenMarker is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="INSTALLDESKTOPSHORTCUT" Value="0" />
+    <Property Id="STARTWITHWINDOWS" Value="0" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="InstallFolder" Name="ScreenMarker" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="ScreenMarker">
+        <Component Id="StartMenuShortcutComponent" Guid="{C71CF93B-BCB9-44D9-8C4C-66C20D82B406}">
+          <Shortcut Id="StartMenuShortcut" Name="ScreenMarker" Target="[InstallFolder]ScreenMarker.exe" WorkingDirectory="InstallFolder" />
+          <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall" />
+          <RegistryValue Root="HKCU" Key="Software\ScreenMarker\ScreenMarker" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcutComponent" Guid="{FB6A3338-156F-43C1-8831-D68EDAB6D35C}">
+        <Condition>INSTALLDESKTOPSHORTCUT="1"</Condition>
+        <Shortcut Id="DesktopShortcut" Name="ScreenMarker" Target="[InstallFolder]ScreenMarker.exe" WorkingDirectory="InstallFolder" />
+        <RegistryValue Root="HKCU" Key="Software\ScreenMarker\ScreenMarker" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <DirectoryRef Id="InstallFolder">
+      <Component Id="StartWithWindowsComponent" Guid="{1F96E005-35C3-4140-801A-2B2824148E64}">
+        <Condition>STARTWITHWINDOWS="1"</Condition>
+        <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="ScreenMarker" Type="string" Value="&quot;[InstallFolder]ScreenMarker.exe&quot; --minimized" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="MainFeature" Title="ScreenMarker" Level="1">
+      <ComponentGroupRef Id="PublishedApplicationFiles" />
+      <ComponentRef Id="StartMenuShortcutComponent" />
+      <ComponentRef Id="DesktopShortcutComponent" />
+      <ComponentRef Id="StartWithWindowsComponent" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="PublishedApplicationFiles" Directory="InstallFolder">
+      <Files Include="$(var.PublishDir)\**\*" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>

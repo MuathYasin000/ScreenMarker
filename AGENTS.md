@@ -4,9 +4,9 @@ ScreenMarker is being built as a phased Windows 11 desktop application. Treat th
 
 ## Current Gate
 
-Phase 11 is the active completed phase after this commit. Do not begin Phase 12 unless the user explicitly instructs you to do so.
+Phase 12 is the active completed phase after this commit. All planned implementation phases are complete.
 
-Phase 12 is allowed to add packaging and release work: application icon, version metadata, publish scripts, portable executable generation, installer definition/generation where tooling is available, release verification, clean-clone build verification guidance, and release documentation. It must not introduce unrelated feature work beyond packaging/release acceptance criteria.
+Future work should be handled as maintenance or a newly documented phase. Keep release scripts, docs, and tests current when changing behavior.
 
 ## Required Workflow
 

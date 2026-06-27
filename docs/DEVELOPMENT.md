@@ -13,13 +13,13 @@ Phase 0 verified the following local environment:
 - Visual Studio Managed Desktop workload.
 - Windows SDKs `10.0.22621.0` and `10.0.26100.0`.
 
-No WiX, Inno Setup, or NSIS command-line installer tools were found in PATH during Phase 0.
+No WiX, Inno Setup, or NSIS command-line installer tools were found in PATH during Phase 0 or Phase 12. Installer generation is still scripted and will run automatically when WiX v4 or later is installed.
 
 ## Phase Discipline
 
 Development proceeds phase by phase. Before starting a phase, inspect the repository, summarize current state, list files to change, and state acceptance criteria. At the end of a phase, run the relevant restore, build, and test commands that apply to the artifacts that exist.
 
-Phase 11 completed performance and reliability hardening. Continue to follow the phase gate in `AGENTS.md` before starting packaging and release work.
+Phase 12 completed packaging and release automation. Future work should continue to update the phase/status documentation and release scripts when behavior changes.
 
 ## Planned Commands
 
@@ -37,7 +37,7 @@ WPF startup smoke test:
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test
 ```
 
-After scripts are introduced, equivalent script entry points will be maintained under `scripts/`:
+Equivalent script entry points are maintained under `scripts/`:
 
 ```powershell
 ./scripts/restore.ps1
@@ -48,6 +48,20 @@ After scripts are introduced, equivalent script entry points will be maintained 
 ./scripts/package-installer.ps1
 ./scripts/verify-release.ps1
 ```
+
+To create the portable release:
+
+```powershell
+./scripts/publish-portable.ps1
+```
+
+To verify the release end to end:
+
+```powershell
+./scripts/verify-release.ps1
+```
+
+The verifier restores, builds, tests, publishes, checks metadata, launches the published executable with `--smoke-test`, and records `artifacts/logs/release-verification.json`.
 
 ## Coding Standards
 

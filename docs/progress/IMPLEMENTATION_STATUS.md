@@ -1296,4 +1296,186 @@ Final validation:
 - Release verification scripts.
 - Clean-clone packaging verification.
 
-Do not begin Phase 12 until explicitly instructed.
+## Phase 12 - Packaging and Release
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `9d7777a Phase 11 performance and reliability`
+- .NET SDK: `10.0.301`
+- Windows: Windows 11 Pro, version `10.0.26200`, 64-bit.
+- Build tools found in PATH: `dotnet`, `git`, and `pwsh`.
+- Installer command-line tools not found in PATH: `wix`, `candle`, `light`, `iscc`, and `makensis`.
+- Previous phase acceptance criteria verified through existing Phase 11 code, tests, documentation, and clean Git status:
+  - Retained-scene diagnostics existed.
+  - Diagnostics log writer existed.
+  - Overlay display-change and sleep/resume hardening existed.
+  - Drawing-controller disposal and event cleanup existed.
+  - Phase 11 recorded 61 passing tests and passing app/overlay/notebook/tray/settings smoke tests.
+
+### Files Changed During Phase 12
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DEVELOPMENT.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/RELEASE.md`
+- `docs/TESTING.md`
+- `docs/decisions/README.md`
+- `docs/decisions/0005-release-automation-and-wix.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `installer/README.md`
+- `installer/ScreenMarker.wxs`
+- `scripts/common.ps1`
+- `scripts/restore.ps1`
+- `scripts/build.ps1`
+- `scripts/test.ps1`
+- `scripts/run.ps1`
+- `scripts/publish-portable.ps1`
+- `scripts/package-installer.ps1`
+- `scripts/verify-release.ps1`
+- `src/ScreenMarker.App/Assets/ScreenMarker.ico`
+- `src/ScreenMarker.App/ScreenMarker.App.csproj`
+- `src/ScreenMarker.Core/Application/ScreenMarkerIdentity.cs`
+- `tests/ScreenMarker.Core.Tests/ScreenMarkerIdentityTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+
+### Implementation Summary
+
+- Added a committed application icon and wired it through `ApplicationIcon`.
+- Added release metadata to the app project:
+  - Version `1.0.0`
+  - Assembly/File version `1.0.0.0`
+  - Product/company/description/copyright metadata
+  - Stable informational version without automatic source-revision suffix
+  - Primary runtime identifier `win-x64`
+- Updated `ScreenMarkerIdentity` to version `1.0.0`.
+- Added PowerShell release scripts:
+  - `restore.ps1`
+  - `build.ps1`
+  - `test.ps1`
+  - `run.ps1`
+  - `publish-portable.ps1`
+  - `package-installer.ps1`
+  - `verify-release.ps1`
+- `publish-portable.ps1` produces `artifacts/publish/win-x64/ScreenMarker.exe`.
+- `verify-release.ps1` restores, builds, tests, publishes, checks executable metadata, checks that mutable `settings.json` is not embedded, launches the published executable with `--smoke-test`, invokes installer packaging, and writes `artifacts/logs/release-verification.json`.
+- Added `installer/ScreenMarker.wxs`, a WiX v4 per-user installer definition targeting `%LOCALAPPDATA%\Programs\ScreenMarker`.
+- The WiX definition includes Start menu shortcut support plus optional public properties for desktop shortcut (`INSTALLDESKTOPSHORTCUT=1`) and start-with-Windows (`STARTWITHWINDOWS=1`).
+- `package-installer.ps1` builds an MSI when `wix` is available. On this machine, where WiX is absent, it writes `artifacts/installer/installer-prerequisite.txt` and reports installer packaging as skipped.
+- Added release layout tests for required scripts, installer definition, icon asset, and app release metadata.
+- Added architecture decision `0005-release-automation-and-wix.md`.
+- Updated release, development, testing, architecture, README, manual checklist, and agent gate documentation.
+
+### Commands Executed
+
+Initial inspection and verification:
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline --decorate -6`
+  - Result: latest commit was `9d7777a Phase 11 performance and reliability`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315`, `10.0.301`.
+- `Get-CimInstance Win32_OperatingSystem`
+  - Result: Windows 11 Pro, version `10.0.26200`, 64-bit.
+- `Get-Command dotnet,git,pwsh,msbuild,nuget,wix,candle,light,iscc,makensis -ErrorAction SilentlyContinue`
+  - Result: `dotnet`, `git`, and `pwsh` found; installer command-line tools were not found in PATH.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/RELEASE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, and all architecture decisions.
+- `rg -n "AssemblyName|ApplicationIcon|Version|Product|Company|ScreenMarker.dll|ScreenMarker.exe|settings.json|publish-portable|verify-release|package-installer" . -g '!bin/**' -g '!obj/**' -g '!artifacts/**'`
+
+Development checks:
+
+- `dotnet build ScreenMarker.sln -c Release`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test tests/ScreenMarker.Infrastructure.Tests/ScreenMarker.Infrastructure.Tests.csproj -c Release --no-build`
+  - Result: succeeded; 21 passed, 0 failed, 0 skipped.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/restore.ps1`
+  - First result: failed because `scripts/common.ps1` interpolated `$exitCode:` without braces.
+  - Resolution: changed the interpolation to `${exitCode}`.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/restore.ps1`
+  - Result after fix: succeeded; all projects up to date.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Configuration Release -NoRestore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/test.ps1 -Configuration Release -NoBuild`
+  - Result: succeeded; 63 passed, 0 failed, 0 skipped.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/publish-portable.ps1 -Configuration Release -Runtime win-x64 -SkipRestore`
+  - First result: failed with `NETSDK1047` because normal restore had not produced a `net10.0-windows/win-x64` asset target.
+  - Resolution: added `RuntimeIdentifiers` with `win-x64` to the app project and reran restore.
+- `dotnet restore ScreenMarker.sln`
+  - Result after adding the runtime identifier: succeeded.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/publish-portable.ps1 -Configuration Release -Runtime win-x64 -SkipRestore`
+  - Result after fix: succeeded and produced `artifacts/publish/win-x64/ScreenMarker.exe`.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/package-installer.ps1`
+  - Result: succeeded with installer status `Skipped`; WiX Toolset command-line tooling was not found in PATH and a prerequisite report was written.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
+  - First result: failed because the script used a C#-style named argument in `$process.Kill(entireProcessTree: $true)`.
+  - Resolution: changed the call to `$process.Kill($true)`.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
+  - Second result: failed because the settings-file check assumed `Get-ChildItem` returned an object with `.Count` when no settings files existed.
+  - Resolution: wrapped the result in an array.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
+  - Result after fixes: succeeded; build passed, tests passed, publish passed, published executable smoke test passed, installer packaging was skipped with a WiX prerequisite report.
+- `dotnet build ScreenMarker.sln -c Release --no-restore` and `dotnet test ScreenMarker.sln -c Release --no-build` were also run in parallel once:
+  - Result: both succeeded, but the build emitted two transient MSBuild copy warnings because the test host had locked assemblies.
+  - Resolution: reran the build sequentially for final validation.
+
+Final validation:
+
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 63 passed, 0 failed, 0 skipped.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
+  - Result: succeeded.
+  - Release verification summary:
+    - Status: `Passed`
+    - Runtime: `win-x64`
+    - Executable: `artifacts/publish/win-x64/ScreenMarker.exe`
+    - FileVersion: `1.0.0.0`
+    - ProductVersion: `1.0.0`
+    - InstallerStatus: `Skipped` because WiX was not installed.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `Get-ChildItem artifacts/publish/win-x64`
+  - Result: published output contained `ScreenMarker.exe` and WPF native runtime support files.
+
+### Acceptance Criteria Result
+
+- Application icon: complete.
+- Version metadata: complete.
+- Publish script: complete.
+- Portable self-contained executable: complete.
+- Published executable smoke launch: complete.
+- Installer definition: complete through WiX v4 source.
+- Installer generation where tooling is available: implemented; local result skipped because WiX is not installed.
+- Clear missing-installer-tool prerequisite reporting: complete.
+- Release verification script: complete.
+- Clean-clone build verification guidance: complete in `docs/RELEASE.md`.
+- Documentation updates: complete.
+- Automated tests: complete.
+- Restore/build/tests/release verification: complete with final zero-warning build.
+
+### Explicitly Not Implemented In Phase 12
+
+- Code signing, because no real private signing certificate was provided.
+- Auto-update, cloud sync, OCR, screenshots, collaboration, plugins, and other future-feature ideas.
+
+All planned implementation phases are complete.

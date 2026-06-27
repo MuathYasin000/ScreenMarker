@@ -4,9 +4,21 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <AssemblyName>ScreenMarker</AssemblyName>
     <RootNamespace>ScreenMarker.App</RootNamespace>
     <ApplicationManifest>App.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\ScreenMarker.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Company>ScreenMarker</Company>
+    <Product>ScreenMarker</Product>
+    <Authors>ScreenMarker</Authors>
+    <Description>Windows screen annotation overlay for drawing, shapes, notebook mode, shortcuts, and tray workflows.</Description>
+    <Copyright>Copyright 2026 ScreenMarker contributors</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

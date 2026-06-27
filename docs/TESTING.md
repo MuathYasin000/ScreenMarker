@@ -260,3 +260,28 @@ dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
 Result: 61 passed, 0 failed, 0 skipped.
+
+## Phase 12 Test Status
+
+Phase 12 adds tests for:
+
+- Required release script existence.
+- WiX installer definition existence.
+- Application icon existence.
+- App project release metadata.
+
+The Phase 12 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 63 passed, 0 failed, 0 skipped.
+
+The release verification script also passed:
+
+```powershell
+./scripts/verify-release.ps1
+```
+
+Result: passed; portable executable smoke test succeeded; installer packaging was skipped with a WiX prerequisite report because `wix` was not installed.

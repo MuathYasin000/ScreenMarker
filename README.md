@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 11: performance and reliability. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from a WPF settings window, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, and cleanly detach overlay input resources during shutdown.
+This repository is at Phase 12: packaging and release. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from a WPF settings window, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, cleanly detach overlay input resources during shutdown, and publish a self-contained portable `win-x64` executable with release verification.
 
-The next authorized phase is Phase 12, which will add packaging and release automation.
+All planned implementation phases are complete. Installer generation is wired through WiX and is skipped with a prerequisite report on machines where the `wix` command is not installed.
 
 ## Repository Discovery Snapshot
 
@@ -73,6 +73,14 @@ dotnet build ScreenMarker.sln -c Release --no-restore
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
+Or use the script wrappers:
+
+```powershell
+./scripts/restore.ps1
+./scripts/build.ps1 -NoRestore
+./scripts/test.ps1 -NoBuild
+```
+
 To run the WPF startup smoke test:
 
 ```powershell
@@ -109,10 +117,22 @@ Tray behavior:
 - Double-click the icon to resume freehand drawing.
 - Right-click the icon for Resume Drawing, Settings, Clear Drawings, and Exit.
 
-Portable publishing is planned to use:
+Portable publishing:
 
 ```powershell
-dotnet publish src/ScreenMarker.App/ScreenMarker.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/publish/win-x64
+./scripts/publish-portable.ps1
+```
+
+Release verification:
+
+```powershell
+./scripts/verify-release.ps1
+```
+
+Installer packaging:
+
+```powershell
+./scripts/package-installer.ps1
 ```
 
 ## Documentation
