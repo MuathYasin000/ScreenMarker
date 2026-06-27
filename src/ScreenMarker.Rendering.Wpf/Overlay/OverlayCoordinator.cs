@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using ScreenMarker.Rendering.Wpf.Monitors;
 using ScreenMarker.Rendering.Wpf.Native;
+using WpfApplication = System.Windows.Application;
 
 namespace ScreenMarker.Rendering.Wpf.Overlay;
 
@@ -16,6 +17,7 @@ public sealed class OverlayCoordinator : IOverlayCoordinator
         _monitorEnumerator = monitorEnumerator;
         _nativeService = nativeService;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
     }
 
     public event EventHandler? WindowsChanged;
@@ -71,12 +73,48 @@ public sealed class OverlayCoordinator : IOverlayCoordinator
         }
 
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         CloseWindows();
         _disposed = true;
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)
     {
+        RefreshAndShowOverlaysOnDispatcher();
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume)
+        {
+            RefreshAndShowOverlaysOnDispatcher();
+        }
+    }
+
+    private void RefreshAndShowOverlaysOnDispatcher()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        var dispatcher = WpfApplication.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            _ = dispatcher.BeginInvoke(RefreshAndShowOverlaysIfAlive);
+            return;
+        }
+
+        RefreshAndShowOverlaysIfAlive();
+    }
+
+    private void RefreshAndShowOverlaysIfAlive()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
         RefreshOverlays();
         ShowOverlays();
     }

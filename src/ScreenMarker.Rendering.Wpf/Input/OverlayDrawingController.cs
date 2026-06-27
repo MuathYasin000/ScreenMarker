@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.History;
+using ScreenMarker.Rendering.Wpf.Diagnostics;
 using ScreenMarker.Rendering.Wpf.Notebook;
 using ScreenMarker.Rendering.Wpf.Overlay;
 using ScreenMarker.Rendering.Wpf.Rendering;
@@ -21,6 +22,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private OverlayWindow? _activeWindow;
     private CanvasPoint? _shapeStart;
     private CanvasPoint? _shapeCurrent;
+    private bool _disposed;
 
     public OverlayDrawingController(
         IOverlayCoordinator overlayCoordinator,
@@ -43,11 +45,19 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void SetHistoryLimit(int maximumUndoActions)
     {
+        ThrowIfDisposed();
         _history.MaximumUndoActions = maximumUndoActions;
+    }
+
+    public OverlayDrawingDiagnostics CaptureDiagnostics()
+    {
+        ThrowIfDisposed();
+        return OverlayDrawingDiagnostics.From(CurrentState, ToolMode, IsNotebookModeEnabled);
     }
 
     public void Show()
     {
+        ThrowIfDisposed();
         _overlayCoordinator.ShowOverlays();
         AttachWindows();
         ApplyNotebookModeToWindows();
@@ -57,26 +67,31 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void ActivateFreehand()
     {
+        ThrowIfDisposed();
         ActivateTool(OverlayToolMode.Freehand);
     }
 
     public void ActivateLine()
     {
+        ThrowIfDisposed();
         ActivateTool(OverlayToolMode.Line);
     }
 
     public void ActivateArrow()
     {
+        ThrowIfDisposed();
         ActivateTool(OverlayToolMode.Arrow);
     }
 
     public void ActivateRectangle()
     {
+        ThrowIfDisposed();
         ActivateTool(OverlayToolMode.Rectangle);
     }
 
     public void ToggleNotebookMode()
     {
+        ThrowIfDisposed();
         if (IsNotebookModeEnabled)
         {
             ExitNotebookMode();
@@ -89,6 +104,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void EnterNotebookMode()
     {
+        ThrowIfDisposed();
         Show();
         CancelActiveAction();
         IsNotebookModeEnabled = true;
@@ -105,6 +121,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void ExitNotebookMode()
     {
+        ThrowIfDisposed();
         CancelActiveAction();
         IsNotebookModeEnabled = false;
         ToolMode = OverlayToolMode.Idle;
@@ -115,6 +132,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void ExitDrawingMode()
     {
+        ThrowIfDisposed();
         CancelActiveAction();
         IsNotebookModeEnabled = false;
         ToolMode = OverlayToolMode.Idle;
@@ -125,6 +143,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void Clear()
     {
+        ThrowIfDisposed();
         CancelActiveAction();
         if (_history.CurrentState.Elements.Count == 0)
         {
@@ -137,6 +156,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public bool Undo()
     {
+        ThrowIfDisposed();
         CancelActiveAction();
         var changed = _history.Undo();
         if (changed)
@@ -149,6 +169,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public bool Redo()
     {
+        ThrowIfDisposed();
         CancelActiveAction();
         var changed = _history.Redo();
         if (changed)
@@ -159,8 +180,28 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         return changed;
     }
 
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _overlayCoordinator.WindowsChanged -= OnOverlayWindowsChanged;
+        ReleaseActiveCapture();
+        ClearActiveData();
+
+        foreach (var window in _attachedWindows.ToArray())
+        {
+            DetachWindow(window);
+        }
+
+        _disposed = true;
+    }
+
     private void ActivateTool(OverlayToolMode mode)
     {
+        ThrowIfDisposed();
         Show();
         CancelActiveAction();
         ToolMode = mode;
@@ -188,6 +229,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void OnOverlayWindowsChanged(object? sender, EventArgs e)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         AttachWindows();
         ApplyNotebookModeToWindows();
         ApplyWindowInteractivity();
@@ -196,6 +242,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void AttachWindows()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         foreach (var window in _overlayCoordinator.Windows)
         {
             if (!_attachedWindows.Add(window))
@@ -218,12 +269,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             return;
         }
 
-        window.MouseLeftButtonDown -= OnMouseLeftButtonDown;
-        window.MouseMove -= OnMouseMove;
-        window.MouseLeftButtonUp -= OnMouseLeftButtonUp;
-        window.KeyDown -= OnKeyDown;
-        window.Closed -= OnWindowClosed;
-        _attachedWindows.Remove(window);
+        DetachWindow(window);
 
         if (_activeWindow == window)
         {
@@ -234,8 +280,27 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         }
     }
 
+    private void DetachWindow(OverlayWindow window)
+    {
+        if (!_attachedWindows.Remove(window))
+        {
+            return;
+        }
+
+        window.MouseLeftButtonDown -= OnMouseLeftButtonDown;
+        window.MouseMove -= OnMouseMove;
+        window.MouseLeftButtonUp -= OnMouseLeftButtonUp;
+        window.KeyDown -= OnKeyDown;
+        window.Closed -= OnWindowClosed;
+    }
+
     private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         if (ToolMode == OverlayToolMode.Idle || sender is not OverlayWindow window)
         {
             return;
@@ -253,6 +318,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void OnMouseMove(object sender, MouseEventArgs e)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         if (_activeWindow is null || sender != _activeWindow || e.LeftButton != MouseButtonState.Pressed)
         {
             return;
@@ -272,6 +342,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void OnMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         if (_activeWindow is null || sender != _activeWindow)
         {
             return;
@@ -295,6 +370,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             if (HasActiveAction)
@@ -364,7 +444,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void ReleaseActiveCapture()
     {
-        if (_activeWindow is not null)
+        if (_activeWindow is { IsMouseCaptured: true })
         {
             _activeWindow.ReleaseMouseCapture();
         }
@@ -421,5 +501,10 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private static CanvasPoint ToVirtualPoint(Window window, Point point)
     {
         return new CanvasPoint(window.Left + point.X, window.Top + point.Y);
+    }
+
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ScreenMarker.Core.Application;
 using ScreenMarker.Core.Settings;
 using ScreenMarker.Core.Tools;
+using ScreenMarker.Infrastructure.Diagnostics;
 using ScreenMarker.Infrastructure.Hotkeys;
 using ScreenMarker.Infrastructure.Profiles;
 using ScreenMarker.Infrastructure.Settings;
@@ -25,6 +26,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<JsonSerializerOptions>(_ => SettingsJsonOptions.Create());
         services.AddSingleton<SettingsMigrationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
+        services.AddSingleton<IDiagnosticsLogWriter, DiagnosticsLogWriter>();
         services.AddSingleton<ShortcutProfileService>();
         services.AddSingleton<IStartupRegistry, RegistryStartupRegistry>();
         services.AddSingleton<IStartupRegistrationService, StartupRegistrationService>();

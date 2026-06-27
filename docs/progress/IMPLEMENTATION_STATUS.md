@@ -1168,4 +1168,132 @@ Final validation:
 - Publishing and installer scripts.
 - Auto-update UI.
 
-Do not begin Phase 11 until explicitly instructed.
+## Phase 11 - Performance and Reliability
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `440a8ac Phase 10 settings interface`
+- .NET SDK: `10.0.301`
+- Windows: Windows 11 Pro, version `10.0.26200`, 64-bit.
+- Build tools found in PATH: `dotnet`, `git`, and `pwsh`.
+- Installer command-line tools not found in PATH: `wix`, `candle`, `light`, `iscc`, and `makensis`.
+- Previous phase acceptance criteria verified through existing Phase 10 code, tests, documentation, and clean Git status:
+  - Settings window, settings view model, and settings window service existed.
+  - General, Appearance, Drawing, Keyboard, and Advanced settings sections existed.
+  - Shortcut capture, conflict detection, import/export, runtime apply, and settings smoke test existed.
+  - Phase 10 recorded 58 passing tests and passing app/overlay/notebook/tray/settings smoke tests.
+
+### Files Changed During Phase 11
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DEVELOPMENT.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.Infrastructure/DependencyInjection/InfrastructureServiceCollectionExtensions.cs`
+- `src/ScreenMarker.Infrastructure/Diagnostics/`
+- `src/ScreenMarker.Rendering.Wpf/Diagnostics/OverlayDrawingDiagnostics.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/OverlayCoordinator.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/DiagnosticsLogWriterTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayDrawingDiagnosticsTests.cs`
+
+### Implementation Summary
+
+- Added `OverlayDrawingDiagnostics` to capture retained drawing element counts, point counts, active tool mode, and notebook state without live WPF rendering.
+- Added large-object diagnostics coverage for 5,000 finalized line elements.
+- Added `DiagnosticsLogWriter` for sanitized tab-delimited diagnostics logs under the per-user ScreenMarker data folder.
+- Registered diagnostics logging through infrastructure dependency injection.
+- Startup diagnostics now log rendering tier, hardware-acceleration availability, monitor bounds/DPI, rendering settings, process memory context, and retained drawing counts when diagnostics are enabled.
+- Fatal startup exceptions are logged through the diagnostics writer when the dependency-injection container is available, even if optional diagnostics are disabled.
+- Diagnostics logging failures are treated as non-fatal for recoverable file/native diagnostics failures.
+- `OverlayCoordinator` now handles `SystemEvents.PowerModeChanged` resume notifications in addition to display settings changes, marshaling overlay refresh work to the WPF dispatcher when needed.
+- `OverlayDrawingController` now implements `IDisposable`, unregisters coordinator/window event subscriptions, releases active mouse capture, and clears active preview state during shutdown.
+- Manual checklist and architecture/testing documentation were updated for diagnostics, sleep/resume, large-scene behavior, and cleanup expectations.
+
+### Commands Executed
+
+Initial inspection and verification:
+
+- `Get-Location`
+  - Result: current directory was the Codex workspace.
+- `Get-ChildItem`
+  - Result: workspace contained `outputs` and `work`.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline --decorate -5`
+  - Result: latest commit was `440a8ac Phase 10 settings interface`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, and all architecture decisions.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315`, `10.0.301`.
+- `Get-CimInstance Win32_OperatingSystem`
+  - Result: Windows 11 Pro, version `10.0.26200`, 64-bit.
+- `Get-Command dotnet,git,pwsh,msbuild,nuget,wix,candle,light,iscc,makensis -ErrorAction SilentlyContinue`
+  - Result: `dotnet`, `git`, and `pwsh` found; installer command-line tools were not found in PATH.
+- `rg --files -g '!bin/**' -g '!obj/**' src tests docs`
+- `rg -n "Phase 11|performance|diagnostics|DisplaySettingsChanged|PowerMode|Dispose\(|IDisposable|CaptureDiagnostics|DiagnosticsEnabled|IRenderingDiagnosticsProvider|RenderingDiagnostics" src tests docs AGENTS.md README.md -g '!bin/**' -g '!obj/**'`
+
+Development checks:
+
+- `dotnet build ScreenMarker.sln -c Release`
+  - First result: failed because `App.xaml.cs` referenced `IOException` without importing `System.IO`.
+  - Resolution: added the missing namespace import.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Result after fix: succeeded with 0 warnings and 0 errors.
+- `dotnet test tests/ScreenMarker.Rendering.Tests/ScreenMarker.Rendering.Tests.csproj -c Release --no-build`
+  - Result: succeeded; 14 passed, 0 failed, 0 skipped.
+- `dotnet test tests/ScreenMarker.Infrastructure.Tests/ScreenMarker.Infrastructure.Tests.csproj -c Release --no-build`
+  - Result: succeeded; 19 passed, 0 failed, 0 skipped.
+
+Final validation:
+
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 61 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Profiling/diagnostics hooks: complete through rendering, monitor, process, memory, settings, and retained-scene startup diagnostics.
+- Large-object testing: complete for 5,000 finalized simple drawing objects.
+- Lifecycle cleanup review: complete for drawing-controller overlay window subscriptions, active mouse capture, and preview state.
+- Display-change hardening: complete through dispatcher-safe overlay refresh.
+- Sleep/resume hardening: complete through `SystemEvents.PowerModeChanged` resume handling.
+- Diagnostics: complete through sanitized per-user logs and non-fatal diagnostics failure handling.
+- Memory/CPU review: complete through retained-scene diagnostics, no added idle render loop, and large-state counting tests.
+- Fatal startup logging: complete when the dependency-injection container is available.
+- Automated tests: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 11
+
+- Portable publish scripts.
+- Application icon and version metadata refinements.
+- Installer generation.
+- Release verification scripts.
+- Clean-clone packaging verification.
+
+Do not begin Phase 12 until explicitly instructed.

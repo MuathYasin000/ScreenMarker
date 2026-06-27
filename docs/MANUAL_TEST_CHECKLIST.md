@@ -19,6 +19,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Repeated launch and exit does not leave duplicate tray icons.
 - [ ] Second instance signals existing instance.
 - [ ] Fatal startup errors are logged in a discoverable location.
+- [ ] Diagnostics logging creates a readable log only when enabled.
 - [ ] Sleep/resume keeps overlays and shortcuts healthy.
 - [ ] Monitor disconnect/reconnect is handled.
 
@@ -112,5 +113,6 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Long-session drawing remains responsive.
 - [ ] CPU approaches zero when idle.
 - [ ] Memory remains bounded with configured history limits.
+- [ ] Large scenes with at least 5,000 simple objects remain responsive.
 - [ ] No leaked hotkeys after exit.
 - [ ] No leaked overlay windows after exit.

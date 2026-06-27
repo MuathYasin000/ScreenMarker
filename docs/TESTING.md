@@ -36,6 +36,7 @@ Rendering tests:
 - Pure geometry conversion logic that does not require live WPF windows.
 - Bounds and DPI-independent geometry calculations.
 - Arrowhead and rectangle rendering data generation.
+- Retained drawing diagnostics, including large finalized drawing states.
 
 ## Manual Test Coverage
 
@@ -243,3 +244,19 @@ The settings-window startup smoke test also passed:
 ```powershell
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test
 ```
+
+## Phase 11 Test Status
+
+Phase 11 adds tests for:
+
+- Mixed retained drawing diagnostics element and point counts.
+- A 5,000-object finalized drawing diagnostics path.
+- Diagnostics log file creation and value sanitization.
+
+The Phase 11 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 61 passed, 0 failed, 0 skipped.

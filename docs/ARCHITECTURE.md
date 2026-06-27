@@ -167,6 +167,19 @@ The settings interface is implemented in `ScreenMarker.App.Settings`:
 - `SettingsWindowService` owns a single settings window instance and is used by the main control window and tray menu.
 - `--settings-smoke-test` creates the settings window from the Release build.
 
+## Phase 11 Performance And Reliability
+
+Performance and reliability hardening is implemented across rendering, infrastructure, and startup:
+
+- `OverlayDrawingDiagnostics` captures retained drawing element counts, point counts, active tool mode, and notebook state without requiring live WPF rendering.
+- `DiagnosticsLogWriter` writes sanitized tab-delimited diagnostics entries under the per-user ScreenMarker data folder when diagnostics are enabled.
+- Startup diagnostics record app/process memory context, WPF rendering tier, hardware-acceleration availability, rendering settings, monitor bounds/DPI, and retained drawing counts.
+- Fatal startup failures are written to the diagnostics log when the dependency-injection container is available, even if optional startup diagnostics are disabled.
+- Diagnostics failures are treated as non-fatal startup conditions and are limited to recoverable file/native diagnostics errors.
+- `OverlayCoordinator` refreshes and re-shows overlays after `SystemEvents.DisplaySettingsChanged` and after `PowerModes.Resume`, marshaling work back to the WPF dispatcher when required.
+- `OverlayDrawingController` is disposable, unregisters coordinator/window event subscriptions, releases active mouse capture, and clears active preview state during shutdown.
+- Large retained drawing-state diagnostics are covered by automated tests using 5,000 finalized simple drawing objects.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

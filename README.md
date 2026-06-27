@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 10: settings interface. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, and edit persisted settings from a WPF settings window.
+This repository is at Phase 11: performance and reliability. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from a WPF settings window, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, and cleanly detach overlay input resources during shutdown.
 
-The next authorized phase is Phase 11, which will add performance and reliability work only after explicit user instruction.
+The next authorized phase is Phase 12, which will add packaging and release automation.
 
 ## Repository Discovery Snapshot
 

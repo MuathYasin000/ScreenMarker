@@ -1,9 +1,10 @@
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.History;
+using ScreenMarker.Rendering.Wpf.Diagnostics;
 
 namespace ScreenMarker.Rendering.Wpf.Input;
 
-public interface IOverlayDrawingController
+public interface IOverlayDrawingController : IDisposable
 {
     DrawingCanvasState CurrentState { get; }
 
@@ -14,6 +15,8 @@ public interface IOverlayDrawingController
     DrawingStyle CurrentStyle { get; set; }
 
     void SetHistoryLimit(int maximumUndoActions);
+
+    OverlayDrawingDiagnostics CaptureDiagnostics();
 
     void Show();
 

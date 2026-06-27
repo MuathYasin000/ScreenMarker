@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,9 +11,13 @@ using ScreenMarker.App.Settings;
 using ScreenMarker.App.Startup;
 using ScreenMarker.App.Tray;
 using ScreenMarker.Core.Drawing;
+using ScreenMarker.Core.Settings;
+using ScreenMarker.Infrastructure.Diagnostics;
 using ScreenMarker.Infrastructure.Settings;
 using ScreenMarker.Infrastructure.Startup;
+using ScreenMarker.Rendering.Wpf.Diagnostics;
 using ScreenMarker.Rendering.Wpf.Input;
+using ScreenMarker.Rendering.Wpf.Monitors;
 using ScreenMarker.Rendering.Wpf.Overlay;
 using WpfMessageBox = System.Windows.MessageBox;
 
@@ -62,6 +69,11 @@ public partial class App : System.Windows.Application
                 appSettings.Appearance.PenThickness,
                 appSettings.Appearance.PenOpacity);
             drawingController.SetHistoryLimit(appSettings.History.MaximumUndoActions);
+
+            if (appSettings.Rendering.DiagnosticsEnabled)
+            {
+                await TryWriteStartupDiagnosticsAsync(appSettings, drawingController).ConfigureAwait(true);
+            }
 
             if (!options.IsAutomatedSmokeTest)
             {
@@ -138,6 +150,8 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
+            await TryWriteStartupFailureDiagnosticsAsync(ex).ConfigureAwait(true);
+
             if (options.IsAutomatedSmokeTest)
             {
                 Console.Error.WriteLine(ex);
@@ -160,5 +174,107 @@ public partial class App : System.Windows.Application
         return Environment.ProcessPath
             ?? Process.GetCurrentProcess().MainModule?.FileName
             ?? throw new InvalidOperationException("Unable to resolve the current executable path.");
+    }
+
+    private async Task TryWriteStartupDiagnosticsAsync(
+        AppSettings appSettings,
+        IOverlayDrawingController drawingController)
+    {
+        if (_serviceProvider is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var renderingDiagnostics = _serviceProvider.GetRequiredService<IRenderingDiagnosticsProvider>().Capture();
+            var overlayDiagnostics = drawingController.CaptureDiagnostics();
+            var monitors = _serviceProvider.GetRequiredService<IMonitorEnumerator>().GetMonitors();
+            using var process = Process.GetCurrentProcess();
+
+            var properties = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["app.version"] = typeof(App).Assembly.GetName().Version?.ToString() ?? "unknown",
+                ["process.id"] = process.Id.ToString(CultureInfo.InvariantCulture),
+                ["process.architecture"] = RuntimeInformation.ProcessArchitecture.ToString(),
+                ["process.workingSetBytes"] = process.WorkingSet64.ToString(CultureInfo.InvariantCulture),
+                ["gc.totalMemoryBytes"] = GC.GetTotalMemory(forceFullCollection: false).ToString(CultureInfo.InvariantCulture),
+                ["environment.processorCount"] = Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture),
+                ["rendering.tier"] = renderingDiagnostics.Tier.ToString(CultureInfo.InvariantCulture),
+                ["rendering.usesHardwareAcceleration"] = renderingDiagnostics.UsesHardwareAcceleration.ToString(CultureInfo.InvariantCulture),
+                ["settings.rendering.quality"] = appSettings.Rendering.Quality.ToString(),
+                ["settings.rendering.preferHardwareAcceleration"] = appSettings.Rendering.PreferHardwareAcceleration.ToString(CultureInfo.InvariantCulture),
+                ["settings.rendering.activeFrameRateLimit"] = appSettings.Rendering.ActiveFrameRateLimit.ToString(CultureInfo.InvariantCulture),
+                ["drawing.elementCount"] = overlayDiagnostics.ElementCount.ToString(CultureInfo.InvariantCulture),
+                ["drawing.totalPointCount"] = overlayDiagnostics.TotalPointCount.ToString(CultureInfo.InvariantCulture),
+                ["drawing.toolMode"] = overlayDiagnostics.ToolMode.ToString(),
+                ["drawing.notebookMode"] = overlayDiagnostics.IsNotebookModeEnabled.ToString(CultureInfo.InvariantCulture),
+                ["monitor.count"] = monitors.Count.ToString(CultureInfo.InvariantCulture),
+            };
+
+            for (var index = 0; index < monitors.Count; index++)
+            {
+                AddMonitorDiagnostics(properties, index, monitors[index]);
+            }
+
+            await _serviceProvider.GetRequiredService<IDiagnosticsLogWriter>()
+                .AppendEntryAsync("startup", properties)
+                .ConfigureAwait(true);
+        }
+        catch (Exception ex) when (IsRecoverableDiagnosticsFailure(ex))
+        {
+            Debug.WriteLine($"ScreenMarker diagnostics logging failed: {ex.Message}");
+        }
+    }
+
+    private async Task TryWriteStartupFailureDiagnosticsAsync(Exception exception)
+    {
+        if (_serviceProvider is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _serviceProvider.GetRequiredService<IDiagnosticsLogWriter>()
+                .AppendEntryAsync(
+                    "startup.failure",
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        ["exception.type"] = exception.GetType().FullName ?? exception.GetType().Name,
+                        ["exception.hresult"] = exception.HResult.ToString(CultureInfo.InvariantCulture),
+                        ["exception.message"] = exception.Message,
+                    })
+                .ConfigureAwait(true);
+        }
+        catch (Exception ex) when (IsRecoverableDiagnosticsFailure(ex))
+        {
+            Debug.WriteLine($"ScreenMarker startup failure logging failed: {ex.Message}");
+        }
+    }
+
+    private static void AddMonitorDiagnostics(
+        Dictionary<string, string> properties,
+        int index,
+        DisplayMonitor monitor)
+    {
+        properties[$"monitor.{index}.device"] = monitor.DeviceName;
+        properties[$"monitor.{index}.primary"] = monitor.IsPrimary.ToString(CultureInfo.InvariantCulture);
+        properties[$"monitor.{index}.dpiScale"] = FormattableString.Invariant($"{monitor.DpiScaleX:0.###},{monitor.DpiScaleY:0.###}");
+        properties[$"monitor.{index}.boundsPixels"] = FormatRect(monitor.BoundsPixels);
+        properties[$"monitor.{index}.boundsDip"] = FormatRect(monitor.BoundsDeviceIndependent);
+    }
+
+    private static string FormatRect(CanvasRect rect)
+    {
+        return FormattableString.Invariant($"{rect.X:0.###},{rect.Y:0.###},{rect.Width:0.###},{rect.Height:0.###}");
+    }
+
+    private static bool IsRecoverableDiagnosticsFailure(Exception exception)
+    {
+        return exception is IOException
+            or UnauthorizedAccessException
+            or System.ComponentModel.Win32Exception
+            or InvalidOperationException;
     }
 }

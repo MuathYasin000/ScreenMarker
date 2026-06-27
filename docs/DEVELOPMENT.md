@@ -19,7 +19,7 @@ No WiX, Inno Setup, or NSIS command-line installer tools were found in PATH duri
 
 Development proceeds phase by phase. Before starting a phase, inspect the repository, summarize current state, list files to change, and state acceptance criteria. At the end of a phase, run the relevant restore, build, and test commands that apply to the artifacts that exist.
 
-Phase 1 created the buildable solution foundation. Phase 2 must not begin until explicitly requested.
+Phase 11 completed performance and reliability hardening. Continue to follow the phase gate in `AGENTS.md` before starting packaging and release work.
 
 ## Planned Commands
 
