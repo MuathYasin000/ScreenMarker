@@ -29,6 +29,9 @@ public sealed class MainViewModel
         UserDataDirectory = userDataPathProvider.GetApplicationDataDirectory(screenMarkerIdentity);
 
         PenCommand = new RelayCommand(ActivatePen);
+        LineCommand = new RelayCommand(() => _drawingController.ActivateLine());
+        ArrowCommand = new RelayCommand(() => _drawingController.ActivateArrow());
+        RectangleCommand = new RelayCommand(() => _drawingController.ActivateRectangle());
         ExitDrawingCommand = new RelayCommand(ExitDrawingMode);
         UndoCommand = new RelayCommand(() => _drawingController.Undo());
         RedoCommand = new RelayCommand(() => _drawingController.Redo());
@@ -46,6 +49,12 @@ public sealed class MainViewModel
     public string UserDataDirectory { get; }
 
     public RelayCommand PenCommand { get; }
+
+    public RelayCommand LineCommand { get; }
+
+    public RelayCommand ArrowCommand { get; }
+
+    public RelayCommand RectangleCommand { get; }
 
     public RelayCommand ExitDrawingCommand { get; }
 

@@ -17,6 +17,8 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private readonly List<CanvasPoint> _activePoints = [];
     private readonly CommandHistory _history = new(maximumUndoActions: 200);
     private OverlayWindow? _activeWindow;
+    private CanvasPoint? _shapeStart;
+    private CanvasPoint? _shapeCurrent;
 
     public OverlayDrawingController(IOverlayCoordinator overlayCoordinator, WpfDrawingElementRenderer renderer)
     {
@@ -39,18 +41,27 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void ActivateFreehand()
     {
-        Show();
-        ToolMode = OverlayToolMode.Freehand;
+        ActivateTool(OverlayToolMode.Freehand);
+    }
 
-        foreach (var window in _overlayCoordinator.Windows)
-        {
-            window.SetInteractive(isInteractive: true);
-        }
+    public void ActivateLine()
+    {
+        ActivateTool(OverlayToolMode.Line);
+    }
+
+    public void ActivateArrow()
+    {
+        ActivateTool(OverlayToolMode.Arrow);
+    }
+
+    public void ActivateRectangle()
+    {
+        ActivateTool(OverlayToolMode.Rectangle);
     }
 
     public void ExitDrawingMode()
     {
-        CancelActiveStroke();
+        CancelActiveAction();
         ToolMode = OverlayToolMode.Idle;
 
         foreach (var window in _overlayCoordinator.Windows)
@@ -61,7 +72,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void Clear()
     {
-        CancelActiveStroke();
+        CancelActiveAction();
         if (_history.CurrentState.Elements.Count == 0)
         {
             return;
@@ -73,7 +84,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public bool Undo()
     {
-        CancelActiveStroke();
+        CancelActiveAction();
         var changed = _history.Undo();
         if (changed)
         {
@@ -85,7 +96,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public bool Redo()
     {
-        CancelActiveStroke();
+        CancelActiveAction();
         var changed = _history.Redo();
         if (changed)
         {
@@ -93,6 +104,18 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         }
 
         return changed;
+    }
+
+    private void ActivateTool(OverlayToolMode mode)
+    {
+        Show();
+        CancelActiveAction();
+        ToolMode = mode;
+
+        foreach (var window in _overlayCoordinator.Windows)
+        {
+            window.SetInteractive(isInteractive: true);
+        }
     }
 
     private void AttachWindows()
@@ -130,19 +153,24 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         {
             _activeWindow = null;
             _activePoints.Clear();
+            _shapeStart = null;
+            _shapeCurrent = null;
         }
     }
 
     private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (ToolMode != OverlayToolMode.Freehand || sender is not OverlayWindow window)
+        if (ToolMode == OverlayToolMode.Idle || sender is not OverlayWindow window)
         {
             return;
         }
 
+        var point = ToVirtualPoint(window, e.GetPosition(window));
         _activeWindow = window;
         _activePoints.Clear();
-        _activePoints.Add(ToVirtualPoint(window, e.GetPosition(window)));
+        _activePoints.Add(point);
+        _shapeStart = point;
+        _shapeCurrent = point;
         window.CaptureMouse();
         e.Handled = true;
     }
@@ -154,7 +182,14 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             return;
         }
 
-        _activePoints.Add(ToVirtualPoint(_activeWindow, e.GetPosition(_activeWindow)));
+        var point = ToVirtualPoint(_activeWindow, e.GetPosition(_activeWindow));
+        _shapeCurrent = point;
+
+        if (ToolMode == OverlayToolMode.Freehand)
+        {
+            _activePoints.Add(point);
+        }
+
         RenderPreview(_activeWindow);
         e.Handled = true;
     }
@@ -166,8 +201,19 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             return;
         }
 
-        _activePoints.Add(ToVirtualPoint(_activeWindow, e.GetPosition(_activeWindow)));
-        FinalizeActiveStroke();
+        var point = ToVirtualPoint(_activeWindow, e.GetPosition(_activeWindow));
+        _shapeCurrent = point;
+
+        if (ToolMode == OverlayToolMode.Freehand)
+        {
+            _activePoints.Add(point);
+            FinalizeActiveStroke();
+        }
+        else
+        {
+            FinalizeActiveShape();
+        }
+
         e.Handled = true;
     }
 
@@ -182,10 +228,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void FinalizeActiveStroke()
     {
-        if (_activeWindow is not null)
-        {
-            _activeWindow.ReleaseMouseCapture();
-        }
+        ReleaseActiveCapture();
 
         if (_activePoints.Count > 0)
         {
@@ -204,28 +247,65 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             _history.Execute(new AddDrawingElementCommand(element));
         }
 
-        _activePoints.Clear();
-        _activeWindow = null;
+        ClearActiveData();
         RenderAll();
     }
 
-    private void CancelActiveStroke()
+    private void FinalizeActiveShape()
+    {
+        ReleaseActiveCapture();
+
+        if (_shapeStart is { } start && _shapeCurrent is { } current && start.DistanceTo(current) >= 1)
+        {
+            var element = CreateShapeElement(Guid.NewGuid(), start, current);
+            _history.Execute(new AddDrawingElementCommand(element));
+        }
+
+        ClearActiveData();
+        RenderAll();
+    }
+
+    private void CancelActiveAction()
+    {
+        ReleaseActiveCapture();
+        ClearActiveData();
+        RenderAll();
+    }
+
+    private void ReleaseActiveCapture()
     {
         if (_activeWindow is not null)
         {
             _activeWindow.ReleaseMouseCapture();
         }
+    }
 
+    private void ClearActiveData()
+    {
         _activeWindow = null;
         _activePoints.Clear();
-        RenderAll();
+        _shapeStart = null;
+        _shapeCurrent = null;
     }
 
     private void RenderPreview(OverlayWindow window)
     {
-        var preview = _renderer.RenderStrokePreview(_activePoints, CurrentStyle, window.Left, window.Top);
+        var preview = ToolMode == OverlayToolMode.Freehand
+            ? _renderer.RenderStrokePreview(_activePoints, CurrentStyle, window.Left, window.Top)
+            : CreateShapePreview(window);
+
         var visuals = CurrentState.Elements.Select(element => _renderer.Render(element, window.Left, window.Top));
         window.VisualHost.SetVisuals(visuals, preview);
+    }
+
+    private DrawingVisual? CreateShapePreview(OverlayWindow window)
+    {
+        if (_shapeStart is not { } start || _shapeCurrent is not { } current)
+        {
+            return null;
+        }
+
+        return _renderer.RenderShapePreview(CreateShapeElement(Guid.Empty, start, current), window.Left, window.Top);
     }
 
     private void RenderAll()
@@ -235,6 +315,17 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             var visuals = CurrentState.Elements.Select(element => _renderer.Render(element, window.Left, window.Top));
             window.VisualHost.SetVisuals(visuals, activePreview: null);
         }
+    }
+
+    private IDrawingElement CreateShapeElement(Guid id, CanvasPoint start, CanvasPoint end)
+    {
+        return ToolMode switch
+        {
+            OverlayToolMode.Line => new LineElement(id, start, end, CurrentStyle, DrawingElementMetadata.CreateNow()),
+            OverlayToolMode.Arrow => new ArrowElement(id, start, end, CurrentStyle, DrawingElementMetadata.CreateNow()),
+            OverlayToolMode.Rectangle => new RectangleElement(id, CanvasRect.FromPoints(start, end), CurrentStyle, fill: null, DrawingElementMetadata.CreateNow()),
+            _ => throw new InvalidOperationException($"Tool mode '{ToolMode}' does not create a drag shape."),
+        };
     }
 
     private static CanvasPoint ToVirtualPoint(Window window, Point point)

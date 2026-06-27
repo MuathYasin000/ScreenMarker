@@ -4,4 +4,7 @@ public enum OverlayToolMode
 {
     Idle,
     Freehand,
+    Line,
+    Arrow,
+    Rectangle,
 }

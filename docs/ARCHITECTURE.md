@@ -108,6 +108,16 @@ The retained rendering and freehand pen path is implemented:
 
 Stylus input that WPF promotes through mouse events works through the same path; direct pressure-sensitive stylus data is still scheduled for a later refinement.
 
+## Phase 6 Shape Tools
+
+Line, arrow, and rectangle tools are implemented:
+
+- `ArrowheadGeometryCalculator` creates stable arrow wings for horizontal, vertical, diagonal, reversed, and short-arrow cases.
+- `WpfDrawingElementRenderer` renders lines, arrows, and rectangles.
+- `OverlayDrawingController` handles drag previews and finalization for line, arrow, and rectangle modes.
+- Shape finalization goes through `CommandHistory`, so undo/redo behavior is consistent with freehand strokes.
+- The control panel exposes Pen, Line, Arrow, Rect, Undo, Redo, Clear, and Exit commands.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="{Binding ProductName}"
-        Height="390"
+        Height="430"
         MinHeight="280"
         MinWidth="480"
         Width="560"
@@ -29,10 +29,22 @@
 
         <UniformGrid Grid.Row="2"
                      Margin="0,24,0,0"
-                     Columns="5">
+                     Columns="8">
             <Button Margin="0,0,8,0"
                     Command="{Binding PenCommand}"
                     Content="Pen"
+                    MinHeight="36" />
+            <Button Margin="0,0,8,0"
+                    Command="{Binding LineCommand}"
+                    Content="Line"
+                    MinHeight="36" />
+            <Button Margin="0,0,8,0"
+                    Command="{Binding ArrowCommand}"
+                    Content="Arrow"
+                    MinHeight="36" />
+            <Button Margin="0,0,8,0"
+                    Command="{Binding RectangleCommand}"
+                    Content="Rect"
                     MinHeight="36" />
             <Button Margin="0,0,8,0"
                     Command="{Binding UndoCommand}"

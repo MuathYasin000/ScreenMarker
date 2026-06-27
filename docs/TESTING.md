@@ -135,3 +135,21 @@ dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
 Result: 33 passed, 0 failed, 0 skipped.
+
+## Phase 6 Test Status
+
+Phase 6 adds tests for:
+
+- Horizontal arrowhead geometry.
+- Vertical arrowhead geometry.
+- Reversed arrowhead geometry.
+- Diagonal arrowhead geometry.
+- Extremely short arrow safeguards.
+
+The Phase 6 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 38 passed, 0 failed, 0 skipped.

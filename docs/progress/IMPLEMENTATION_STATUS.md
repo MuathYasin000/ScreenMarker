@@ -633,3 +633,73 @@ Status: Complete.
 - Packaging scripts.
 
 Do not begin Phase 6 until explicitly instructed.
+
+## Phase 6 - Line, Arrow, and Rectangle
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `7177f1e Phase 5 retained freehand rendering`
+- .NET SDK: `10.0.301`
+
+### Files Changed During Phase 6
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.Core/Drawing/ArrowheadGeometry*.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs`
+- `tests/ScreenMarker.Core.Tests/ArrowheadGeometryCalculatorTests.cs`
+
+### Implementation Summary
+
+- Added stable arrowhead geometry calculation.
+- Added WPF rendering for line, arrow, and rectangle elements.
+- Added drag preview and finalization for line, arrow, and rectangle modes.
+- Integrated shape finalization with command history.
+- Added control-panel commands for line, arrow, and rectangle.
+
+### Commands Executed
+
+- `git status --short --branch`
+- `git log --oneline --decorate -3`
+- `dotnet --version`
+- `Get-Content` for controller/renderer/app files.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 38 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Line live preview/finalization/cancellation: complete.
+- Arrow live preview/finalization/cancellation: complete.
+- Rectangle live preview/finalization/cancellation: complete.
+- Geometry tests: complete.
+- Undo/redo integration: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 6
+
+- Global hotkey registration.
+- Tray integration.
+- Notebook mode rendering.
+- Settings UI.
+- Packaging scripts.
+
+Do not begin Phase 7 until explicitly instructed.

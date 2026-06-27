@@ -15,6 +15,12 @@ public interface IOverlayDrawingController
 
     void ActivateFreehand();
 
+    void ActivateLine();
+
+    void ActivateArrow();
+
+    void ActivateRectangle();
+
     void ExitDrawingMode();
 
     void Clear();
