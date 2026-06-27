@@ -9,6 +9,8 @@ public interface IOverlayDrawingController
 
     OverlayToolMode ToolMode { get; }
 
+    bool IsNotebookModeEnabled { get; }
+
     DrawingStyle CurrentStyle { get; set; }
 
     void Show();
@@ -20,6 +22,12 @@ public interface IOverlayDrawingController
     void ActivateArrow();
 
     void ActivateRectangle();
+
+    void ToggleNotebookMode();
+
+    void EnterNotebookMode();
+
+    void ExitNotebookMode();
 
     void ExitDrawingMode();
 

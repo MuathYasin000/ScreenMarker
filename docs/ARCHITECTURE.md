@@ -129,6 +129,17 @@ Global shortcut registration is implemented:
 - `MainWindow` routes `WM_HOTKEY` messages to drawing actions.
 - Automated smoke tests skip global shortcut registration to avoid stealing real user/system shortcuts during CI-like runs.
 
+## Phase 8 Notebook Mode
+
+Notebook mode is implemented in `ScreenMarker.Rendering.Wpf.Notebook`:
+
+- `INotebookTheme`, `NotebookThemeDescriptor`, and `NotebookThemeRegistry` define the theme abstraction and lookup model.
+- `DefaultRuledNotebookTheme` renders an opaque off-white page, blue horizontal rules, a red left margin, and a subtle procedural paper texture using cached frozen WPF resources.
+- `OverlayWindow` owns a dedicated notebook background element behind the retained drawing visual host, preserving the existing retained drawing model.
+- `OverlayDrawingController` toggles notebook mode from the UI and the `Alt+V` shortcut, reapplies notebook state when monitor overlays are recreated, and keeps current drawing tools compatible with notebook mode.
+- Escape cancels an unfinished stroke or shape first. When no action is active, Escape exits notebook mode and restores the transparent click-through overlay.
+- Drawings made in notebook mode use the same virtual-desktop drawing canvas as transparent overlay annotations and are preserved after exiting notebook mode.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

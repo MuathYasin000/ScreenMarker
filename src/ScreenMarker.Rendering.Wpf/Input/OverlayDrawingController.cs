@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.History;
+using ScreenMarker.Rendering.Wpf.Notebook;
 using ScreenMarker.Rendering.Wpf.Overlay;
 using ScreenMarker.Rendering.Wpf.Rendering;
 
@@ -12,6 +13,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 {
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
+    private readonly NotebookThemeRegistry _notebookThemes;
     private readonly FreehandStrokeProcessor _strokeProcessor = new();
     private readonly HashSet<OverlayWindow> _attachedWindows = [];
     private readonly List<CanvasPoint> _activePoints = [];
@@ -20,15 +22,22 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private CanvasPoint? _shapeStart;
     private CanvasPoint? _shapeCurrent;
 
-    public OverlayDrawingController(IOverlayCoordinator overlayCoordinator, WpfDrawingElementRenderer renderer)
+    public OverlayDrawingController(
+        IOverlayCoordinator overlayCoordinator,
+        WpfDrawingElementRenderer renderer,
+        NotebookThemeRegistry notebookThemes)
     {
-        _overlayCoordinator = overlayCoordinator;
-        _renderer = renderer;
+        _overlayCoordinator = overlayCoordinator ?? throw new ArgumentNullException(nameof(overlayCoordinator));
+        _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _notebookThemes = notebookThemes ?? throw new ArgumentNullException(nameof(notebookThemes));
+        _overlayCoordinator.WindowsChanged += OnOverlayWindowsChanged;
     }
 
     public DrawingCanvasState CurrentState => _history.CurrentState;
 
     public OverlayToolMode ToolMode { get; private set; } = OverlayToolMode.Idle;
+
+    public bool IsNotebookModeEnabled { get; private set; }
 
     public DrawingStyle CurrentStyle { get; set; } = DrawingStyle.Default;
 
@@ -36,6 +45,8 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         _overlayCoordinator.ShowOverlays();
         AttachWindows();
+        ApplyNotebookModeToWindows();
+        ApplyWindowInteractivity();
         RenderAll();
     }
 
@@ -59,15 +70,52 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         ActivateTool(OverlayToolMode.Rectangle);
     }
 
+    public void ToggleNotebookMode()
+    {
+        if (IsNotebookModeEnabled)
+        {
+            ExitNotebookMode();
+        }
+        else
+        {
+            EnterNotebookMode();
+        }
+    }
+
+    public void EnterNotebookMode()
+    {
+        Show();
+        CancelActiveAction();
+        IsNotebookModeEnabled = true;
+
+        if (ToolMode == OverlayToolMode.Idle)
+        {
+            ToolMode = OverlayToolMode.Freehand;
+        }
+
+        ApplyNotebookModeToWindows();
+        ApplyWindowInteractivity();
+        RenderAll();
+    }
+
+    public void ExitNotebookMode()
+    {
+        CancelActiveAction();
+        IsNotebookModeEnabled = false;
+        ToolMode = OverlayToolMode.Idle;
+        ApplyNotebookModeToWindows();
+        ApplyWindowInteractivity();
+        RenderAll();
+    }
+
     public void ExitDrawingMode()
     {
         CancelActiveAction();
+        IsNotebookModeEnabled = false;
         ToolMode = OverlayToolMode.Idle;
-
-        foreach (var window in _overlayCoordinator.Windows)
-        {
-            window.SetInteractive(isInteractive: false);
-        }
+        ApplyNotebookModeToWindows();
+        ApplyWindowInteractivity();
+        RenderAll();
     }
 
     public void Clear()
@@ -111,11 +159,34 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         Show();
         CancelActiveAction();
         ToolMode = mode;
+        ApplyWindowInteractivity();
+    }
+
+    private void ApplyWindowInteractivity()
+    {
+        var isInteractive = ToolMode != OverlayToolMode.Idle || IsNotebookModeEnabled;
+        foreach (var window in _overlayCoordinator.Windows)
+        {
+            window.SetInteractive(isInteractive);
+        }
+    }
+
+    private void ApplyNotebookModeToWindows()
+    {
+        var theme = IsNotebookModeEnabled ? _notebookThemes.GetRequired("ruled") : null;
 
         foreach (var window in _overlayCoordinator.Windows)
         {
-            window.SetInteractive(isInteractive: true);
+            window.SetNotebookMode(IsNotebookModeEnabled, theme);
         }
+    }
+
+    private void OnOverlayWindowsChanged(object? sender, EventArgs e)
+    {
+        AttachWindows();
+        ApplyNotebookModeToWindows();
+        ApplyWindowInteractivity();
+        RenderAll();
     }
 
     private void AttachWindows()
@@ -221,10 +292,24 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         if (e.Key == Key.Escape)
         {
-            ExitDrawingMode();
+            if (HasActiveAction)
+            {
+                CancelActiveAction();
+            }
+            else if (IsNotebookModeEnabled)
+            {
+                ExitNotebookMode();
+            }
+            else
+            {
+                ExitDrawingMode();
+            }
+
             e.Handled = true;
         }
     }
+
+    private bool HasActiveAction => _activeWindow is not null;
 
     private void FinalizeActiveStroke()
     {

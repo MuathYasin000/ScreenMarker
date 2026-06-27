@@ -32,6 +32,7 @@ public sealed class MainViewModel
         LineCommand = new RelayCommand(() => _drawingController.ActivateLine());
         ArrowCommand = new RelayCommand(() => _drawingController.ActivateArrow());
         RectangleCommand = new RelayCommand(() => _drawingController.ActivateRectangle());
+        NotebookCommand = new RelayCommand(() => _drawingController.ToggleNotebookMode());
         ExitDrawingCommand = new RelayCommand(ExitDrawingMode);
         UndoCommand = new RelayCommand(() => _drawingController.Undo());
         RedoCommand = new RelayCommand(() => _drawingController.Redo());
@@ -55,6 +56,8 @@ public sealed class MainViewModel
     public RelayCommand ArrowCommand { get; }
 
     public RelayCommand RectangleCommand { get; }
+
+    public RelayCommand NotebookCommand { get; }
 
     public RelayCommand ExitDrawingCommand { get; }
 

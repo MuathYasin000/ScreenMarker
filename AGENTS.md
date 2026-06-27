@@ -4,9 +4,9 @@ ScreenMarker is being built as a phased Windows 11 desktop application. Treat th
 
 ## Current Gate
 
-Phase 7 is the active completed phase after this commit. Do not begin Phase 8 unless the user explicitly instructs you to do so.
+Phase 8 is the active completed phase after this commit. Do not begin Phase 9 unless the user explicitly instructs you to do so.
 
-Phase 8 is allowed to add notebook mode theme abstraction, ruled-paper rendering, all-monitor behavior, Escape semantics, and drawing compatibility. It must not implement tray behavior, full settings UI polish, or packaging beyond what is required for Phase 8 acceptance criteria.
+Phase 9 is allowed to add tray behavior, single-instance coordination, minimize/launch lifecycle behavior, startup registration, and shutdown cleanup. It must not implement the full settings interface, performance/profiling phase, or packaging beyond what is required for Phase 9 acceptance criteria.
 
 ## Required Workflow
 

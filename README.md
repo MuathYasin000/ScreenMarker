@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 7: global shortcuts. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, and register default global shortcuts on interactive launch.
+This repository is at Phase 8: notebook mode. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register default global shortcuts on interactive launch, and toggle an opaque ruled-paper notebook background across all overlay monitors.
 
-The next authorized phase is Phase 8, which will add notebook mode only after explicit user instruction.
+The next authorized phase is Phase 9, which will add tray and application lifecycle behavior only after explicit user instruction.
 
 ## Repository Discovery Snapshot
 
@@ -83,6 +83,12 @@ To run the overlay startup smoke test:
 
 ```powershell
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test
+```
+
+To run the notebook startup smoke test:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test
 ```
 
 Portable publishing is planned to use:

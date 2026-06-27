@@ -1,8 +1,8 @@
 namespace ScreenMarker.App.Startup;
 
-internal sealed record StartupOptions(bool IsSmokeTest, bool IsOverlaySmokeTest)
+internal sealed record StartupOptions(bool IsSmokeTest, bool IsOverlaySmokeTest, bool IsNotebookSmokeTest)
 {
-    public bool IsAutomatedSmokeTest => IsSmokeTest || IsOverlaySmokeTest;
+    public bool IsAutomatedSmokeTest => IsSmokeTest || IsOverlaySmokeTest || IsNotebookSmokeTest;
 
     public static StartupOptions Parse(IEnumerable<string> arguments)
     {
@@ -12,6 +12,7 @@ internal sealed record StartupOptions(bool IsSmokeTest, bool IsOverlaySmokeTest)
 
         return new StartupOptions(
             IsSmokeTest: argumentSet.Contains("--smoke-test"),
-            IsOverlaySmokeTest: argumentSet.Contains("--overlay-smoke-test"));
+            IsOverlaySmokeTest: argumentSet.Contains("--overlay-smoke-test"),
+            IsNotebookSmokeTest: argumentSet.Contains("--notebook-smoke-test"));
     }
 }

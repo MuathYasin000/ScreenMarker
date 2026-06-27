@@ -780,4 +780,138 @@ Status: Complete.
 - Full settings UI shortcut editor.
 - Installer/package scripts.
 
-Do not begin Phase 8 until explicitly instructed.
+## Phase 8 - Notebook Mode
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `c16101b Phase 7 global shortcuts`
+- .NET SDK: `10.0.301`
+- Windows: Windows 11 Pro, build `26200`, 64-bit.
+- Visual Studio: Visual Studio Community 2022 installed at `C:\Program Files\Microsoft Visual Studio\2022\Community`.
+- Command-line installer tools: no `wix`, `candle`, `light`, `iscc`, or `makensis` command was found in PATH during this phase check.
+- Previous phase acceptance criteria verified through existing Phase 7 code, tests, documentation, and clean Git status:
+  - `GlobalHotkeyService` registers/unregisters global shortcuts.
+  - Internal duplicate detection and native failure rollback are tested.
+  - Escape remains local-only for overlay input.
+  - `MainWindow` routes `WM_HOTKEY` messages to drawing actions.
+  - Phase 7 recorded 43 passing tests and passing app/overlay smoke tests.
+
+### Files Changed During Phase 8
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.Rendering.Wpf/DependencyInjection/RenderingServiceCollectionExtensions.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Notebook/`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/IOverlayCoordinator.cs`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/OverlayCoordinator.cs`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/OverlayWindow.cs`
+- `tests/ScreenMarker.Rendering.Tests/NotebookThemeRegistryTests.cs`
+
+### Implementation Summary
+
+- Added `INotebookTheme`, `NotebookThemeDescriptor`, `NotebookThemeRegistry`, `DefaultRuledNotebookTheme`, and `NotebookBackgroundElement`.
+- Implemented an opaque full-monitor ruled notebook background with off-white paper, blue horizontal rules, a red left margin, and a subtle deterministic procedural texture.
+- Cached and froze reusable WPF brushes, pens, drawings, and drawing brushes used by the default notebook theme.
+- Added a notebook background layer behind the retained `OverlayVisualHost`, preserving the existing drawing-rendering path.
+- Added controller APIs to toggle, enter, and exit notebook mode.
+- Wired the control panel Notebook button and the `Alt+V` hotkey to notebook toggling.
+- Kept all current drawing tools compatible with notebook mode; entering notebook mode defaults to freehand if no drawing tool is active.
+- Implemented Escape behavior so an unfinished action is canceled first, while Escape with no active action exits notebook mode and restores transparent click-through overlays.
+- Added overlay-window recreation handling so notebook mode and input handlers are reapplied after monitor/display refreshes.
+- Fixed native style timing by applying Win32 overlay styles only after WPF creates a window source.
+- Added smoke-test exception output so automated startup failures are visible in command output.
+- Documented the notebook canvas policy: drawings made in notebook mode use the same virtual-desktop canvas and are preserved after exiting notebook mode.
+
+### Commands Executed
+
+Initial inspection and verification:
+
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, and the attached request text.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline --decorate -8`
+  - Result: latest commit was `c16101b Phase 7 global shortcuts`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315`, `10.0.301`.
+- `rg --files -g '!bin/**' -g '!obj/**'`
+- Windows environment and tool checks through `Get-CimInstance`, `vswhere`, and `Get-Command`.
+- `rg -n "RegisterHotKey|UnregisterHotKey|Notebook|Alt\+V|WM_HOTKEY|SkipGlobalHotkeys|ExitDrawingMode" src tests docs -g '!bin/**' -g '!obj/**'`
+
+Development checks:
+
+- `dotnet build ScreenMarker.sln -c Release`
+  - First result: failed with `CS1739` because notebook descriptor call sites used obsolete named-argument casing after the descriptor was changed to an explicit constructor.
+  - Resolution: aligned constructor call-site argument names.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test tests\ScreenMarker.Rendering.Tests\ScreenMarker.Rendering.Tests.csproj -c Release --no-build`
+  - Result: succeeded; 12 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - First result: failed with exit code 1 and no output.
+  - Resolution: added smoke-only exception output, diagnosed native style application before HWND creation, and guarded native style application until `OnSourceInitialized`.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result after fix: succeeded; process exited with code 0.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result after adding `--notebook-smoke-test`: succeeded with 0 warnings and 0 errors.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+Final validation:
+
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 47 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Theme abstraction: complete.
+- `NotebookThemeDescriptor`: complete.
+- `DefaultRuledNotebookTheme`: complete.
+- Notebook theme registry: complete.
+- Ruled-paper rendering: complete.
+- Opaque all-monitor page behavior: complete through the overlay-window notebook background layer.
+- Drawing compatibility: complete for freehand, line, arrow, and rectangle tools.
+- Escape cancels active actions first: complete.
+- Escape exits notebook mode when no action is in progress: complete.
+- Notebook UI and `Alt+V` routing: complete.
+- Notebook startup smoke test: complete.
+- Automated tests: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 8
+
+- Tray integration.
+- Single-instance behavior.
+- Start-with-Windows registration.
+- Full settings UI and shortcut editor.
+- Performance/profiling phase.
+- Publishing and installer scripts.
+
+Do not begin Phase 9 until explicitly instructed.

@@ -171,3 +171,28 @@ dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
 Result: 43 passed, 0 failed, 0 skipped.
+
+## Phase 8 Test Status
+
+Phase 8 adds tests for:
+
+- Notebook theme lookup by id.
+- Unknown notebook theme rejection.
+- Duplicate notebook theme id rejection.
+- Default ruled theme drawing on an STA WPF thread.
+
+The Phase 8 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 47 passed, 0 failed, 0 skipped.
+
+WPF startup smoke tests also passed:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test
+```

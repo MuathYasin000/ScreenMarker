@@ -18,6 +18,8 @@ public sealed class OverlayCoordinator : IOverlayCoordinator
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
 
+    public event EventHandler? WindowsChanged;
+
     public int OverlayCount => _windows.Count;
 
     public IReadOnlyList<OverlayWindow> Windows => _windows;
@@ -57,6 +59,8 @@ public sealed class OverlayCoordinator : IOverlayCoordinator
         {
             _windows.Add(new OverlayWindow(monitor, _nativeService));
         }
+
+        WindowsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Dispose()

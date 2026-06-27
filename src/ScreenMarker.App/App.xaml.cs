@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ScreenMarker.App.Composition;
 using ScreenMarker.App.Startup;
+using ScreenMarker.Rendering.Wpf.Input;
 using ScreenMarker.Rendering.Wpf.Overlay;
 
 namespace ScreenMarker.App;
@@ -25,7 +26,11 @@ public partial class App : Application
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             MainWindow = mainWindow;
 
-            if (options.IsOverlaySmokeTest)
+            if (options.IsNotebookSmokeTest)
+            {
+                _serviceProvider.GetRequiredService<IOverlayDrawingController>().EnterNotebookMode();
+            }
+            else if (options.IsOverlaySmokeTest)
             {
                 _serviceProvider.GetRequiredService<IOverlayCoordinator>().ShowOverlays();
             }
@@ -34,7 +39,9 @@ public partial class App : Application
             {
                 var timer = new DispatcherTimer
                 {
-                    Interval = options.IsOverlaySmokeTest ? TimeSpan.FromMilliseconds(750) : TimeSpan.FromMilliseconds(1),
+                    Interval = options.IsOverlaySmokeTest || options.IsNotebookSmokeTest
+                        ? TimeSpan.FromMilliseconds(750)
+                        : TimeSpan.FromMilliseconds(1),
                 };
 
                 timer.Tick += (_, _) =>
@@ -50,7 +57,11 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            if (!options.IsAutomatedSmokeTest)
+            if (options.IsAutomatedSmokeTest)
+            {
+                Console.Error.WriteLine(ex);
+            }
+            else
             {
                 MessageBox.Show(
                     $"ScreenMarker could not start.{Environment.NewLine}{Environment.NewLine}{ex.Message}",

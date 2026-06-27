@@ -98,7 +98,10 @@ public partial class MainWindow : Window
                 _drawingController.Redo();
                 break;
             case ToolIds.Notebook:
-                _drawingController.Show();
+                _drawingController.ToggleNotebookMode();
+                break;
+            case ToolIds.ExitDrawingMode:
+                _drawingController.ExitDrawingMode();
                 break;
         }
     }

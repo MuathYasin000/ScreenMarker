@@ -1,7 +1,9 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using ScreenMarker.Rendering.Wpf.Monitors;
 using ScreenMarker.Rendering.Wpf.Native;
+using ScreenMarker.Rendering.Wpf.Notebook;
 using ScreenMarker.Rendering.Wpf.Rendering;
 
 namespace ScreenMarker.Rendering.Wpf.Overlay;
@@ -9,6 +11,7 @@ namespace ScreenMarker.Rendering.Wpf.Overlay;
 public sealed class OverlayWindow : Window
 {
     private readonly IOverlayWindowNativeService _nativeService;
+    private bool _hasSource;
 
     public OverlayWindow(DisplayMonitor monitor, IOverlayWindowNativeService nativeService)
     {
@@ -31,20 +34,35 @@ public sealed class OverlayWindow : Window
         Focusable = false;
         IsHitTestVisible = false;
         Title = "ScreenMarker Overlay";
+        var contentRoot = new Grid
+        {
+            Background = Brushes.Transparent,
+        };
+
+        NotebookBackground = new NotebookBackgroundElement();
         VisualHost = new OverlayVisualHost();
-        Content = VisualHost;
+        contentRoot.Children.Add(NotebookBackground);
+        contentRoot.Children.Add(VisualHost);
+        Content = contentRoot;
     }
 
     public DisplayMonitor Monitor { get; }
 
+    public NotebookBackgroundElement NotebookBackground { get; }
+
     public OverlayVisualHost VisualHost { get; }
+
+    public void SetNotebookMode(bool isEnabled, INotebookTheme? theme)
+    {
+        NotebookBackground.SetNotebook(isEnabled, theme);
+    }
 
     public void SetInteractive(bool isInteractive)
     {
         Focusable = isInteractive;
         IsHitTestVisible = isInteractive;
 
-        if (IsInitialized)
+        if (_hasSource)
         {
             if (isInteractive)
             {
@@ -60,6 +78,7 @@ public sealed class OverlayWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        _hasSource = true;
         _nativeService.ApplyIdleOverlayStyles(this);
     }
 }
