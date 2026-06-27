@@ -293,6 +293,7 @@ The toolbar/input refinement adds tests for:
 - Number-row and numpad quick-color shortcut mapping.
 - Palette color lookup.
 - Interactive overlay style changes that remove click-through and no-activate while retaining layered/tool-window styles.
+- Interactive overlay input-surface behavior that switches from fully transparent idle pixels to a 1-alpha drawing shield while active.
 
 The verification run passed:
 
@@ -300,4 +301,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 67 passed, 0 failed, 0 skipped.
+Result: 68 passed, 0 failed, 0 skipped.

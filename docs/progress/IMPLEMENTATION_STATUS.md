@@ -1583,3 +1583,75 @@ Status: Complete.
 - Active drawing input shield over underlying applications: complete through interactive overlay style and activation-order changes.
 - Automated tests: complete.
 - Build/tests/smoke/release verification: complete.
+
+## Maintenance - Transparent Desktop Drawing and Toolbar Layering Fix
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `757fb78 Fix drawing input shield and cursors`
+- User-reported issues:
+  - The docked shortcut toolbar became unusable after selecting tools.
+  - Drawing worked in notebook mode but not directly over the desktop or normal applications.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/OverlayWindow.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayWindowTests.cs`
+
+### Implementation Summary
+
+- Changed active transparent overlays to use a 1-alpha WPF input surface while interactive. This keeps the desktop visually transparent but gives the layered overlay nonzero pixels for Windows mouse hit testing, so drawing works directly over the desktop and normal apps without notebook mode.
+- Kept idle overlays fully transparent and click-through.
+- Made the docked toolbar reassert its topmost order after toolbar clicks and global-hotkey activations, so the full-screen overlay does not cover the panel while a drawing tool is active.
+- Added a regression test for the overlay input-surface transition from fully transparent idle state to 1-alpha active drawing shield.
+- Updated user and testing documentation for desktop drawing and active-toolbar behavior.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `757fb78 Fix drawing input shield and cursors`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, and affected WPF/view-model/test files.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result: failed because a running repository-local `ScreenMarker` process locked `ScreenMarker.Rendering.Wpf.dll`.
+  - Resolution: inspected `Get-Process ScreenMarker`, then stopped only the process whose path was under this repository.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result after stopping the repo-local process: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 68 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
+  - Result: succeeded; build passed with 0 warnings, tests passed, publish passed, published executable smoke test passed, and installer packaging was skipped with a WiX prerequisite report because `wix` is not installed.
+
+### Acceptance Criteria Result
+
+- Drawing directly over the desktop/apps after selecting Pen, Line, Arrow, or Rectangle: complete through the active 1-alpha transparent input shield.
+- Underlying visual content continues while drawing: preserved because the overlay is transparent and only intercepts input.
+- Underlying applications do not receive drawing clicks while a drawing tool is active: complete through interactive overlay hit testing and native style changes.
+- Docked toolbar remains usable while drawing overlay is active: complete through topmost reassertion after toolbar and hotkey actions.
+- Notebook mode remains functional: complete, verified by the notebook smoke test.
+- Automated regression coverage: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

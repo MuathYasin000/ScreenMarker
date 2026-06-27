@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using ScreenMarker.App.Lifecycle;
 using ScreenMarker.App.ViewModels;
 using ScreenMarker.Core.Tools;
@@ -9,6 +10,7 @@ using ScreenMarker.Infrastructure.Hotkeys;
 using ScreenMarker.Rendering.Wpf.Input;
 using WpfApplication = System.Windows.Application;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
+using WpfMouseButtonEventArgs = System.Windows.Input.MouseButtonEventArgs;
 using WpfMessageBox = System.Windows.MessageBox;
 
 namespace ScreenMarker.App;
@@ -44,6 +46,7 @@ public partial class MainWindow : Window
     {
         base.OnContentRendered(e);
         DockToSide();
+        KeepToolbarOnTop();
     }
 
     public void InitializeHidden()
@@ -116,6 +119,13 @@ public partial class MainWindow : Window
     {
         base.OnRenderSizeChanged(sizeInfo);
         DockToSide();
+        KeepToolbarOnTop();
+    }
+
+    protected override void OnPreviewMouseUp(WpfMouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseUp(e);
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
     }
 
     protected override void OnPreviewKeyDown(WpfKeyEventArgs e)
@@ -179,6 +189,8 @@ public partial class MainWindow : Window
                 _drawingController.ExitDrawingMode();
                 break;
         }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
     }
 
     private bool ShouldHideToTray()
@@ -199,5 +211,22 @@ public partial class MainWindow : Window
         var workArea = SystemParameters.WorkArea;
         Left = workArea.Right - ActualWidth;
         Top = workArea.Top + Math.Max(16, (workArea.Height - ActualHeight) / 2);
+    }
+
+    private void KeepToolbarDockedOnTop()
+    {
+        DockToSide();
+        KeepToolbarOnTop();
+    }
+
+    private void KeepToolbarOnTop()
+    {
+        if (!IsLoaded || !IsVisible)
+        {
+            return;
+        }
+
+        Topmost = false;
+        Topmost = true;
     }
 }

@@ -11,7 +11,11 @@ namespace ScreenMarker.Rendering.Wpf.Overlay;
 
 public sealed class OverlayWindow : Window
 {
+    private static readonly Brush IdleInputBrush = Brushes.Transparent;
+    private static readonly Brush ActiveInputBrush = CreateActiveInputBrush();
+
     private readonly IOverlayWindowNativeService _nativeService;
+    private readonly Grid _contentRoot;
     private bool _hasSource;
 
     public OverlayWindow(DisplayMonitor monitor, IOverlayWindowNativeService nativeService)
@@ -35,16 +39,16 @@ public sealed class OverlayWindow : Window
         Focusable = false;
         IsHitTestVisible = false;
         Title = "ScreenMarker Overlay";
-        var contentRoot = new Grid
+        _contentRoot = new Grid
         {
-            Background = Brushes.Transparent,
+            Background = IdleInputBrush,
         };
 
         NotebookBackground = new NotebookBackgroundElement();
         VisualHost = new OverlayVisualHost();
-        contentRoot.Children.Add(NotebookBackground);
-        contentRoot.Children.Add(VisualHost);
-        Content = contentRoot;
+        _contentRoot.Children.Add(NotebookBackground);
+        _contentRoot.Children.Add(VisualHost);
+        Content = _contentRoot;
     }
 
     public DisplayMonitor Monitor { get; }
@@ -62,6 +66,7 @@ public sealed class OverlayWindow : Window
     {
         Focusable = isInteractive;
         IsHitTestVisible = isInteractive;
+        _contentRoot.Background = isInteractive ? ActiveInputBrush : IdleInputBrush;
 
         if (_hasSource)
         {
@@ -87,5 +92,12 @@ public sealed class OverlayWindow : Window
         base.OnSourceInitialized(e);
         _hasSource = true;
         _nativeService.ApplyIdleOverlayStyles(this);
+    }
+
+    private static Brush CreateActiveInputBrush()
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+        brush.Freeze();
+        return brush;
     }
 }

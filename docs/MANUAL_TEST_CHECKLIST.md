@@ -29,6 +29,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Idle overlay permits normal Windows interaction.
 - [ ] Overlay does not steal focus while idle.
 - [ ] Overlay aligns drawing with pointer position on every monitor.
+- [ ] Selecting Pen, Line, Arrow, or Rectangle allows drawing directly over the desktop and normal apps without entering notebook mode.
 - [ ] Active drawing overlay blocks accidental clicks into underlying applications while drawing.
 - [ ] Video or animation underneath continues while drawing overlay receives input.
 - [ ] Escape exits drawing and notebook mode and returns input to Windows.
@@ -39,6 +40,7 @@ Use this checklist once the corresponding features exist. Record environment det
 
 - [ ] Side toolbar docks to the right edge of the primary screen.
 - [ ] Toolbar can collapse to a narrow tab and expand again.
+- [ ] Toolbar remains clickable and collapsible while an overlay drawing tool is active.
 - [ ] Tool icons activate the expected drawing modes.
 - [ ] Color swatches update the active drawing color.
 - [ ] Number keys `1` through `9` update the active drawing color while drawing.
