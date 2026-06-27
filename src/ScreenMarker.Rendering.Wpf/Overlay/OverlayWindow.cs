@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using ScreenMarker.Rendering.Wpf.Monitors;
 using ScreenMarker.Rendering.Wpf.Native;
@@ -67,6 +68,12 @@ public sealed class OverlayWindow : Window
             if (isInteractive)
             {
                 _nativeService.ApplyInteractiveOverlayStyles(this);
+                if (IsVisible)
+                {
+                    Activate();
+                    Focus();
+                    Keyboard.Focus(this);
+                }
             }
             else
             {

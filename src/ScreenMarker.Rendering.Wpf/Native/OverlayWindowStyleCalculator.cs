@@ -11,8 +11,8 @@ public static class OverlayWindowStyleCalculator
                OverlayWindowStyles.NoActivate;
     }
 
-    public static OverlayWindowStyles RemoveClickThrough(OverlayWindowStyles current)
+    public static OverlayWindowStyles AddInteractiveOverlayStyles(OverlayWindowStyles current)
     {
-        return current & ~OverlayWindowStyles.Transparent;
+        return current & ~(OverlayWindowStyles.Transparent | OverlayWindowStyles.NoActivate);
     }
 }

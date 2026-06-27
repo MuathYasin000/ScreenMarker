@@ -1479,3 +1479,99 @@ Final validation:
 - Auto-update, cloud sync, OCR, screenshots, collaboration, plugins, and other future-feature ideas.
 
 All planned implementation phases are complete.
+
+## Maintenance - Docked Toolbar, Color Shortcuts, and Escape Refinement
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `a9d23ee Phase 12 packaging and release`
+- User request:
+  - Add icons to buttons.
+  - Add number-key color shortcuts while using drawing tools.
+  - Make Escape exit everything reliably, especially after entering notebook mode with `Alt+V`.
+  - Add a side-of-screen panel that can be minimized/collapsed and exposes tools and colors.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/ViewModels/ColorPaletteItem.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.App/ViewModels/RelayCommand.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayColorPalette.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Native/OverlayWindowStyleCalculator.cs`
+- `src/ScreenMarker.Rendering.Wpf/Native/Win32OverlayWindowNativeService.cs`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/OverlayWindow.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayColorPaletteTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayWindowStyleCalculatorTests.cs`
+
+### Implementation Summary
+
+- Reworked `MainWindow` into a topmost docked side toolbar on the right edge of the primary work area.
+- Added a collapsible narrow-tab mode so the toolbar can be minimized out of the way without relying only on the tray.
+- Replaced text-heavy tool buttons with icon-only vector controls and tooltips.
+- Added quick color swatches directly to the toolbar.
+- Added a shared `OverlayColorPalette` with nine quick colors.
+- Added number-key shortcuts `1` through `9`, including numpad variants, to change the active drawing color.
+- Added toolbar-side number-key handling when the toolbar has focus.
+- Added overlay-side number-key handling while drawing or using notebook mode.
+- Changed Escape handling so Escape exits drawing/notebook mode immediately.
+- Fixed the `Alt+V` notebook Escape issue by removing `WS_EX_NOACTIVATE` while overlays are interactive and explicitly focusing visible interactive overlays.
+- Kept idle overlay behavior click-through and no-activate.
+- Added automated tests for palette shortcut mapping, palette color lookup, and interactive overlay style composition.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `Get-Content` for `AGENTS.md`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `MainViewModel.cs`, overlay input/native/window code, relay command, color model, and related tests.
+- `dotnet build ScreenMarker.sln -c Release`
+  - First result: failed because `OverlayWindow.cs` needed `System.Windows.Input` for `Keyboard.Focus`.
+  - Resolution: added the missing import.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Second result: failed because Windows Forms integration made `KeyEventArgs` and `Brush` ambiguous.
+  - Resolution: added explicit WPF aliases.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Third result: failed because a running `ScreenMarker` process from this repository locked build output DLLs.
+  - Resolution: inspected `Get-Process ScreenMarker` and stopped only the repository-local process with id `7152`.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Result after fixes: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 67 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
+  - Result: succeeded; build passed with 0 warnings, tests passed, publish passed, published executable smoke test passed, installer packaging was skipped with a WiX prerequisite report.
+
+### Acceptance Criteria Result
+
+- Icons on tool buttons: complete.
+- Docked side panel: complete.
+- Collapsible/minimized side panel mode: complete.
+- Tool access from side panel: complete.
+- Color access from side panel: complete.
+- Number-key color shortcuts: complete for `1` through `9` and numpad variants.
+- Escape exits drawing/notebook mode reliably: complete.
+- `Alt+V` notebook Escape issue addressed: complete through interactive overlay focus and style changes.
+- Automated tests: complete.
+- Build/tests/smoke/release verification: complete.

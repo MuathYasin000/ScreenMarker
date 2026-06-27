@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using ScreenMarker.App.Lifecycle;
 using ScreenMarker.App.ViewModels;
@@ -7,6 +8,7 @@ using ScreenMarker.Core.Tools;
 using ScreenMarker.Infrastructure.Hotkeys;
 using ScreenMarker.Rendering.Wpf.Input;
 using WpfApplication = System.Windows.Application;
+using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfMessageBox = System.Windows.MessageBox;
 
 namespace ScreenMarker.App;
@@ -36,6 +38,12 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         DataContext = viewModel;
+    }
+
+    protected override void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        DockToSide();
     }
 
     public void InitializeHidden()
@@ -104,6 +112,30 @@ public partial class MainWindow : Window
         }
     }
 
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        DockToSide();
+    }
+
+    protected override void OnPreviewKeyDown(WpfKeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            _drawingController.ExitDrawingMode();
+            e.Handled = true;
+            return;
+        }
+
+        if (DataContext is MainViewModel viewModel && viewModel.TrySelectColorShortcut(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        base.OnPreviewKeyDown(e);
+    }
+
     private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (_hotkeyService.TryHandleHotkeyMessage(message, wParam))
@@ -155,5 +187,17 @@ public partial class MainWindow : Window
             && !_lifecycle.IsShutdownRequested
             && _lifecycle.IsTrayAvailable
             && _settingsProvider.Current.Behavior.MinimizeToTray;
+    }
+
+    private void DockToSide()
+    {
+        if (!IsLoaded)
+        {
+            return;
+        }
+
+        var workArea = SystemParameters.WorkArea;
+        Left = workArea.Right - ActualWidth;
+        Top = workArea.Top + Math.Max(16, (workArea.Height - ActualHeight) / 2);
     }
 }

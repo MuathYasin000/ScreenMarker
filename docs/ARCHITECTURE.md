@@ -33,6 +33,7 @@ ScreenMarker.Rendering.Tests
 ## Runtime Components
 
 - Application host: WPF startup, dependency injection, single-instance coordination, lifetime management.
+- Docked toolbar: collapsible right-edge WPF control surface with icon tool buttons and quick color swatches.
 - Tray shell: notification-area icon, context menu, minimize/restore behavior, shutdown.
 - Settings shell: MVVM settings window with General, Appearance, Drawing, Keyboard Shortcuts, and Advanced sections.
 - Overlay coordinator: monitor discovery, overlay-window lifecycle, display and DPI changes.
@@ -190,6 +191,17 @@ Release packaging is implemented through project metadata, scripts, and installe
 - `scripts/verify-release.ps1` runs restore/build/tests/publish, checks published executable metadata, verifies no mutable `settings.json` is embedded in the publish output, launches the published executable with `--smoke-test`, and writes a release-verification summary under `artifacts/logs/`.
 - `installer/ScreenMarker.wxs` defines a WiX v4 per-user installer under `%LOCALAPPDATA%\Programs\ScreenMarker` with Start menu shortcut support and optional public properties for desktop shortcut and start-with-Windows registration.
 - `scripts/package-installer.ps1` builds the WiX installer when the `wix` command is available. When WiX is absent, it writes a prerequisite report under `artifacts/installer/` and does not download installer tooling.
+
+## Post-Release Toolbar And Input Refinement
+
+The control surface has been refined after the planned phases:
+
+- `MainWindow` is a topmost docked side toolbar with icon-only controls, quick color swatches, and a collapsible tab.
+- `OverlayColorPalette` defines the shared quick palette used by the toolbar and keyboard number shortcuts.
+- Number keys `1` through `9`, including numpad variants, change the active drawing color while a drawing tool or notebook mode is active.
+- Interactive overlays remove `WS_EX_NOACTIVATE` and request keyboard focus so Escape and color shortcuts work after entering notebook mode from a global shortcut.
+- Idle overlays keep click-through and no-activate behavior.
+- Escape exits drawing and notebook mode immediately rather than only canceling the current preview.
 
 ## Drawing Model
 

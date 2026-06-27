@@ -49,6 +49,24 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         _history.MaximumUndoActions = maximumUndoActions;
     }
 
+    public void SetDrawingColor(ColorRgba color)
+    {
+        ThrowIfDisposed();
+        CurrentStyle = CurrentStyle with { Color = color };
+    }
+
+    public bool TrySetPaletteColor(int shortcutNumber)
+    {
+        ThrowIfDisposed();
+        if (!OverlayColorPalette.TryGetColor(shortcutNumber, out var color))
+        {
+            return false;
+        }
+
+        SetDrawingColor(color);
+        return true;
+    }
+
     public OverlayDrawingDiagnostics CaptureDiagnostics()
     {
         ThrowIfDisposed();
@@ -377,19 +395,12 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
         if (e.Key == Key.Escape)
         {
-            if (HasActiveAction)
-            {
-                CancelActiveAction();
-            }
-            else if (IsNotebookModeEnabled)
-            {
-                ExitNotebookMode();
-            }
-            else
-            {
-                ExitDrawingMode();
-            }
-
+            ExitDrawingMode();
+            e.Handled = true;
+        }
+        else if (OverlayColorPalette.TryGetShortcutNumber(e.Key, out var shortcutNumber))
+        {
+            TrySetPaletteColor(shortcutNumber);
             e.Handled = true;
         }
     }

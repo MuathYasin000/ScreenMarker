@@ -16,6 +16,10 @@ public interface IOverlayDrawingController : IDisposable
 
     void SetHistoryLimit(int maximumUndoActions);
 
+    void SetDrawingColor(ColorRgba color);
+
+    bool TrySetPaletteColor(int shortcutNumber);
+
     OverlayDrawingDiagnostics CaptureDiagnostics();
 
     void Show();

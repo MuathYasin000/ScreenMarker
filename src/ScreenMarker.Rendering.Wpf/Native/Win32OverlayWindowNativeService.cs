@@ -32,7 +32,7 @@ public sealed class Win32OverlayWindowNativeService : IOverlayWindowNativeServic
         var target = OverlayWindowStyleCalculator.AddIdleOverlayStyles(current);
         if (!clickThrough)
         {
-            target = OverlayWindowStyleCalculator.RemoveClickThrough(target);
+            target = OverlayWindowStyleCalculator.AddInteractiveOverlayStyles(target);
         }
 
         var updated = (IntPtr)(int)target;

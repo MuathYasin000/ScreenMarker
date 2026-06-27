@@ -16,15 +16,15 @@ public sealed class OverlayWindowStyleCalculatorTests
     }
 
     [Fact]
-    public void RemoveClickThrough_RemovesOnlyTransparentStyle()
+    public void AddInteractiveOverlayStyles_RemovesClickThroughAndNoActivate()
     {
         var styles = OverlayWindowStyleCalculator.AddIdleOverlayStyles(OverlayWindowStyles.None);
 
-        var interactive = OverlayWindowStyleCalculator.RemoveClickThrough(styles);
+        var interactive = OverlayWindowStyleCalculator.AddInteractiveOverlayStyles(styles);
 
         Assert.False(interactive.HasFlag(OverlayWindowStyles.Transparent));
         Assert.True(interactive.HasFlag(OverlayWindowStyles.Layered));
         Assert.True(interactive.HasFlag(OverlayWindowStyles.ToolWindow));
-        Assert.True(interactive.HasFlag(OverlayWindowStyles.NoActivate));
+        Assert.False(interactive.HasFlag(OverlayWindowStyles.NoActivate));
     }
 }

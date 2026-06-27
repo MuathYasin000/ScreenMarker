@@ -285,3 +285,19 @@ The release verification script also passed:
 ```
 
 Result: passed; portable executable smoke test succeeded; installer packaging was skipped with a WiX prerequisite report because `wix` was not installed.
+
+## Post-Release Toolbar/Input Test Status
+
+The toolbar/input refinement adds tests for:
+
+- Number-row and numpad quick-color shortcut mapping.
+- Palette color lookup.
+- Interactive overlay style changes that remove click-through and no-activate while retaining layered/tool-window styles.
+
+The verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 67 passed, 0 failed, 0 skipped.

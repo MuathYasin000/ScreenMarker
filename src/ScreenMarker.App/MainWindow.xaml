@@ -5,81 +5,303 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="{Binding ProductName}"
-        Height="460"
-        MinHeight="280"
-        MinWidth="480"
-        Width="560"
-        WindowStartupLocation="CenterScreen">
-    <Grid Margin="32">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        Height="620"
+        MinHeight="420"
+        MinWidth="34"
+        MaxWidth="96"
+        Width="{Binding PanelWidth}"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        WindowStyle="None"
+        Background="Transparent"
+        AllowsTransparency="True">
+    <Window.Resources>
+        <Style x:Key="ToolButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Background" Value="#2F343B" />
+            <Setter Property="BorderBrush" Value="#47515E" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#F5F7FA" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#3B4653" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#1F6F78" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-        <TextBlock FontSize="28"
-                   FontWeight="SemiBold"
-                   Text="{Binding ProductName}" />
+        <Style x:Key="ColorButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="BorderBrush" Value="#DDE6EE" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderThickness" Value="3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
-        <TextBlock Grid.Row="1"
-                   Margin="0,8,0,0"
-                   Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
-                   Text="{Binding StatusText}" />
+    <Border Background="#20242A"
+            BorderBrush="#3B4653"
+            BorderThickness="1"
+            CornerRadius="8,0,0,8"
+            Padding="6">
+        <Grid>
+            <Grid x:Name="ExpandedPanel">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPanelExpanded}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
 
-        <UniformGrid Grid.Row="2"
-                     Margin="0,24,0,0"
-                     Columns="5"
-                     Rows="2">
-            <Button Margin="0,0,8,0"
-                    Command="{Binding PenCommand}"
-                    Content="Pen"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding LineCommand}"
-                    Content="Line"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding ArrowCommand}"
-                    Content="Arrow"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding RectangleCommand}"
-                    Content="Rect"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding NotebookCommand}"
-                    Content="Notebook"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding UndoCommand}"
-                    Content="Undo"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding RedoCommand}"
-                    Content="Redo"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding ClearCommand}"
-                    Content="Clear"
-                    MinHeight="36" />
-            <Button Margin="0,0,8,0"
-                    Command="{Binding ExitDrawingCommand}"
-                    Content="Exit"
-                    MinHeight="36" />
-            <Button Command="{Binding SettingsCommand}"
-                    Content="Settings"
-                    MinHeight="36" />
-        </UniformGrid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="3"
-                    Margin="0,28,0,0">
-            <TextBlock Text="{Binding VersionText}" />
-            <TextBlock Margin="0,6,0,0"
-                       Text="{Binding RenderingTierText}" />
-            <TextBlock Margin="0,6,0,0"
-                       Text="{Binding UserDataDirectory}" />
-        </StackPanel>
+                <Button Style="{StaticResource ToolButtonStyle}"
+                        Width="34"
+                        Height="30"
+                        HorizontalAlignment="Right"
+                        Command="{Binding TogglePanelCommand}"
+                        ToolTip="{Binding TogglePanelToolTip}">
+                    <TextBlock Text="{Binding TogglePanelIcon}"
+                               FontSize="18"
+                               FontWeight="Bold" />
+                </Button>
 
-    </Grid>
+                <ScrollViewer Grid.Row="1"
+                              Margin="0,8,0,8"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding PenCommand}"
+                                ToolTip="Pen (Alt+D)">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M4,18 L6,22 L10,20 L20,10 L16,6 Z"
+                                          Fill="#F5F7FA" />
+                                    <Path Data="M14,8 L18,12"
+                                          Stroke="#20242A"
+                                          StrokeThickness="2" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding LineCommand}"
+                                ToolTip="Line (Alt+S)">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="24" Height="24">
+                                    <Line X1="5" Y1="19" X2="19" Y2="5"
+                                          Stroke="#F5F7FA"
+                                          StrokeThickness="3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding ArrowCommand}"
+                                ToolTip="Arrow (Alt+A)">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="24" Height="24">
+                                    <Line X1="5" Y1="19" X2="18" Y2="6"
+                                          Stroke="#F5F7FA"
+                                          StrokeThickness="3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                    <Path Data="M12,6 L19,5 L18,12"
+                                          Stroke="#F5F7FA"
+                                          StrokeThickness="3"
+                                          StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding RectangleCommand}"
+                                ToolTip="Rectangle (Alt+X)">
+                            <Rectangle Width="22"
+                                       Height="16"
+                                       Stroke="#F5F7FA"
+                                       StrokeThickness="3"
+                                       RadiusX="2"
+                                       RadiusY="2" />
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding NotebookCommand}"
+                                ToolTip="Notebook (Alt+V)">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="24" Height="24">
+                                    <Rectangle Width="18"
+                                               Height="20"
+                                               Canvas.Left="3"
+                                               Canvas.Top="2"
+                                               Fill="#F5F7FA"
+                                               RadiusX="2"
+                                               RadiusY="2" />
+                                    <Line X1="7" Y1="8" X2="18" Y2="8" Stroke="#276BAE" StrokeThickness="1.4" />
+                                    <Line X1="7" Y1="13" X2="18" Y2="13" Stroke="#276BAE" StrokeThickness="1.4" />
+                                    <Line X1="7" Y1="18" X2="18" Y2="18" Stroke="#276BAE" StrokeThickness="1.4" />
+                                    <Line X1="6" Y1="4" X2="6" Y2="21" Stroke="#C24141" StrokeThickness="1.5" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <ItemsControl Margin="0,10,0,8"
+                                      ItemsSource="{Binding ColorPalette}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Width="64" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource ColorButtonStyle}"
+                                            Background="{Binding Brush}"
+                                            Command="{Binding DataContext.ColorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="{Binding ToolTip}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding UndoCommand}"
+                                ToolTip="Undo (Alt+F)">
+                            <Path Data="M17,7 C12,7 9,10 9,14 L9,17 M9,14 L5,10 M9,14 L13,10"
+                                  Stroke="#F5F7FA"
+                                  StrokeThickness="2.5"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" />
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding RedoCommand}"
+                                ToolTip="Redo (Alt+Z)">
+                            <Path Data="M7,7 C12,7 15,10 15,14 L15,17 M15,14 L19,10 M15,14 L11,10"
+                                  Stroke="#F5F7FA"
+                                  StrokeThickness="2.5"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" />
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding ClearCommand}"
+                                ToolTip="Clear (Alt+C)">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M7,8 L17,8 L16,21 L8,21 Z"
+                                          Stroke="#F5F7FA"
+                                          StrokeThickness="2"
+                                          Fill="Transparent" />
+                                    <Line X1="6" Y1="5" X2="18" Y2="5" Stroke="#F5F7FA" StrokeThickness="2" />
+                                    <Line X1="10" Y1="3" X2="14" Y2="3" Stroke="#F5F7FA" StrokeThickness="2" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding SettingsCommand}"
+                                ToolTip="Settings">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="24" Height="24">
+                                    <Ellipse Width="14" Height="14" Canvas.Left="5" Canvas.Top="5"
+                                             Stroke="#F5F7FA" StrokeThickness="3" />
+                                    <Ellipse Width="4" Height="4" Canvas.Left="10" Canvas.Top="10"
+                                             Fill="#F5F7FA" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Button Grid.Row="2"
+                        Style="{StaticResource ToolButtonStyle}"
+                        Command="{Binding ExitDrawingCommand}"
+                        ToolTip="Exit drawing (Esc)">
+                    <Path Data="M6,6 L18,18 M18,6 L6,18"
+                          Stroke="#F5F7FA"
+                          StrokeThickness="3"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round" />
+                </Button>
+            </Grid>
+
+            <Grid x:Name="CollapsedPanel">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPanelExpanded}" Value="False">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+
+                <Button Width="22"
+                        Height="86"
+                        Padding="0"
+                        Background="#2F343B"
+                        BorderBrush="#47515E"
+                        BorderThickness="1"
+                        Command="{Binding TogglePanelCommand}"
+                        ToolTip="{Binding TogglePanelToolTip}">
+                    <TextBlock Text="{Binding TogglePanelIcon}"
+                               FontSize="18"
+                               Foreground="#F5F7FA"
+                               FontWeight="Bold" />
+                </Button>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

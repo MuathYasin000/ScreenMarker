@@ -29,8 +29,16 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Idle overlay permits normal Windows interaction.
 - [ ] Overlay does not steal focus while idle.
 - [ ] Overlay aligns drawing with pointer position on every monitor.
-- [ ] Escape returns input to Windows after active drawing.
+- [ ] Escape exits drawing and notebook mode and returns input to Windows.
 - [ ] Protected content and elevated windows are documented as restricted where applicable.
+
+## Toolbar
+
+- [ ] Side toolbar docks to the right edge of the primary screen.
+- [ ] Toolbar can collapse to a narrow tab and expand again.
+- [ ] Tool icons activate the expected drawing modes.
+- [ ] Color swatches update the active drawing color.
+- [ ] Number keys `1` through `9` update the active drawing color while drawing.
 
 ## Drawing Tools
 
@@ -47,8 +55,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Notebook mode covers selected monitors with opaque paper.
 - [ ] Blue rules, red margin, and subtle texture render correctly.
 - [ ] All current drawing tools work in notebook mode.
-- [ ] Escape cancels an active action first.
-- [ ] Escape exits notebook mode when no action is in progress.
+- [ ] Escape exits notebook mode reliably after entering through `Alt+V`.
 
 ## Undo, Redo, Clear
 
