@@ -119,3 +119,19 @@ The overlay smoke test also passed:
 ```powershell
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test
 ```
+
+## Phase 5 Test Status
+
+Phase 5 adds tests for:
+
+- Minimum-distance point filtering.
+- Deterministic moving-average smoothing.
+- Endpoint preservation during smoothing.
+
+The Phase 5 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 33 passed, 0 failed, 0 skipped.

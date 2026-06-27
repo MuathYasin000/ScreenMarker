@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using ScreenMarker.Rendering.Wpf.Monitors;
 using ScreenMarker.Rendering.Wpf.Native;
+using ScreenMarker.Rendering.Wpf.Rendering;
 
 namespace ScreenMarker.Rendering.Wpf.Overlay;
 
@@ -30,9 +31,31 @@ public sealed class OverlayWindow : Window
         Focusable = false;
         IsHitTestVisible = false;
         Title = "ScreenMarker Overlay";
+        VisualHost = new OverlayVisualHost();
+        Content = VisualHost;
     }
 
     public DisplayMonitor Monitor { get; }
+
+    public OverlayVisualHost VisualHost { get; }
+
+    public void SetInteractive(bool isInteractive)
+    {
+        Focusable = isInteractive;
+        IsHitTestVisible = isInteractive;
+
+        if (IsInitialized)
+        {
+            if (isInteractive)
+            {
+                _nativeService.ApplyInteractiveOverlayStyles(this);
+            }
+            else
+            {
+                _nativeService.ApplyIdleOverlayStyles(this);
+            }
+        }
+    }
 
     protected override void OnSourceInitialized(EventArgs e)
     {

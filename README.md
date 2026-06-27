@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 4: overlay and monitor foundation. The solution foundation, domain/settings foundation, command history, native monitor enumeration, DPI-aware transparent overlay windows, click-through/no-activate styles, display refresh handling, and overlay smoke startup exist and build successfully.
+This repository is at Phase 5: retained rendering and freehand pen. The app can show transparent overlays, enter freehand drawing mode from the control panel, draw finalized smoothed strokes, undo/redo, and clear drawings.
 
-The next authorized phase is Phase 5, which will add retained rendering and freehand pen input only after explicit user instruction.
+The next authorized phase is Phase 6, which will add line, arrow, and rectangle tools only after explicit user instruction.
 
 ## Repository Discovery Snapshot
 

@@ -94,6 +94,20 @@ The overlay and monitor foundation is implemented in `ScreenMarker.Rendering.Wpf
 
 Phase 4 overlays are visually transparent and idle/click-through only. Drawing input and rendered annotation visuals start in later phases.
 
+## Phase 5 Retained Rendering And Freehand Pen
+
+The retained rendering and freehand pen path is implemented:
+
+- `FreehandStrokeProcessor` filters minimum-distance samples and applies deterministic moving-average smoothing.
+- `OverlayVisualHost` hosts retained `DrawingVisual` instances.
+- `WpfDrawingElementRenderer` renders freehand strokes as frozen `StreamGeometry` through WPF drawing visuals.
+- `OverlayDrawingController` switches overlays between idle click-through and interactive drawing mode.
+- Mouse input is captured on the active overlay window, previewed during movement, finalized into a domain `FreehandStrokeElement`, and pushed through `CommandHistory`.
+- Escape cancels active drawing mode while an overlay has focus.
+- The main control panel exposes Pen, Undo, Redo, Clear, and Exit commands until global shortcuts and tray controls arrive.
+
+Stylus input that WPF promotes through mouse events works through the same path; direct pressure-sensitive stylus data is still scheduled for a later refinement.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

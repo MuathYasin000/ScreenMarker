@@ -10,6 +10,16 @@ public sealed class Win32OverlayWindowNativeService : IOverlayWindowNativeServic
 
     public void ApplyIdleOverlayStyles(Window window)
     {
+        ApplyStyles(window, clickThrough: true);
+    }
+
+    public void ApplyInteractiveOverlayStyles(Window window)
+    {
+        ApplyStyles(window, clickThrough: false);
+    }
+
+    private static void ApplyStyles(Window window, bool clickThrough)
+    {
         ArgumentNullException.ThrowIfNull(window);
 
         var handle = new WindowInteropHelper(window).Handle;
@@ -18,8 +28,14 @@ public sealed class Win32OverlayWindowNativeService : IOverlayWindowNativeServic
             throw new InvalidOperationException("Overlay window handle is not available.");
         }
 
-        var current = GetWindowLongPtr(handle, GwlExStyle);
-        var updated = (IntPtr)(int)OverlayWindowStyleCalculator.AddIdleOverlayStyles((OverlayWindowStyles)current.ToInt64());
+        var current = (OverlayWindowStyles)GetWindowLongPtr(handle, GwlExStyle).ToInt64();
+        var target = OverlayWindowStyleCalculator.AddIdleOverlayStyles(current);
+        if (!clickThrough)
+        {
+            target = OverlayWindowStyleCalculator.RemoveClickThrough(target);
+        }
+
+        var updated = (IntPtr)(int)target;
         SetWindowLongPtr(handle, GwlExStyle, updated);
     }
 

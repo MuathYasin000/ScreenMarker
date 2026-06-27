@@ -5,13 +5,14 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="{Binding ProductName}"
-        Height="320"
+        Height="390"
         MinHeight="280"
         MinWidth="480"
         Width="560"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="32">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -26,7 +27,31 @@
                    Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                    Text="{Binding StatusText}" />
 
-        <StackPanel Grid.Row="2"
+        <UniformGrid Grid.Row="2"
+                     Margin="0,24,0,0"
+                     Columns="5">
+            <Button Margin="0,0,8,0"
+                    Command="{Binding PenCommand}"
+                    Content="Pen"
+                    MinHeight="36" />
+            <Button Margin="0,0,8,0"
+                    Command="{Binding UndoCommand}"
+                    Content="Undo"
+                    MinHeight="36" />
+            <Button Margin="0,0,8,0"
+                    Command="{Binding RedoCommand}"
+                    Content="Redo"
+                    MinHeight="36" />
+            <Button Margin="0,0,8,0"
+                    Command="{Binding ClearCommand}"
+                    Content="Clear"
+                    MinHeight="36" />
+            <Button Command="{Binding ExitDrawingCommand}"
+                    Content="Exit"
+                    MinHeight="36" />
+        </UniformGrid>
+
+        <StackPanel Grid.Row="3"
                     Margin="0,28,0,0">
             <TextBlock Text="{Binding VersionText}" />
             <TextBlock Margin="0,6,0,0"

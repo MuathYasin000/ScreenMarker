@@ -4,9 +4,9 @@ ScreenMarker is being built as a phased Windows 11 desktop application. Treat th
 
 ## Current Gate
 
-Phase 4 is the active completed phase after this commit. Do not begin Phase 5 unless the user explicitly instructs you to do so.
+Phase 5 is the active completed phase after this commit. Do not begin Phase 6 unless the user explicitly instructs you to do so.
 
-Phase 5 is allowed to create retained visual hosting, freehand pen input, smoothing, finalized geometry, style controls needed by drawing, performance-conscious active preview, and pure geometry tests. It must not implement global hotkeys, tray behavior, settings UI, notebook mode, or packaging beyond what is required for Phase 5 acceptance criteria.
+Phase 6 is allowed to add line, arrow, and rectangle live previews/finalization/cancellation, geometry tests, and undo/redo integration. It must not implement global hotkeys, tray behavior, settings UI, notebook mode, or packaging beyond what is required for Phase 6 acceptance criteria.
 
 ## Required Workflow
 

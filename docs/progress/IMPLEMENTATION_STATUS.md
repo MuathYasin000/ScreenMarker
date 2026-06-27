@@ -555,3 +555,81 @@ Status: Complete.
 - Packaging scripts.
 
 Do not begin Phase 5 until explicitly instructed.
+
+## Phase 5 - Rendering Foundation and Freehand Pen
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `c49abf1 Phase 4 overlay and monitor foundation`
+- .NET SDK: `10.0.301`
+
+### Files Changed During Phase 5
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/ViewModels/`
+- `src/ScreenMarker.Core/Drawing/FreehandStrokeProcessor.cs`
+- `src/ScreenMarker.Rendering.Wpf/DependencyInjection/`
+- `src/ScreenMarker.Rendering.Wpf/Input/`
+- `src/ScreenMarker.Rendering.Wpf/Native/`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/`
+- `tests/ScreenMarker.Core.Tests/FreehandStrokeProcessorTests.cs`
+
+### Implementation Summary
+
+- Added deterministic freehand point filtering and smoothing.
+- Added retained WPF visual host.
+- Added frozen geometry rendering for finalized and preview freehand strokes.
+- Added overlay drawing controller with interactive freehand capture.
+- Integrated freehand finalization with command history.
+- Added control-panel commands for pen, undo, redo, clear, and exit drawing mode.
+- Added event cleanup for overlay window recreation.
+
+### Commands Executed
+
+- `git status --short --branch`
+- `git log --oneline --decorate -3`
+- `dotnet --version`
+- `Get-Content` for overlay and app files.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 33 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Visual host: complete.
+- Pen/freehand mouse input: complete.
+- Smoothing: complete.
+- Finalized frozen geometry: complete.
+- Style controls foundation: complete through `DrawingStyle`.
+- Active preview: complete.
+- Pure geometry tests: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 5
+
+- Line, arrow, and rectangle tools.
+- Global hotkey registration.
+- Tray integration.
+- Notebook mode rendering.
+- Settings UI.
+- Packaging scripts.
+
+Do not begin Phase 6 until explicitly instructed.

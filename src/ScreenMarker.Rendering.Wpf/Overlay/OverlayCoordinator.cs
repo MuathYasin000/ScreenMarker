@@ -20,6 +20,8 @@ public sealed class OverlayCoordinator : IOverlayCoordinator
 
     public int OverlayCount => _windows.Count;
 
+    public IReadOnlyList<OverlayWindow> Windows => _windows;
+
     public void ShowOverlays()
     {
         ThrowIfDisposed();

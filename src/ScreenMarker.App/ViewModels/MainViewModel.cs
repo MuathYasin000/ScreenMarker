@@ -1,19 +1,24 @@
 using ScreenMarker.Core.Application;
 using ScreenMarker.Infrastructure.Storage;
 using ScreenMarker.Rendering.Wpf.Diagnostics;
+using ScreenMarker.Rendering.Wpf.Input;
 
 namespace ScreenMarker.App.ViewModels;
 
 public sealed class MainViewModel
 {
+    private readonly IOverlayDrawingController _drawingController;
+
     public MainViewModel(
         ScreenMarkerIdentity screenMarkerIdentity,
         IUserDataPathProvider userDataPathProvider,
-        IRenderingDiagnosticsProvider renderingDiagnosticsProvider)
+        IRenderingDiagnosticsProvider renderingDiagnosticsProvider,
+        IOverlayDrawingController drawingController)
     {
         ArgumentNullException.ThrowIfNull(screenMarkerIdentity);
         ArgumentNullException.ThrowIfNull(userDataPathProvider);
         ArgumentNullException.ThrowIfNull(renderingDiagnosticsProvider);
+        _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
 
         var renderingDiagnostics = renderingDiagnosticsProvider.Capture();
 
@@ -22,6 +27,12 @@ public sealed class MainViewModel
         StatusText = "Ready.";
         RenderingTierText = $"WPF rendering tier {renderingDiagnostics.Tier}";
         UserDataDirectory = userDataPathProvider.GetApplicationDataDirectory(screenMarkerIdentity);
+
+        PenCommand = new RelayCommand(ActivatePen);
+        ExitDrawingCommand = new RelayCommand(ExitDrawingMode);
+        UndoCommand = new RelayCommand(() => _drawingController.Undo());
+        RedoCommand = new RelayCommand(() => _drawingController.Redo());
+        ClearCommand = new RelayCommand(() => _drawingController.Clear());
     }
 
     public string ProductName { get; }
@@ -33,4 +44,24 @@ public sealed class MainViewModel
     public string RenderingTierText { get; }
 
     public string UserDataDirectory { get; }
+
+    public RelayCommand PenCommand { get; }
+
+    public RelayCommand ExitDrawingCommand { get; }
+
+    public RelayCommand UndoCommand { get; }
+
+    public RelayCommand RedoCommand { get; }
+
+    public RelayCommand ClearCommand { get; }
+
+    private void ActivatePen()
+    {
+        _drawingController.ActivateFreehand();
+    }
+
+    private void ExitDrawingMode()
+    {
+        _drawingController.ExitDrawingMode();
+    }
 }
