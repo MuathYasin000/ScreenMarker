@@ -1,0 +1,108 @@
+# Manual Test Checklist
+
+Use this checklist once the corresponding features exist. Record environment details, app version, commit, monitor layout, DPI settings, and results for every release candidate.
+
+## Environment
+
+- [ ] Windows 11 supported build.
+- [ ] Single monitor.
+- [ ] Two or more monitors.
+- [ ] Mixed DPI monitors.
+- [ ] Monitor with negative virtual-screen coordinates.
+- [ ] Monitor arranged above or left of primary.
+- [ ] Mouse input.
+- [ ] Stylus input where hardware is available.
+
+## Lifecycle
+
+- [ ] First launch succeeds.
+- [ ] Repeated launch and exit does not leave duplicate tray icons.
+- [ ] Second instance signals existing instance.
+- [ ] Fatal startup errors are logged in a discoverable location.
+- [ ] Sleep/resume keeps overlays and shortcuts healthy.
+- [ ] Monitor disconnect/reconnect is handled.
+
+## Overlay
+
+- [ ] Overlay appears on all active monitors.
+- [ ] Idle overlay permits normal Windows interaction.
+- [ ] Overlay does not steal focus while idle.
+- [ ] Overlay aligns drawing with pointer position on every monitor.
+- [ ] Escape returns input to Windows after active drawing.
+- [ ] Protected content and elevated windows are documented as restricted where applicable.
+
+## Drawing Tools
+
+- [ ] Freehand pen draws smoothly with mouse.
+- [ ] Freehand pen draws with stylus where available.
+- [ ] Line tool previews and finalizes.
+- [ ] Arrow tool previews and finalizes.
+- [ ] Rectangle tool previews and finalizes when dragged in every direction.
+- [ ] Tool switching through shortcuts is responsive.
+- [ ] Canceled previews do not enter history.
+
+## Notebook Mode
+
+- [ ] Notebook mode covers selected monitors with opaque paper.
+- [ ] Blue rules, red margin, and subtle texture render correctly.
+- [ ] All current drawing tools work in notebook mode.
+- [ ] Escape cancels an active action first.
+- [ ] Escape exits notebook mode when no action is in progress.
+
+## Undo, Redo, Clear
+
+- [ ] Each completed freehand stroke is one undoable action.
+- [ ] Each line is one undoable action.
+- [ ] Each arrow is one undoable action.
+- [ ] Each rectangle is one undoable action.
+- [ ] Redo restores the most recently undone action.
+- [ ] A new action after undo clears redo.
+- [ ] Clear removes drawings immediately.
+- [ ] Clear can be undone.
+
+## Shortcuts
+
+- [ ] Default shortcuts register.
+- [ ] Shortcut changes apply without restart.
+- [ ] Internal shortcut conflicts are rejected.
+- [ ] External registration failures are reported clearly.
+- [ ] Escape works while overlay drawing is active.
+- [ ] Unrelated keyboard input is not swallowed.
+
+## Settings
+
+- [ ] Settings persist after restart.
+- [ ] Malformed settings recover from backup or defaults.
+- [ ] Import rejects invalid profiles without overwriting active settings.
+- [ ] Export creates human-readable JSON.
+- [ ] Start-with-Windows enables and disables reliably.
+- [ ] Reset settings is clear and reversible where appropriate.
+
+## Tray
+
+- [ ] Tray icon appears exactly once.
+- [ ] Resume Drawing works.
+- [ ] Settings opens the settings window.
+- [ ] Clear Drawings works.
+- [ ] Exit shuts down cleanly.
+- [ ] Minimize-to-tray and launch-minimized settings behave as documented.
+
+## Packaging
+
+- [ ] Release build succeeds.
+- [ ] Automated tests pass.
+- [ ] Portable publish succeeds.
+- [ ] Published executable launches without relying on development output.
+- [ ] Installer generation succeeds where tooling is available.
+- [ ] Installer installs per-user by default.
+- [ ] Uninstall works.
+- [ ] Upgrade works.
+- [ ] User settings preservation/removal choice works.
+
+## Stability
+
+- [ ] Long-session drawing remains responsive.
+- [ ] CPU approaches zero when idle.
+- [ ] Memory remains bounded with configured history limits.
+- [ ] No leaked hotkeys after exit.
+- [ ] No leaked overlay windows after exit.

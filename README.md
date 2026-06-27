@@ -1,0 +1,90 @@
+# ScreenMarker
+
+ScreenMarker is planned as a Windows 11 screen-annotation application that runs from the notification area and provides transparent multi-monitor drawing overlays, configurable global shortcuts, notebook mode, undo/redo, settings persistence, portable publishing, and installer packaging.
+
+## Current Status
+
+This repository is at Phase 0: repository discovery and planning. No buildable application projects exist yet. The next authorized phase is Phase 1, which will create the solution foundation only after explicit user instruction.
+
+Phase 0 created the documentation set, architecture decisions, and implementation-status tracking required before source implementation begins.
+
+## Repository Discovery Snapshot
+
+Discovery was performed on 2026-06-27.
+
+- Initial working directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you`
+- Existing checkout: no existing ScreenMarker Git repository was present under the Codex workspace.
+- Created repository root: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Git branch: `main`
+- Existing files before Phase 0: only the Codex `outputs` and `work` folders in the projectless workspace.
+- Installed .NET SDKs: `9.0.315`, `10.0.301`
+- .NET host: `10.0.9`, x64
+- Windows: Windows 11 Pro, build `26200`, x64
+- Visual Studio: Visual Studio Community 2022 `17.14.35`
+- Managed desktop workload: installed
+- Windows SDKs: `10.0.22621.0`, `10.0.26100.0`
+- Installer tools in PATH: no WiX, Inno Setup, or NSIS command-line tools found during Phase 0.
+
+## Planned Solution
+
+The planned solution is:
+
+```text
+ScreenMarker.sln
+src/
+  ScreenMarker.App/
+  ScreenMarker.Core/
+  ScreenMarker.Infrastructure/
+  ScreenMarker.Rendering.Wpf/
+tests/
+  ScreenMarker.Core.Tests/
+  ScreenMarker.Infrastructure.Tests/
+  ScreenMarker.Rendering.Tests/
+installer/
+scripts/
+docs/
+artifacts/
+```
+
+Planned project references:
+
+```text
+ScreenMarker.App -> ScreenMarker.Core
+ScreenMarker.App -> ScreenMarker.Infrastructure
+ScreenMarker.App -> ScreenMarker.Rendering.Wpf
+ScreenMarker.Infrastructure -> ScreenMarker.Core
+ScreenMarker.Rendering.Wpf -> ScreenMarker.Core
+ScreenMarker.Core.Tests -> ScreenMarker.Core
+ScreenMarker.Infrastructure.Tests -> ScreenMarker.Core
+ScreenMarker.Infrastructure.Tests -> ScreenMarker.Infrastructure
+ScreenMarker.Rendering.Tests -> ScreenMarker.Core
+ScreenMarker.Rendering.Tests -> ScreenMarker.Rendering.Wpf
+```
+
+No circular references are allowed.
+
+## Build
+
+Phase 0 intentionally has no solution file or projects. Once Phase 1 creates the solution, the normal developer commands will be:
+
+```powershell
+dotnet restore ScreenMarker.sln
+dotnet build ScreenMarker.sln -c Release --no-restore
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Portable publishing is planned to use:
+
+```powershell
+dotnet publish src/ScreenMarker.App/ScreenMarker.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/publish/win-x64
+```
+
+## Documentation
+
+- Architecture: `docs/ARCHITECTURE.md`
+- Development: `docs/DEVELOPMENT.md`
+- Testing: `docs/TESTING.md`
+- Release: `docs/RELEASE.md`
+- Manual test checklist: `docs/MANUAL_TEST_CHECKLIST.md`
+- Implementation status: `docs/progress/IMPLEMENTATION_STATUS.md`
+- Architecture decisions: `docs/decisions/`

@@ -1,0 +1,97 @@
+# Architecture
+
+ScreenMarker will be a Windows 11 WPF desktop application targeting .NET 10 stable. The architecture separates domain state, persistence/native services, WPF rendering, and application composition.
+
+## Project Graph
+
+```text
+ScreenMarker.App
+  -> ScreenMarker.Core
+  -> ScreenMarker.Infrastructure
+  -> ScreenMarker.Rendering.Wpf
+
+ScreenMarker.Infrastructure
+  -> ScreenMarker.Core
+
+ScreenMarker.Rendering.Wpf
+  -> ScreenMarker.Core
+
+ScreenMarker.Core.Tests
+  -> ScreenMarker.Core
+
+ScreenMarker.Infrastructure.Tests
+  -> ScreenMarker.Core
+  -> ScreenMarker.Infrastructure
+
+ScreenMarker.Rendering.Tests
+  -> ScreenMarker.Core
+  -> ScreenMarker.Rendering.Wpf
+```
+
+`ScreenMarker.Core` must not reference WPF types. `ScreenMarker.Rendering.Wpf` owns WPF-specific visuals and pointer processing. `ScreenMarker.Infrastructure` owns JSON persistence, migrations, logging, startup registration, import/export, and native Windows services that are not rendering-specific. `ScreenMarker.App` is the composition root and user-facing shell.
+
+## Runtime Components
+
+- Application host: WPF startup, dependency injection, single-instance coordination, lifetime management.
+- Tray shell: notification-area icon, context menu, minimize/restore behavior, shutdown.
+- Settings shell: MVVM settings window with General, Appearance, Drawing, Keyboard Shortcuts, and Advanced sections.
+- Overlay coordinator: monitor discovery, overlay-window lifecycle, display and DPI changes.
+- Drawing session: current tool, active preview, cancellation, finalization, undo/redo integration.
+- Retained renderer: one finalized visual per drawing element or another measured efficient grouping, plus one active-preview visual.
+- Hotkey service: global registrations, duplicate checks, rollback on registration failure, clean unregister.
+- Settings service: validated defaults, atomic JSON writes, backup/recovery, migrations, debounced saves.
+
+## Drawing Model
+
+The domain model will define immutable or effectively immutable finalized drawing elements:
+
+- `FreehandStrokeElement`
+- `LineElement`
+- `ArrowElement`
+- `RectangleElement`
+
+Each element will carry a stable identifier, geometry data, color, thickness, opacity, bounds, and creation metadata where useful. Rendering behavior stays outside domain storage.
+
+Tool support should be registry-based so future tools can be added without scattering monolithic switches across the application.
+
+## Rendering Approach
+
+The initial renderer will use WPF retained-mode vector rendering:
+
+- One transparent topmost overlay window per physical monitor.
+- Per-Monitor V2 DPI awareness through the application manifest.
+- Borderless, no-taskbar, no-activate overlay windows.
+- Click-through while idle.
+- Interactive pointer capture only while drawing.
+- Frozen `StreamGeometry` or equivalent immutable optimized geometry for finalized elements.
+- A separate active-preview visual updated during pointer movement.
+- No continuous rendering loop while idle.
+
+Direct2D interop is not part of the initial architecture. It can be reconsidered only if profiling shows WPF retained-mode rendering cannot meet the performance targets.
+
+## Required Windows APIs
+
+Expected platform APIs and concepts:
+
+- WPF `Application`, `Window`, `HwndSource`, `DrawingVisual`, `VisualHost`, stylus and mouse input events.
+- WPF DPI helpers such as `VisualTreeHelper.GetDpi`.
+- Win32 monitor enumeration through `EnumDisplayMonitors` and `GetMonitorInfo`.
+- DPI handling through Per-Monitor V2 manifest support, `WM_DPICHANGED`, and related DPI APIs where needed.
+- Display-change handling through `WM_DISPLAYCHANGE` and/or `SystemEvents.DisplaySettingsChanged`.
+- Window styles through `GetWindowLongPtr`, `SetWindowLongPtr`, `WS_EX_TRANSPARENT`, `WS_EX_LAYERED`, `WS_EX_TOOLWINDOW`, and `WS_EX_NOACTIVATE`.
+- Global shortcuts through `RegisterHotKey`, `UnregisterHotKey`, and `WM_HOTKEY`.
+- Scoped keyboard handling for Escape and shortcut recording only where `RegisterHotKey` is insufficient.
+- Startup registration through the per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` key, with correctly quoted paths.
+- Single-instance coordination through a named mutex plus a narrow signal channel such as named pipes or `WM_COPYDATA`.
+- Tray integration through `System.Windows.Forms.NotifyIcon`, disposed on shutdown.
+
+## Technical Risks
+
+- Transparent click-through overlays can easily steal focus or block normal input if window styles are wrong.
+- Mixed-DPI and negative monitor coordinates require careful conversion between physical, device-independent, and virtual-screen coordinates.
+- Global hotkeys can fail because Windows or another application owns a combination.
+- Low-level keyboard handling must remain narrowly scoped to avoid privacy and reliability issues.
+- Transparent WPF windows can have performance costs, especially across multiple monitors.
+- UI automation cannot fully prove stylus, multi-monitor, sleep/resume, protected content, or exclusive-fullscreen behavior.
+- Installer tooling was not found in PATH during Phase 0, so packaging must detect tooling and document prerequisites.
+- Protected video, secure desktops, elevated applications, anti-cheat-protected games, and exclusive-fullscreen applications may restrict overlays. ScreenMarker must document this and must not attempt bypasses.

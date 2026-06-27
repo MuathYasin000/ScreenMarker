@@ -1,0 +1,46 @@
+# Testing
+
+## Strategy
+
+Automated tests will focus on deterministic non-UI behavior. WPF windowing, tray behavior, multi-monitor alignment, stylus input, and installer behavior will be covered by smoke tests and the manual checklist.
+
+## Automated Test Areas
+
+Core tests:
+
+- Command history execute, undo, redo.
+- Redo invalidation after new actions.
+- Bounded history trimming.
+- Clear undo behavior.
+- Rectangle normalization.
+- Line bounds.
+- Arrowhead geometry, including horizontal, vertical, diagonal, reversed, and very short arrows.
+- Freehand smoothing determinism.
+- Point filtering and minimum-distance sampling.
+- Hotkey value equality and parsing.
+- Internal shortcut conflict detection.
+
+Infrastructure tests:
+
+- Settings defaults.
+- Settings validation.
+- JSON serialization round-trip.
+- Malformed settings recovery.
+- Settings migration.
+- Profile export.
+- Profile import validation.
+- Unknown future action handling.
+
+Rendering tests:
+
+- Pure geometry conversion logic that does not require live WPF windows.
+- Bounds and DPI-independent geometry calculations.
+- Arrowhead and rectangle rendering data generation.
+
+## Manual Test Coverage
+
+The manual checklist in `docs/MANUAL_TEST_CHECKLIST.md` covers Windows 11 lifecycle, tray behavior, one and multiple monitors, mixed DPI, negative coordinates, display reconnect, sleep/resume, drawing tools, shortcuts, settings persistence, publishing, installer generation, and long-session stability.
+
+## Phase 0 Test Status
+
+No automated tests exist in Phase 0 because no solution or source projects exist yet. Phase 1 must create xUnit smoke tests and run them.
