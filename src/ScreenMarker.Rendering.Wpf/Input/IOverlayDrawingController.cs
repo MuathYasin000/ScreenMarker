@@ -13,6 +13,8 @@ public interface IOverlayDrawingController
 
     DrawingStyle CurrentStyle { get; set; }
 
+    void SetHistoryLimit(int maximumUndoActions);
+
     void Show();
 
     void ActivateFreehand();

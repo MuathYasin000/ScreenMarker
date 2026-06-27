@@ -2,6 +2,7 @@ using DrawingIcon = System.Drawing.Icon;
 using DrawingSystemIcons = System.Drawing.SystemIcons;
 using Forms = System.Windows.Forms;
 using ScreenMarker.App.Lifecycle;
+using ScreenMarker.App.Settings;
 using ScreenMarker.Core.Settings;
 using ScreenMarker.Rendering.Wpf.Input;
 
@@ -11,14 +12,19 @@ public sealed class TrayIconService : IDisposable
 {
     private readonly IOverlayDrawingController _drawingController;
     private readonly ApplicationLifecycleService _lifecycle;
+    private readonly SettingsWindowService _settingsWindowService;
     private Forms.NotifyIcon? _notifyIcon;
     private Forms.ContextMenuStrip? _contextMenu;
     private bool _disposed;
 
-    public TrayIconService(IOverlayDrawingController drawingController, ApplicationLifecycleService lifecycle)
+    public TrayIconService(
+        IOverlayDrawingController drawingController,
+        ApplicationLifecycleService lifecycle,
+        SettingsWindowService settingsWindowService)
     {
         _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
         _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
+        _settingsWindowService = settingsWindowService ?? throw new ArgumentNullException(nameof(settingsWindowService));
     }
 
     public void Initialize(AppSettings settings)
@@ -33,7 +39,7 @@ public sealed class TrayIconService : IDisposable
 
         _contextMenu = new Forms.ContextMenuStrip();
         _contextMenu.Items.Add(CreateMenuItem("Resume Drawing", (_, _) => ResumeDrawing()));
-        _contextMenu.Items.Add(CreateMenuItem("Settings", (_, _) => _lifecycle.RestoreMainWindow()));
+        _contextMenu.Items.Add(CreateMenuItem("Settings", (_, _) => _settingsWindowService.Show()));
         _contextMenu.Items.Add(CreateMenuItem("Clear Drawings", (_, _) => _drawingController.Clear()));
         _contextMenu.Items.Add(new Forms.ToolStripSeparator());
         _contextMenu.Items.Add(CreateMenuItem("Exit", (_, _) => _lifecycle.RequestShutdown()));

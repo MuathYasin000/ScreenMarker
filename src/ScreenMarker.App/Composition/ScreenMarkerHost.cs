@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using ScreenMarker.App.Lifecycle;
+using ScreenMarker.App.Settings;
 using ScreenMarker.App.Tray;
 using ScreenMarker.App.ViewModels;
 using ScreenMarker.Infrastructure.DependencyInjection;
@@ -19,6 +20,9 @@ internal static class ScreenMarkerHost
         services.AddSingleton<ApplicationLifecycleService>();
         services.AddSingleton<ISingleInstanceService, SingleInstanceService>();
         services.AddSingleton<TrayIconService>();
+        services.AddSingleton<SettingsWindowService>();
+        services.AddTransient<SettingsViewModel>();
+        services.AddTransient<SettingsWindow>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<MainWindow>();
 

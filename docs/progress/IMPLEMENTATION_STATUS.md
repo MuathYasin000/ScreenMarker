@@ -1046,4 +1046,126 @@ Final validation:
 - Performance/profiling phase.
 - Publishing and installer scripts.
 
-Do not begin Phase 10 until explicitly instructed.
+## Phase 10 - Settings Interface
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `acc559c Phase 9 tray and lifecycle`
+- .NET SDK: `10.0.301`
+- Previous phase acceptance criteria verified through existing Phase 9 code, tests, documentation, and clean Git status:
+  - Tray service existed with context-menu commands and disposal.
+  - Single-instance mutex and named-pipe activation existed.
+  - Startup registration service and tests existed.
+  - Phase 9 recorded 53 passing tests and passing app/overlay/notebook/tray smoke tests.
+
+### Files Changed During Phase 10
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.App/Composition/ScreenMarkerHost.cs`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/Settings/`
+- `src/ScreenMarker.App/Startup/StartupOptions.cs`
+- `src/ScreenMarker.App/Tray/TrayIconService.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `tests/ScreenMarker.Core.Tests/ColorRgbaTests.cs`
+
+### Implementation Summary
+
+- Added `SettingsWindow`, a WPF settings shell with General, Appearance, Drawing, Keyboard, and Advanced tabs.
+- Added `SettingsViewModel` with auto-save, explicit save, reset settings, runtime apply, and status reporting.
+- Added General settings for start-with-Windows, launch minimized, and minimize to tray.
+- Added Appearance settings for appearance mode, pen color swatches/hex input, thickness, opacity, and notebook theme policy.
+- Added Drawing settings for smoothing, smoothing strength, point distance, and maximum undo history.
+- Added Keyboard settings with shortcut rows, key capture, pending gesture confirmation/cancel, per-action default restore, restore-all defaults, import, and export.
+- Added Advanced settings for rendering quality, hardware acceleration preference, active frame-rate limit, diagnostics, auto-save, and opening the data folder.
+- Added `SettingsWindowService` so the main control window and tray menu share one settings window instance.
+- Settings saves now update persisted JSON, in-memory app settings, drawing style, history limit, hotkey registrations, and startup registration.
+- Added `--settings-smoke-test`.
+- Added color parsing tests for settings-facing pen color behavior.
+
+### Commands Executed
+
+Initial inspection and verification:
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline --decorate -5`
+  - Result: latest commit was `acc559c Phase 9 tray and lifecycle`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, settings models, shortcut/profile services, tool registry, app lifecycle/tray code, and main-window code.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315`, `10.0.301`.
+
+Development checks:
+
+- `dotnet build ScreenMarker.sln -c Release`
+  - First result: failed because `SettingsWindow.xaml.cs` had ambiguous WPF/Windows Forms `KeyEventArgs` after Windows Forms integration.
+  - Resolution: explicitly aliased WPF key event args.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Second result: failed because `TextBox` and `Button` were ambiguous and `SettingsViewModel` needed explicit `System.IO` imports.
+  - Resolution: explicitly aliased WPF controls and added `System.IO`.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Result after fixes: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 58 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+Final validation:
+
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 58 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- General settings section: complete.
+- Appearance settings section: complete.
+- Drawing settings section: complete.
+- Keyboard Shortcuts section: complete.
+- Advanced settings section: complete.
+- Light/dark/system appearance setting: complete as persisted setting.
+- Shortcut recording with confirm/cancel: complete.
+- Internal shortcut conflict detection: complete.
+- External registration failure reporting: complete.
+- Restore one shortcut and restore all defaults: complete.
+- Shortcut import/export: complete.
+- Settings persistence and runtime apply: complete.
+- Settings startup smoke test: complete.
+- Automated tests: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 10
+
+- Performance/profiling phase.
+- Publishing and installer scripts.
+- Auto-update UI.
+
+Do not begin Phase 11 until explicitly instructed.

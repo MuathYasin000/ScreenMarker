@@ -221,3 +221,25 @@ The tray startup smoke test also passed:
 ```powershell
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test
 ```
+
+## Phase 10 Test Status
+
+Phase 10 adds tests for:
+
+- RGB hex color parsing.
+- ARGB hex color parsing.
+- Invalid hex color rejection.
+
+The Phase 10 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 58 passed, 0 failed, 0 skipped.
+
+The settings-window startup smoke test also passed:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test
+```

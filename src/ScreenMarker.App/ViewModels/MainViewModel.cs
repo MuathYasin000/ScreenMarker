@@ -1,5 +1,6 @@
 using ScreenMarker.Core.Application;
 using ScreenMarker.Infrastructure.Storage;
+using ScreenMarker.App.Settings;
 using ScreenMarker.Rendering.Wpf.Diagnostics;
 using ScreenMarker.Rendering.Wpf.Input;
 
@@ -8,17 +9,20 @@ namespace ScreenMarker.App.ViewModels;
 public sealed class MainViewModel
 {
     private readonly IOverlayDrawingController _drawingController;
+    private readonly SettingsWindowService _settingsWindowService;
 
     public MainViewModel(
         ScreenMarkerIdentity screenMarkerIdentity,
         IUserDataPathProvider userDataPathProvider,
         IRenderingDiagnosticsProvider renderingDiagnosticsProvider,
-        IOverlayDrawingController drawingController)
+        IOverlayDrawingController drawingController,
+        SettingsWindowService settingsWindowService)
     {
         ArgumentNullException.ThrowIfNull(screenMarkerIdentity);
         ArgumentNullException.ThrowIfNull(userDataPathProvider);
         ArgumentNullException.ThrowIfNull(renderingDiagnosticsProvider);
         _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
+        _settingsWindowService = settingsWindowService ?? throw new ArgumentNullException(nameof(settingsWindowService));
 
         var renderingDiagnostics = renderingDiagnosticsProvider.Capture();
 
@@ -37,6 +41,7 @@ public sealed class MainViewModel
         UndoCommand = new RelayCommand(() => _drawingController.Undo());
         RedoCommand = new RelayCommand(() => _drawingController.Redo());
         ClearCommand = new RelayCommand(() => _drawingController.Clear());
+        SettingsCommand = new RelayCommand(() => _settingsWindowService.Show());
     }
 
     public string ProductName { get; }
@@ -66,6 +71,8 @@ public sealed class MainViewModel
     public RelayCommand RedoCommand { get; }
 
     public RelayCommand ClearCommand { get; }
+
+    public RelayCommand SettingsCommand { get; }
 
     private void ActivatePen()
     {

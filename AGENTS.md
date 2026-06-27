@@ -4,9 +4,9 @@ ScreenMarker is being built as a phased Windows 11 desktop application. Treat th
 
 ## Current Gate
 
-Phase 9 is the active completed phase after this commit. Do not begin Phase 10 unless the user explicitly instructs you to do so.
+Phase 10 is the active completed phase after this commit. Do not begin Phase 11 unless the user explicitly instructs you to do so.
 
-Phase 10 is allowed to add the settings interface, including General, Appearance, Drawing, Keyboard Shortcuts, Advanced, accessibility, and light/dark/system appearance controls. It must not implement the performance/profiling phase or packaging beyond what is required for Phase 10 acceptance criteria.
+Phase 11 is allowed to add performance and reliability work: profiling hooks, large-object tests, lifecycle cleanup review, display-change/sleep-resume hardening, diagnostics, and memory/CPU review. It must not implement packaging beyond what is required for Phase 11 acceptance criteria.
 
 ## Required Workflow
 

@@ -41,6 +41,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public DrawingStyle CurrentStyle { get; set; } = DrawingStyle.Default;
 
+    public void SetHistoryLimit(int maximumUndoActions)
+    {
+        _history.MaximumUndoActions = maximumUndoActions;
+    }
+
     public void Show()
     {
         _overlayCoordinator.ShowOverlays();

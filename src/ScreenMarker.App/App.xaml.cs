@@ -4,8 +4,10 @@ using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ScreenMarker.App.Composition;
 using ScreenMarker.App.Lifecycle;
+using ScreenMarker.App.Settings;
 using ScreenMarker.App.Startup;
 using ScreenMarker.App.Tray;
+using ScreenMarker.Core.Drawing;
 using ScreenMarker.Infrastructure.Settings;
 using ScreenMarker.Infrastructure.Startup;
 using ScreenMarker.Rendering.Wpf.Input;
@@ -54,6 +56,12 @@ public partial class App : System.Windows.Application
                 .LoadAsync()
                 .ConfigureAwait(true);
             _serviceProvider.GetRequiredService<AppSettingsProvider>().Update(appSettings);
+            var drawingController = _serviceProvider.GetRequiredService<IOverlayDrawingController>();
+            drawingController.CurrentStyle = new DrawingStyle(
+                appSettings.Appearance.PenColor,
+                appSettings.Appearance.PenThickness,
+                appSettings.Appearance.PenOpacity);
+            drawingController.SetHistoryLimit(appSettings.History.MaximumUndoActions);
 
             if (!options.IsAutomatedSmokeTest)
             {
@@ -106,11 +114,16 @@ public partial class App : System.Windows.Application
                 mainWindow.Show();
             }
 
+            if (options.IsSettingsSmokeTest)
+            {
+                _serviceProvider.GetRequiredService<SettingsWindowService>().Show(mainWindow);
+            }
+
             if (options.IsAutomatedSmokeTest)
             {
                 var timer = new DispatcherTimer
                 {
-                    Interval = options.IsOverlaySmokeTest || options.IsNotebookSmokeTest || options.IsTraySmokeTest
+                    Interval = options.IsOverlaySmokeTest || options.IsNotebookSmokeTest || options.IsTraySmokeTest || options.IsSettingsSmokeTest
                         ? TimeSpan.FromMilliseconds(750)
                         : TimeSpan.FromMilliseconds(1),
                 };

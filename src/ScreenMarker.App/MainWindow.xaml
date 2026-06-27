@@ -67,6 +67,9 @@
                     Command="{Binding ExitDrawingCommand}"
                     Content="Exit"
                     MinHeight="36" />
+            <Button Command="{Binding SettingsCommand}"
+                    Content="Settings"
+                    MinHeight="36" />
         </UniformGrid>
 
         <StackPanel Grid.Row="3"

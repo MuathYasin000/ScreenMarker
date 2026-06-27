@@ -72,6 +72,12 @@ Use this checklist once the corresponding features exist. Record environment det
 ## Settings
 
 - [ ] Settings persist after restart.
+- [ ] General settings update startup, launch-minimized, and tray behavior.
+- [ ] Appearance settings update pen color, thickness, opacity, and notebook theme.
+- [ ] Drawing settings update smoothing and history limit.
+- [ ] Keyboard shortcut recording supports confirm and cancel.
+- [ ] Shortcut restore defaults works for one action and all actions.
+- [ ] Shortcut import/export works with human-readable JSON.
 - [ ] Malformed settings recover from backup or defaults.
 - [ ] Import rejects invalid profiles without overwriting active settings.
 - [ ] Export creates human-readable JSON.

@@ -153,6 +153,20 @@ Tray and process lifecycle behavior is implemented:
 - `StartupRegistrationService` writes/removes the per-user HKCU Run entry with a quoted executable path and `--minimized`, and can detect stale registered paths.
 - App startup loads settings asynchronously before creating the main window, applies startup registration only in normal interactive launches, and skips hotkeys/registry/single-instance behavior during automated smoke tests.
 
+## Phase 10 Settings Interface
+
+The settings interface is implemented in `ScreenMarker.App.Settings`:
+
+- `SettingsWindow` is a WPF MVVM settings shell with General, Appearance, Drawing, Keyboard, and Advanced tabs.
+- `SettingsViewModel` loads from `AppSettingsProvider`, auto-saves changed settings through `ISettingsStore`, and applies runtime pen style, history limit, hotkey registration, and startup-registration changes.
+- General settings edit start-with-Windows, launch-minimized, and minimize-to-tray behavior.
+- Appearance settings edit appearance mode, pen color, thickness, opacity, and notebook theme policy.
+- Drawing settings edit smoothing and undo-history limits.
+- Keyboard settings capture shortcut key presses into `HotkeyGesture`, require confirm/cancel for pending edits, detect internal conflicts, report external registration failures, restore defaults, and import/export shortcut profiles.
+- Advanced settings edit rendering quality, hardware acceleration preference, active frame-rate limit, diagnostics, auto-save, and data-folder access.
+- `SettingsWindowService` owns a single settings window instance and is used by the main control window and tray menu.
+- `--settings-smoke-test` creates the settings window from the Release build.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:
