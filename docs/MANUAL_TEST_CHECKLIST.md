@@ -81,8 +81,10 @@ Use this checklist once the corresponding features exist. Record environment det
 ## Tray
 
 - [ ] Tray icon appears exactly once.
-- [ ] Resume Drawing works.
-- [ ] Settings opens the settings window.
+- [ ] Left-click restores the control window.
+- [ ] Double-click resumes freehand drawing.
+- [ ] Resume Drawing works from the context menu.
+- [ ] Settings opens the settings/control window.
 - [ ] Clear Drawings works.
 - [ ] Exit shuts down cleanly.
 - [ ] Minimize-to-tray and launch-minimized settings behave as documented.

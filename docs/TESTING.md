@@ -196,3 +196,28 @@ dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --n
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test
 ```
+
+## Phase 9 Test Status
+
+Phase 9 adds tests for:
+
+- Quoted Windows startup command construction.
+- Startup command executable parsing.
+- Enabling the HKCU Run value through the startup registration service.
+- Disabling the HKCU Run value through the startup registration service.
+- Detecting current executable startup registrations.
+- Detecting stale executable startup registrations.
+
+The Phase 9 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 53 passed, 0 failed, 0 skipped.
+
+The tray startup smoke test also passed:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test
+```

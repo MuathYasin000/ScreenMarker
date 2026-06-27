@@ -2,6 +2,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>ScreenMarker</AssemblyName>
     <RootNamespace>ScreenMarker.App</RootNamespace>
     <ApplicationManifest>App.manifest</ApplicationManifest>

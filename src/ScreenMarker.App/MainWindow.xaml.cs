@@ -1,10 +1,13 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Interop;
+using ScreenMarker.App.Lifecycle;
 using ScreenMarker.App.ViewModels;
-using ScreenMarker.Core.Settings;
 using ScreenMarker.Core.Tools;
 using ScreenMarker.Infrastructure.Hotkeys;
 using ScreenMarker.Rendering.Wpf.Input;
+using WpfApplication = System.Windows.Application;
+using WpfMessageBox = System.Windows.MessageBox;
 
 namespace ScreenMarker.App;
 
@@ -12,21 +15,32 @@ public partial class MainWindow : Window
 {
     private readonly IGlobalHotkeyService _hotkeyService;
     private readonly IOverlayDrawingController _drawingController;
+    private readonly AppSettingsProvider _settingsProvider;
+    private readonly ApplicationLifecycleService _lifecycle;
     private HwndSource? _hwndSource;
 
     public MainWindow(
         MainViewModel viewModel,
         IGlobalHotkeyService hotkeyService,
-        IOverlayDrawingController drawingController)
+        IOverlayDrawingController drawingController,
+        AppSettingsProvider settingsProvider,
+        ApplicationLifecycleService lifecycle)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
         _hotkeyService = hotkeyService ?? throw new ArgumentNullException(nameof(hotkeyService));
         _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
+        _settingsProvider = settingsProvider ?? throw new ArgumentNullException(nameof(settingsProvider));
+        _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
 
         InitializeComponent();
         DataContext = viewModel;
+    }
+
+    public void InitializeHidden()
+    {
+        _ = new WindowInteropHelper(this).EnsureHandle();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -36,16 +50,16 @@ public partial class MainWindow : Window
         _hwndSource = (HwndSource?)PresentationSource.FromVisual(this);
         _hwndSource?.AddHook(WndProc);
 
-        if (Application.Current.Properties["SkipGlobalHotkeys"] is true)
+        if (WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
         {
             return;
         }
 
         var handle = new WindowInteropHelper(this).Handle;
-        var result = _hotkeyService.ApplyShortcuts(handle, AppSettings.CreateDefaultShortcuts());
+        var result = _hotkeyService.ApplyShortcuts(handle, _settingsProvider.Current.KeyboardShortcuts);
         if (!result.Succeeded)
         {
-            MessageBox.Show(
+            WpfMessageBox.Show(
                 string.Join(Environment.NewLine, result.Failures.Select(failure => $"{failure.ActionId}: {failure.Gesture} - {failure.Message}")),
                 "ScreenMarker Shortcut Conflict",
                 MessageBoxButton.OK,
@@ -59,6 +73,35 @@ public partial class MainWindow : Window
         _hotkeyService.HotkeyPressed -= OnHotkeyPressed;
         _hotkeyService.UnregisterAll();
         base.OnClosed(e);
+
+        if (!_lifecycle.IsShutdownRequested)
+        {
+            _lifecycle.RequestShutdown();
+        }
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (ShouldHideToTray())
+        {
+            e.Cancel = true;
+            Hide();
+            WindowState = WindowState.Normal;
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+
+        if (WindowState == WindowState.Minimized && ShouldHideToTray())
+        {
+            Hide();
+            WindowState = WindowState.Normal;
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -104,5 +147,13 @@ public partial class MainWindow : Window
                 _drawingController.ExitDrawingMode();
                 break;
         }
+    }
+
+    private bool ShouldHideToTray()
+    {
+        return WpfApplication.Current.Properties["IsAutomatedSmokeTest"] is not true
+            && !_lifecycle.IsShutdownRequested
+            && _lifecycle.IsTrayAvailable
+            && _settingsProvider.Current.Behavior.MinimizeToTray;
     }
 }

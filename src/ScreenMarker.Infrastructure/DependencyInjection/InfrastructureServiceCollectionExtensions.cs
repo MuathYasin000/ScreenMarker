@@ -6,6 +6,7 @@ using ScreenMarker.Core.Tools;
 using ScreenMarker.Infrastructure.Hotkeys;
 using ScreenMarker.Infrastructure.Profiles;
 using ScreenMarker.Infrastructure.Settings;
+using ScreenMarker.Infrastructure.Startup;
 using ScreenMarker.Infrastructure.Storage;
 
 namespace ScreenMarker.Infrastructure.DependencyInjection;
@@ -25,6 +26,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<SettingsMigrationService>();
         services.AddSingleton<ISettingsStore, JsonSettingsStore>();
         services.AddSingleton<ShortcutProfileService>();
+        services.AddSingleton<IStartupRegistry, RegistryStartupRegistry>();
+        services.AddSingleton<IStartupRegistrationService, StartupRegistrationService>();
         services.AddSingleton<IGlobalHotkeyNativeMethods, Win32GlobalHotkeyNativeMethods>();
         services.AddSingleton<IGlobalHotkeyService, GlobalHotkeyService>();
 

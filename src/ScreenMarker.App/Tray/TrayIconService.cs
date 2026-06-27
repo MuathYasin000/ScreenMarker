@@ -1,0 +1,107 @@
+using DrawingIcon = System.Drawing.Icon;
+using DrawingSystemIcons = System.Drawing.SystemIcons;
+using Forms = System.Windows.Forms;
+using ScreenMarker.App.Lifecycle;
+using ScreenMarker.Core.Settings;
+using ScreenMarker.Rendering.Wpf.Input;
+
+namespace ScreenMarker.App.Tray;
+
+public sealed class TrayIconService : IDisposable
+{
+    private readonly IOverlayDrawingController _drawingController;
+    private readonly ApplicationLifecycleService _lifecycle;
+    private Forms.NotifyIcon? _notifyIcon;
+    private Forms.ContextMenuStrip? _contextMenu;
+    private bool _disposed;
+
+    public TrayIconService(IOverlayDrawingController drawingController, ApplicationLifecycleService lifecycle)
+    {
+        _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
+        _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
+    }
+
+    public void Initialize(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ThrowIfDisposed();
+
+        if (_notifyIcon is not null)
+        {
+            return;
+        }
+
+        _contextMenu = new Forms.ContextMenuStrip();
+        _contextMenu.Items.Add(CreateMenuItem("Resume Drawing", (_, _) => ResumeDrawing()));
+        _contextMenu.Items.Add(CreateMenuItem("Settings", (_, _) => _lifecycle.RestoreMainWindow()));
+        _contextMenu.Items.Add(CreateMenuItem("Clear Drawings", (_, _) => _drawingController.Clear()));
+        _contextMenu.Items.Add(new Forms.ToolStripSeparator());
+        _contextMenu.Items.Add(CreateMenuItem("Exit", (_, _) => _lifecycle.RequestShutdown()));
+
+        _notifyIcon = new Forms.NotifyIcon
+        {
+            ContextMenuStrip = _contextMenu,
+            Icon = (DrawingIcon)DrawingSystemIcons.Application.Clone(),
+            Text = "ScreenMarker",
+            Visible = true,
+        };
+
+        _notifyIcon.MouseClick += OnMouseClick;
+        _notifyIcon.MouseDoubleClick += OnMouseDoubleClick;
+        _lifecycle.SetTrayAvailable(settings.Behavior.MinimizeToTray);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _lifecycle.SetTrayAvailable(isAvailable: false);
+
+        if (_notifyIcon is not null)
+        {
+            _notifyIcon.MouseClick -= OnMouseClick;
+            _notifyIcon.MouseDoubleClick -= OnMouseDoubleClick;
+            _notifyIcon.Visible = false;
+            _notifyIcon.Dispose();
+        }
+
+        _contextMenu?.Dispose();
+        _disposed = true;
+    }
+
+    private static Forms.ToolStripMenuItem CreateMenuItem(string text, EventHandler onClick)
+    {
+        var item = new Forms.ToolStripMenuItem(text);
+        item.Click += onClick;
+        return item;
+    }
+
+    private void OnMouseClick(object? sender, Forms.MouseEventArgs e)
+    {
+        if (e.Button == Forms.MouseButtons.Left)
+        {
+            _lifecycle.RestoreMainWindow();
+        }
+    }
+
+    private void OnMouseDoubleClick(object? sender, Forms.MouseEventArgs e)
+    {
+        if (e.Button == Forms.MouseButtons.Left)
+        {
+            ResumeDrawing();
+        }
+    }
+
+    private void ResumeDrawing()
+    {
+        _drawingController.ActivateFreehand();
+    }
+
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+    }
+}

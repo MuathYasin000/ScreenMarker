@@ -914,4 +914,136 @@ Final validation:
 - Performance/profiling phase.
 - Publishing and installer scripts.
 
-Do not begin Phase 9 until explicitly instructed.
+## Phase 9 - Tray and Application Lifecycle
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `6385cc2 Phase 8 notebook mode`
+- .NET SDK: `10.0.301`
+- Windows: Windows 11 Pro, build `26200`, 64-bit.
+- Previous phase acceptance criteria verified through existing Phase 8 code, tests, documentation, and clean Git status:
+  - Notebook theme abstraction and default ruled theme existed.
+  - Notebook UI and `Alt+V` routing existed.
+  - Notebook smoke test existed.
+  - Phase 8 recorded 47 passing tests and passing app/overlay/notebook smoke tests.
+
+### Files Changed During Phase 9
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/decisions/README.md`
+- `docs/decisions/0004-tray-single-instance-lifecycle.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.manifest`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.App/Composition/ScreenMarkerHost.cs`
+- `src/ScreenMarker.App/Lifecycle/`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/ScreenMarker.App.csproj`
+- `src/ScreenMarker.App/Startup/StartupOptions.cs`
+- `src/ScreenMarker.App/Tray/`
+- `src/ScreenMarker.Infrastructure/DependencyInjection/InfrastructureServiceCollectionExtensions.cs`
+- `src/ScreenMarker.Infrastructure/Startup/`
+- `tests/ScreenMarker.Infrastructure.Tests/StartupRegistrationServiceTests.cs`
+
+### Implementation Summary
+
+- Added `TrayIconService` using `System.Windows.Forms.NotifyIcon`.
+- Added tray context-menu commands: Resume Drawing, Settings, Clear Drawings, and Exit.
+- Implemented tray click behavior:
+  - Left-click restores the control window.
+  - Double-click resumes freehand drawing.
+  - Right-click opens the context menu.
+- Added `ApplicationLifecycleService` to centralize restore and explicit shutdown behavior.
+- Added `AppSettingsProvider` so startup-loaded settings are shared with `MainWindow` and hotkey registration.
+- Added minimize-to-tray and close-to-tray behavior when `Behavior.MinimizeToTray` is enabled and a tray icon is available.
+- Added hidden launch initialization for `--minimized`, tray smoke, and future launch-minimized settings.
+- Added `SingleInstanceService` using a named mutex for ownership and a named pipe for activation signaling.
+- Added async settings load before main-window creation.
+- Added per-user startup registration through `StartupRegistrationService` and `RegistryStartupRegistry`.
+- Startup registration writes a quoted executable path plus `--minimized`, deletes the app's Run value when disabled, and detects stale paths.
+- Moved high-DPI configuration from the manifest to the `ApplicationHighDpiMode` project property because Windows Forms integration requires that documented configuration path.
+- Added `--tray-smoke-test`.
+- Added startup-registration tests that use an in-memory registry and never write to the real HKCU Run key.
+
+### Commands Executed
+
+Initial inspection and verification:
+
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, and all architecture decisions.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline --decorate -6`
+  - Result: latest commit was `6385cc2 Phase 8 notebook mode`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315`, `10.0.301`.
+- `Get-CimInstance Win32_OperatingSystem`
+  - Result: Windows 11 Pro, version `10.0.26200`, 64-bit.
+- `Get-Command dotnet,git,pwsh,msbuild,nuget,wix,candle,light,iscc,makensis`
+  - Result: `dotnet`, `git`, and `pwsh` found; installer command-line tools were not found in PATH.
+- `rg --files -g '!bin/**' -g '!obj/**'`
+
+Development checks:
+
+- `dotnet build ScreenMarker.sln -c Release`
+  - First result: failed after enabling Windows Forms integration because WPF and Windows Forms introduced ambiguous `Application`/`MessageBox` names, `SingleInstanceService` needed explicit `System.IO` imports, and the WinForms high-DPI analyzer rejected DPI settings in `App.manifest`.
+  - Resolution: explicitly disambiguated WPF types, added `System.IO`, moved DPI configuration to `ApplicationHighDpiMode`, and removed high-DPI entries from `App.manifest`.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Result after fixes: succeeded with 0 warnings and 0 errors.
+- `dotnet test tests\ScreenMarker.Infrastructure.Tests\ScreenMarker.Infrastructure.Tests.csproj -c Release --no-build`
+  - Result: succeeded; 18 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+Final validation:
+
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 53 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Tray icon: complete.
+- Resume Drawing tray command: complete.
+- Settings tray command: complete as current control-window restore until the Phase 10 settings window exists.
+- Clear Drawings tray command: complete.
+- Exit tray command: complete.
+- Minimize-to-tray behavior: complete.
+- Launch-minimized behavior: complete through `--minimized` and settings-driven startup flow.
+- Single-instance ownership and activation signal: complete.
+- Per-user startup registration: complete through HKCU Run.
+- Quoted startup executable path: complete.
+- Stale startup path detection: complete.
+- Clean tray/hotkey/window disposal on shutdown: complete.
+- Automated tests: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 9
+
+- Full settings interface.
+- Shortcut editor UI.
+- Performance/profiling phase.
+- Publishing and installer scripts.
+
+Do not begin Phase 10 until explicitly instructed.

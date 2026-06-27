@@ -89,7 +89,7 @@ The overlay and monitor foundation is implemented in `ScreenMarker.Rendering.Wpf
 - `OverlayWindow` creates one transparent, borderless, topmost WPF window per monitor.
 - Native extended window styles add click-through, layered, tool-window, and no-activate behavior while idle.
 - `OverlayCoordinator` owns overlay lifetime, display-settings refresh, and clean disposal.
-- `App.manifest` declares Per-Monitor V2 DPI awareness.
+- The app project declares Per-Monitor V2 DPI awareness through `ApplicationHighDpiMode`.
 - `--overlay-smoke-test` creates and disposes overlay windows from the Release build.
 
 Phase 4 overlays are visually transparent and idle/click-through only. Drawing input and rendered annotation visuals start in later phases.
@@ -139,6 +139,19 @@ Notebook mode is implemented in `ScreenMarker.Rendering.Wpf.Notebook`:
 - `OverlayDrawingController` toggles notebook mode from the UI and the `Alt+V` shortcut, reapplies notebook state when monitor overlays are recreated, and keeps current drawing tools compatible with notebook mode.
 - Escape cancels an unfinished stroke or shape first. When no action is active, Escape exits notebook mode and restores the transparent click-through overlay.
 - Drawings made in notebook mode use the same virtual-desktop drawing canvas as transparent overlay annotations and are preserved after exiting notebook mode.
+
+## Phase 9 Tray And Lifecycle
+
+Tray and process lifecycle behavior is implemented:
+
+- `TrayIconService` owns one `System.Windows.Forms.NotifyIcon`, a context menu, click behavior, and clean disposal.
+- The tray menu includes Resume Drawing, Settings, Clear Drawings, and Exit. Settings restores the current control window until the full settings window arrives in Phase 10.
+- `ApplicationLifecycleService` centralizes restore and explicit shutdown requests so close/minimize-to-tray behavior does not fight WPF shutdown.
+- `MainWindow` hides to tray on minimize or close when `Behavior.MinimizeToTray` is enabled and a tray icon is available.
+- `StartupOptions` supports `--minimized` and `--tray-smoke-test`.
+- `SingleInstanceService` uses a named mutex for ownership and a named pipe activation signal so second launches restore the first instance and then exit.
+- `StartupRegistrationService` writes/removes the per-user HKCU Run entry with a quoted executable path and `--minimized`, and can detect stale registered paths.
+- App startup loads settings asynchronously before creating the main window, applies startup registration only in normal interactive launches, and skips hotkeys/registry/single-instance behavior during automated smoke tests.
 
 ## Drawing Model
 

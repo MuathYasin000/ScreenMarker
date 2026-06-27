@@ -7,3 +7,4 @@ Current decisions:
 - `0001-use-dotnet-10-wpf.md`
 - `0002-retained-wpf-overlay.md`
 - `0003-settings-hotkeys-packaging.md`
+- `0004-tray-single-instance-lifecycle.md`
