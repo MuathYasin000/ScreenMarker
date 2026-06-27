@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 0: repository discovery and planning. No buildable application projects exist yet. The next authorized phase is Phase 1, which will create the solution foundation only after explicit user instruction.
+This repository is at Phase 1: solution foundation. The solution, production projects, test projects, central build configuration, dependency-injection composition root, minimal WPF startup, and smoke tests exist and build successfully.
 
-Phase 0 created the documentation set, architecture decisions, and implementation-status tracking required before source implementation begins.
+The next authorized phase is Phase 2, which will add domain drawing models and settings foundation only after explicit user instruction.
 
 ## Repository Discovery Snapshot
 
@@ -65,12 +65,18 @@ No circular references are allowed.
 
 ## Build
 
-Phase 0 intentionally has no solution file or projects. Once Phase 1 creates the solution, the normal developer commands will be:
+Use:
 
 ```powershell
 dotnet restore ScreenMarker.sln
 dotnet build ScreenMarker.sln -c Release --no-restore
 dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+To run the WPF startup smoke test:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test
 ```
 
 Portable publishing is planned to use:

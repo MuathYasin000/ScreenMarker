@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <ProjectReference Include="..\ScreenMarker.Core\ScreenMarker.Core.csproj" />
+  </ItemGroup>
+</Project>

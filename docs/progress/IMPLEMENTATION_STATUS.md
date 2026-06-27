@@ -160,3 +160,155 @@ Validation commands run before the Phase 0 commit:
 - `git status --short --branch`
 
 No source implementation, overlays, settings persistence, hotkeys, tray integration, packaging, or installer behavior exists yet.
+
+## Phase 1 - Solution Foundation
+
+Status: Complete.
+
+### Beginning State
+
+1. Current directory inspected:
+   - `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+2. Git branch and status inspected:
+   - Branch: `main`
+   - Status before Phase 1 edits: clean
+   - Recent commit: `a978d2f Phase 0 repository discovery and planning`
+3. Relevant files inspected:
+   - `AGENTS.md`
+   - `README.md`
+   - `docs/ARCHITECTURE.md`
+   - `docs/progress/IMPLEMENTATION_STATUS.md`
+   - `docs/decisions/0001-use-dotnet-10-wpf.md`
+   - `docs/decisions/0002-retained-wpf-overlay.md`
+   - `docs/decisions/0003-settings-hotkeys-packaging.md`
+4. .NET SDK availability verified:
+   - `10.0.301` is installed and selected through `global.json`.
+5. Previous phase acceptance criteria verified:
+   - Phase 0 documentation and architecture decision files existed.
+   - Phase 0 completed with no buildable solution by design.
+
+### Files Changed During Phase 1
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DEVELOPMENT.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `global.json`
+- `Directory.Build.props`
+- `Directory.Packages.props`
+- `ScreenMarker.sln`
+- `src/ScreenMarker.App/`
+- `src/ScreenMarker.Core/`
+- `src/ScreenMarker.Infrastructure/`
+- `src/ScreenMarker.Rendering.Wpf/`
+- `tests/ScreenMarker.Core.Tests/`
+- `tests/ScreenMarker.Infrastructure.Tests/`
+- `tests/ScreenMarker.Rendering.Tests/`
+
+### Implementation Summary
+
+- Created the Visual Studio solution and all Phase 1 production/test projects.
+- Centralized build settings in `Directory.Build.props`.
+- Centralized package versions in `Directory.Packages.props`.
+- Added a stable .NET 10 SDK pin in `global.json`.
+- Added the documented project references with no circular dependencies.
+- Added `ScreenMarkerIdentity` in `ScreenMarker.Core`.
+- Added infrastructure DI registration and a per-user local-app-data path provider.
+- Added rendering DI registration and WPF render-tier diagnostics.
+- Added a WPF composition root using `Microsoft.Extensions.DependencyInjection`.
+- Added a minimal `MainWindow` and `MainViewModel`.
+- Added a `--smoke-test` startup path that creates and shows the WPF window, then exits cleanly.
+- Added xUnit smoke tests for core, infrastructure, and rendering foundation logic.
+
+### Commands Executed
+
+Discovery and setup:
+
+- `Get-Location`
+- `git status --short --branch`
+- `git log --oneline --decorate -5`
+- `rg --files`
+- `dotnet --list-sdks`
+- `dotnet --info`
+- Visual Studio and tool discovery through `vswhere` and `Get-Command`
+- Required Phase 0 file existence check with `Test-Path`
+
+Project creation and graph wiring:
+
+- `dotnet new sln -n ScreenMarker`
+- `dotnet new wpf -n ScreenMarker.App -o src\ScreenMarker.App --framework net10.0-windows --no-restore`
+  - Result: failed because the .NET 10 WPF template accepts `net10.0`, then the project file was set to `net10.0-windows`.
+- `dotnet new wpf -n ScreenMarker.App -o src\ScreenMarker.App --framework net10.0 --no-restore`
+- `dotnet new classlib` for core, infrastructure, and rendering projects.
+- `dotnet new xunit` for all three test projects.
+- `dotnet new sln -n ScreenMarker --format sln`
+- `dotnet sln ScreenMarker.sln add ...`
+- `dotnet add ... reference ...`
+
+Validation:
+
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result: failed with `CS0104` because `ApplicationIdentity` conflicted with `System.ApplicationIdentity`.
+  - Resolution: renamed the domain type to `ScreenMarkerIdentity`.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 7 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet sln ScreenMarker.sln list`
+  - Result: solution contains all seven expected projects.
+- `dotnet list ... reference`
+  - Result: references match the documented graph.
+- `git diff --check`
+  - Result: no whitespace errors.
+- `rg -n "TODO|NotImplementedException|placeholder|mock" src tests`
+  - Result: no matches.
+- ASCII content check excluding `bin` and `obj`
+  - Result: passed.
+
+### Acceptance Criteria Result
+
+1. `ScreenMarker.sln` exists: complete.
+2. `global.json` pins .NET SDK `10.0.301`: complete.
+3. Shared build settings exist in `Directory.Build.props`: complete.
+4. `src/ScreenMarker.App` exists with minimal WPF startup: complete.
+5. `src/ScreenMarker.Core` exists: complete.
+6. `src/ScreenMarker.Infrastructure` exists: complete.
+7. `src/ScreenMarker.Rendering.Wpf` exists: complete.
+8. `tests/ScreenMarker.Core.Tests` exists: complete.
+9. `tests/ScreenMarker.Infrastructure.Tests` exists: complete.
+10. `tests/ScreenMarker.Rendering.Tests` exists: complete.
+11. Project references match the documented graph and contain no circular references: complete.
+12. Dependency-injection composition exists in the app project: complete.
+13. The empty WPF application launches without a startup exception: complete, verified through `--smoke-test`.
+14. xUnit smoke tests exist and pass: complete.
+15. `dotnet restore ScreenMarker.sln` succeeds: complete.
+16. `dotnet build ScreenMarker.sln -c Release --no-restore` succeeds with zero errors and zero warnings: complete.
+17. `dotnet test ScreenMarker.sln -c Release --no-build` succeeds: complete.
+18. This implementation-status file is updated with Phase 1 results: complete.
+19. Phase 1 is committed after checks pass: complete after the Phase 1 commit.
+
+### Explicitly Not Implemented In Phase 1
+
+- Drawing domain models.
+- Settings persistence.
+- Import/export.
+- Command history.
+- Overlay windows.
+- Rendering of drawing elements.
+- Global hotkeys.
+- Notebook mode.
+- Tray integration.
+- Single-instance behavior.
+- Startup registration.
+- Settings UI.
+- Packaging scripts.
+- Portable publish.
+- Installer generation.
+
+Do not begin Phase 2 until explicitly instructed.

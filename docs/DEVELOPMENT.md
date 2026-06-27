@@ -19,16 +19,22 @@ No WiX, Inno Setup, or NSIS command-line installer tools were found in PATH duri
 
 Development proceeds phase by phase. Before starting a phase, inspect the repository, summarize current state, list files to change, and state acceptance criteria. At the end of a phase, run the relevant restore, build, and test commands that apply to the artifacts that exist.
 
-Phase 0 has no buildable solution by design. Phase 1 will create the solution foundation.
+Phase 1 created the buildable solution foundation. Phase 2 must not begin until explicitly requested.
 
 ## Planned Commands
 
-After Phase 1 creates `ScreenMarker.sln`, use:
+Use:
 
 ```powershell
 dotnet restore ScreenMarker.sln
 dotnet build ScreenMarker.sln -c Release --no-restore
 dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+WPF startup smoke test:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test
 ```
 
 After scripts are introduced, equivalent script entry points will be maintained under `scripts/`:
@@ -59,7 +65,7 @@ After scripts are introduced, equivalent script entry points will be maintained 
 
 ## Phase 1 Acceptance Criteria
 
-Phase 1 will be accepted when:
+Phase 1 was accepted on 2026-06-27 when:
 
 1. `ScreenMarker.sln` exists.
 2. `global.json` pins a stable .NET 10 SDK compatible with the inspected environment.
@@ -78,7 +84,8 @@ Phase 1 will be accepted when:
 8. The empty application can launch without throwing a startup exception.
 9. xUnit smoke tests exist and pass.
 10. `dotnet restore ScreenMarker.sln` succeeds.
-11. `dotnet build ScreenMarker.sln -c Release --no-restore` succeeds with zero errors.
+11. `dotnet build ScreenMarker.sln -c Release --no-restore` succeeds with zero errors and zero warnings.
 12. `dotnet test ScreenMarker.sln -c Release --no-build` succeeds.
-13. `docs/progress/IMPLEMENTATION_STATUS.md` is updated with Phase 1 results.
-14. The Phase 1 changes are committed after checks pass.
+13. `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test` exits with code 0.
+14. `docs/progress/IMPLEMENTATION_STATUS.md` is updated with Phase 1 results.
+15. The Phase 1 changes are committed after checks pass.

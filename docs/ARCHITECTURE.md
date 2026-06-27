@@ -41,6 +41,18 @@ ScreenMarker.Rendering.Tests
 - Hotkey service: global registrations, duplicate checks, rollback on registration failure, clean unregister.
 - Settings service: validated defaults, atomic JSON writes, backup/recovery, migrations, debounced saves.
 
+## Phase 1 Foundation
+
+The initial solution foundation is implemented:
+
+- `ScreenMarker.App` owns WPF startup, the composition root, `MainWindow`, and `MainViewModel`.
+- `ScreenMarker.Core` owns `ScreenMarkerIdentity`, the shared product identity value used by the app and infrastructure.
+- `ScreenMarker.Infrastructure` owns `IUserDataPathProvider` and its per-user local-app-data path implementation.
+- `ScreenMarker.Rendering.Wpf` owns rendering diagnostics abstractions and the WPF render-tier provider.
+- Tests cover identity, path composition, and rendering-tier value validation.
+
+Overlay windows, drawing tools, settings persistence, tray behavior, hotkeys, notebook mode, publishing, and installer packaging are intentionally not implemented in Phase 1.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

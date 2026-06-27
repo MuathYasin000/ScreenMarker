@@ -41,6 +41,18 @@ Rendering tests:
 
 The manual checklist in `docs/MANUAL_TEST_CHECKLIST.md` covers Windows 11 lifecycle, tray behavior, one and multiple monitors, mixed DPI, negative coordinates, display reconnect, sleep/resume, drawing tools, shortcuts, settings persistence, publishing, installer generation, and long-session stability.
 
-## Phase 0 Test Status
+## Phase 1 Test Status
 
-No automated tests exist in Phase 0 because no solution or source projects exist yet. Phase 1 must create xUnit smoke tests and run them.
+Phase 1 includes xUnit smoke tests for:
+
+- ScreenMarker product identity.
+- Per-user data path composition.
+- WPF rendering-tier diagnostic value validation.
+
+The Phase 1 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 7 passed, 0 failed, 0 skipped.
