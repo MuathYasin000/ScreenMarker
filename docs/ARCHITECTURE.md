@@ -53,6 +53,21 @@ The initial solution foundation is implemented:
 
 Overlay windows, drawing tools, settings persistence, tray behavior, hotkeys, notebook mode, publishing, and installer packaging are intentionally not implemented in Phase 1.
 
+## Phase 2 Foundation
+
+The domain and settings foundation is implemented:
+
+- Geometry primitives: `CanvasPoint`, `CanvasRect`, `ColorRgba`, and `DrawingStyle`.
+- Immutable drawing elements: freehand stroke, line, arrow, and rectangle.
+- Tool registration through `ToolRegistry` and stable tool identifiers.
+- Shortcut data through `HotkeyGesture`, modifier/key enums, parsing, formatting, and internal conflict detection.
+- Settings models for appearance, drawing, rendering, history, notebook, behavior, and keyboard shortcuts.
+- Settings validation through `AppSettingsValidator`.
+- JSON settings persistence with atomic write, backup recovery, and schema-version normalization.
+- Shortcut profile export/import with unknown future actions ignored and duplicate conflicts rejected.
+
+Overlays, command history, input handling, tray behavior, global registration through `RegisterHotKey`, notebook rendering, and packaging are intentionally not implemented in Phase 2.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

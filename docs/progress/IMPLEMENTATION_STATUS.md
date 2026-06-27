@@ -312,3 +312,91 @@ Validation:
 - Installer generation.
 
 Do not begin Phase 2 until explicitly instructed.
+
+## Phase 2 - Domain and Settings Foundation
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `045dc56 Phase 1 solution foundation`
+- .NET SDK: `10.0.301`
+- Previous phase acceptance criteria verified through existing docs, solution file, project graph, package list, and clean Git status.
+
+### Files Changed During Phase 2
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.Core/Drawing/`
+- `src/ScreenMarker.Core/Hotkeys/`
+- `src/ScreenMarker.Core/Settings/`
+- `src/ScreenMarker.Core/Tools/`
+- `src/ScreenMarker.Infrastructure/DependencyInjection/`
+- `src/ScreenMarker.Infrastructure/Profiles/`
+- `src/ScreenMarker.Infrastructure/Settings/`
+- `tests/ScreenMarker.Core.Tests/`
+- `tests/ScreenMarker.Infrastructure.Tests/`
+
+### Implementation Summary
+
+- Added geometry primitives and finalized drawing element models.
+- Added default tool registry and stable action/tool identifiers.
+- Added shortcut models, parsing, formatting, equality, and conflict detection.
+- Added settings models, default generation, and validation.
+- Added JSON settings options, migration normalization, atomic settings writes, backup recovery, and profile import/export.
+- Registered settings/profile infrastructure through dependency injection.
+- Added automated tests for domain, settings, serialization, recovery, migration, profile import/export, and conflict detection.
+
+### Commands Executed
+
+- `Get-Content` for required repo guidance, README, architecture, implementation status, and decisions.
+- `git status --short --branch`
+- `git log --oneline --decorate -5`
+- `dotnet --version`
+- `dotnet --list-sdks`
+- `dotnet sln ScreenMarker.sln list`
+- `dotnet list ScreenMarker.sln package`
+- `rg --files -g '!bin/**' -g '!obj/**'`
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result: failed with `CS1739` due to named argument casing in `ToolRegistry`.
+  - Resolution: corrected `CreatesDrawingElement` named arguments.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 21 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Drawing domain models: complete.
+- Tool registry: complete.
+- Settings models: complete.
+- Validation: complete.
+- JSON persistence: complete.
+- Settings migrations foundation: complete.
+- Import/export foundation: complete.
+- Settings and domain tests: complete.
+- Restore/build/tests: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 2
+
+- Command history.
+- Overlay windows.
+- Drawing input.
+- Rendering of drawing elements.
+- Global hotkey registration.
+- Notebook mode rendering.
+- Tray integration.
+- Settings UI.
+- Packaging scripts.
+
+Do not begin Phase 3 until explicitly instructed.

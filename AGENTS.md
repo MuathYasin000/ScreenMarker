@@ -4,9 +4,9 @@ ScreenMarker is being built as a phased Windows 11 desktop application. Treat th
 
 ## Current Gate
 
-Phase 1 is the active completed phase after this commit. Do not begin Phase 2 unless the user explicitly instructs you to do so.
+Phase 2 is the active completed phase after this commit. Do not begin Phase 3 unless the user explicitly instructs you to do so.
 
-Phase 2 is allowed to create domain drawing models, tool registration, settings models, validation, JSON persistence, settings tests, and import/export foundation. It must not implement overlays, drawing input, global hotkeys, tray behavior, notebook mode, or packaging beyond what is required for Phase 2 acceptance criteria.
+Phase 3 is allowed to create command history, execute/undo/redo, clear operations, bounded history trimming, and related tests. It must not implement overlays, drawing input, global hotkeys, tray behavior, notebook mode, or packaging beyond what is required for Phase 3 acceptance criteria.
 
 ## Required Workflow
 

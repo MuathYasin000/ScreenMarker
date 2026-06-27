@@ -1,5 +1,10 @@
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using ScreenMarker.Core.Application;
+using ScreenMarker.Core.Settings;
+using ScreenMarker.Core.Tools;
+using ScreenMarker.Infrastructure.Profiles;
+using ScreenMarker.Infrastructure.Settings;
 using ScreenMarker.Infrastructure.Storage;
 
 namespace ScreenMarker.Infrastructure.DependencyInjection;
@@ -11,7 +16,14 @@ public static class InfrastructureServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton(ScreenMarkerIdentity.Current);
+        services.AddSingleton(ToolRegistry.CreateDefault());
         services.AddSingleton<IUserDataPathProvider, UserDataPathProvider>();
+        services.AddSingleton<SettingsPathProvider>();
+        services.AddSingleton<AppSettingsValidator>();
+        services.AddSingleton<JsonSerializerOptions>(_ => SettingsJsonOptions.Create());
+        services.AddSingleton<SettingsMigrationService>();
+        services.AddSingleton<ISettingsStore, JsonSettingsStore>();
+        services.AddSingleton<ShortcutProfileService>();
 
         return services;
     }

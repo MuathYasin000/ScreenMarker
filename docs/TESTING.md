@@ -56,3 +56,24 @@ dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
 Result: 7 passed, 0 failed, 0 skipped.
+
+## Phase 2 Test Status
+
+Phase 2 adds tests for:
+
+- Rectangle normalization and union.
+- Drawing element immutability and bounds behavior.
+- Hotkey parsing, formatting, equality, and duplicate detection.
+- Settings defaults and validation.
+- Settings serialization round-trip.
+- Malformed settings recovery from backup.
+- Schema migration normalization.
+- Shortcut profile export/import, duplicate rejection, and unknown future action handling.
+
+The Phase 2 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 21 passed, 0 failed, 0 skipped.
