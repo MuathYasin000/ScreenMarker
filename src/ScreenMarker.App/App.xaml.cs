@@ -1,7 +1,9 @@
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ScreenMarker.App.Composition;
 using ScreenMarker.App.Startup;
+using ScreenMarker.Rendering.Wpf.Overlay;
 
 namespace ScreenMarker.App;
 
@@ -22,20 +24,32 @@ public partial class App : Application
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             MainWindow = mainWindow;
 
-            if (options.IsSmokeTest)
+            if (options.IsOverlaySmokeTest)
             {
-                Dispatcher.BeginInvoke(() =>
+                _serviceProvider.GetRequiredService<IOverlayCoordinator>().ShowOverlays();
+            }
+
+            if (options.IsAutomatedSmokeTest)
+            {
+                var timer = new DispatcherTimer
                 {
+                    Interval = options.IsOverlaySmokeTest ? TimeSpan.FromMilliseconds(750) : TimeSpan.FromMilliseconds(1),
+                };
+
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
                     mainWindow.Close();
                     Shutdown(exitCode: 0);
-                });
+                };
+                timer.Start();
             }
 
             mainWindow.Show();
         }
         catch (Exception ex)
         {
-            if (!options.IsSmokeTest)
+            if (!options.IsAutomatedSmokeTest)
             {
                 MessageBox.Show(
                     $"ScreenMarker could not start.{Environment.NewLine}{Environment.NewLine}{ex.Message}",

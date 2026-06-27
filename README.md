@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 3: command history. The solution foundation, domain/settings foundation, and bounded undo/redo command history exist and build successfully.
+This repository is at Phase 4: overlay and monitor foundation. The solution foundation, domain/settings foundation, command history, native monitor enumeration, DPI-aware transparent overlay windows, click-through/no-activate styles, display refresh handling, and overlay smoke startup exist and build successfully.
 
-The next authorized phase is Phase 4, which will add overlay and monitor foundation only after explicit user instruction.
+The next authorized phase is Phase 5, which will add retained rendering and freehand pen input only after explicit user instruction.
 
 ## Repository Discovery Snapshot
 
@@ -77,6 +77,12 @@ To run the WPF startup smoke test:
 
 ```powershell
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test
+```
+
+To run the overlay startup smoke test:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test
 ```
 
 Portable publishing is planned to use:

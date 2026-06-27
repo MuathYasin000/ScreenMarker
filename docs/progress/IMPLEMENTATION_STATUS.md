@@ -473,3 +473,85 @@ Status: Complete.
 - Packaging scripts.
 
 Do not begin Phase 4 until explicitly instructed.
+
+## Phase 4 - Overlay and Monitor Foundation
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `bb54158 Phase 3 command history`
+- .NET SDK: `10.0.301`
+
+### Files Changed During Phase 4
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.manifest`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.App/ScreenMarker.App.csproj`
+- `src/ScreenMarker.App/Startup/StartupOptions.cs`
+- `src/ScreenMarker.Rendering.Wpf/DependencyInjection/`
+- `src/ScreenMarker.Rendering.Wpf/Monitors/`
+- `src/ScreenMarker.Rendering.Wpf/Native/`
+- `src/ScreenMarker.Rendering.Wpf/Overlay/`
+- `tests/ScreenMarker.Rendering.Tests/`
+
+### Implementation Summary
+
+- Added native monitor enumeration with negative-coordinate and DPI data.
+- Added Per-Monitor V2 manifest.
+- Added transparent no-taskbar overlay windows sized per monitor.
+- Added idle click-through, layered, tool-window, and no-activate extended styles.
+- Added overlay coordinator for show/hide/refresh/disposal.
+- Added display-settings refresh handling.
+- Added `--overlay-smoke-test` startup path.
+- Added rendering tests for DPI conversion and style calculations.
+
+### Commands Executed
+
+- `git status --short --branch`
+- `git log --oneline --decorate -3`
+- `dotnet --version`
+- `Get-Content` for startup/rendering files.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result: failed because `LibraryImport` requires unsafe/source-generator setup.
+  - Resolution: switched native calls to classic `DllImport`.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 31 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Monitor enumeration: complete.
+- Per-monitor overlay windows: complete.
+- DPI handling foundation: complete.
+- Topmost/no-activate/click-through behavior: complete.
+- Display-change handling: complete.
+- Manual overlay smoke test support: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 4
+
+- Drawing input.
+- Retained drawing visuals.
+- Global hotkey registration.
+- Notebook mode rendering.
+- Tray integration.
+- Settings UI.
+- Packaging scripts.
+
+Do not begin Phase 5 until explicitly instructed.

@@ -4,9 +4,9 @@ ScreenMarker is being built as a phased Windows 11 desktop application. Treat th
 
 ## Current Gate
 
-Phase 3 is the active completed phase after this commit. Do not begin Phase 4 unless the user explicitly instructs you to do so.
+Phase 4 is the active completed phase after this commit. Do not begin Phase 5 unless the user explicitly instructs you to do so.
 
-Phase 4 is allowed to create monitor enumeration, per-monitor overlay windows, DPI handling, topmost/no-activate/click-through behavior, display-change handling, and manual overlay smoke test support. It must not implement full drawing input, global hotkeys, tray behavior, settings UI, or packaging beyond what is required for Phase 4 acceptance criteria.
+Phase 5 is allowed to create retained visual hosting, freehand pen input, smoothing, finalized geometry, style controls needed by drawing, performance-conscious active preview, and pure geometry tests. It must not implement global hotkeys, tray behavior, settings UI, notebook mode, or packaging beyond what is required for Phase 5 acceptance criteria.
 
 ## Required Workflow
 

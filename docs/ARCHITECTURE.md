@@ -80,6 +80,20 @@ The command-history foundation is implemented in `ScreenMarker.Core.History`:
 
 Command history stores domain elements and commands, not rendered WPF objects.
 
+## Phase 4 Overlay Foundation
+
+The overlay and monitor foundation is implemented in `ScreenMarker.Rendering.Wpf`:
+
+- `Win32MonitorEnumerator` enumerates physical monitors through `EnumDisplayMonitors` and `GetMonitorInfo`.
+- Per-monitor DPI is read through `GetDpiForMonitor` with a safe 96-DPI fallback.
+- `OverlayWindow` creates one transparent, borderless, topmost WPF window per monitor.
+- Native extended window styles add click-through, layered, tool-window, and no-activate behavior while idle.
+- `OverlayCoordinator` owns overlay lifetime, display-settings refresh, and clean disposal.
+- `App.manifest` declares Per-Monitor V2 DPI awareness.
+- `--overlay-smoke-test` creates and disposes overlay windows from the Release build.
+
+Phase 4 overlays are visually transparent and idle/click-through only. Drawing input and rendered annotation visuals start in later phases.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

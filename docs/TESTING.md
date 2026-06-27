@@ -97,3 +97,25 @@ dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
 Result: 28 passed, 0 failed, 0 skipped.
+
+## Phase 4 Test Status
+
+Phase 4 adds tests for:
+
+- DPI conversion from physical monitor bounds to device-independent bounds.
+- Overlay extended-style composition for click-through/no-activate idle overlays.
+- Removing click-through without removing layered/tool/no-activate styles.
+
+The Phase 4 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 31 passed, 0 failed, 0 skipped.
+
+The overlay smoke test also passed:
+
+```powershell
+dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test
+```

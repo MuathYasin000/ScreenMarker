@@ -4,6 +4,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ScreenMarker</AssemblyName>
     <RootNamespace>ScreenMarker.App</RootNamespace>
+    <ApplicationManifest>App.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
