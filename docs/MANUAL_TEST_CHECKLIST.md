@@ -29,7 +29,10 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Idle overlay permits normal Windows interaction.
 - [ ] Overlay does not steal focus while idle.
 - [ ] Overlay aligns drawing with pointer position on every monitor.
+- [ ] Active drawing overlay blocks accidental clicks into underlying applications while drawing.
+- [ ] Video or animation underneath continues while drawing overlay receives input.
 - [ ] Escape exits drawing and notebook mode and returns input to Windows.
+- [ ] Mouse cursor changes to match active tool mode.
 - [ ] Protected content and elevated windows are documented as restricted where applicable.
 
 ## Toolbar

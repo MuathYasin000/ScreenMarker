@@ -1495,6 +1495,8 @@ Status: Complete.
   - Add number-key color shortcuts while using drawing tools.
   - Make Escape exit everything reliably, especially after entering notebook mode with `Alt+V`.
   - Add a side-of-screen panel that can be minimized/collapsed and exposes tools and colors.
+  - Change the mouse cursor to match the selected tool.
+  - Make active drawing mode block interactions with underlying applications while still allowing video/animation to continue visually.
 
 ### Files Changed
 
@@ -1550,6 +1552,10 @@ Status: Complete.
   - Result after fixes: succeeded with 0 warnings and 0 errors.
 - `dotnet test ScreenMarker.sln -c Release --no-build`
   - Result: succeeded; 67 passed, 0 failed, 0 skipped.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result after cursor and activation-order changes: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result after cursor and activation-order changes: succeeded; 67 passed, 0 failed, 0 skipped.
 - `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
   - Result: succeeded; process exited with code 0.
 - `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
@@ -1573,5 +1579,7 @@ Status: Complete.
 - Number-key color shortcuts: complete for `1` through `9` and numpad variants.
 - Escape exits drawing/notebook mode reliably: complete.
 - `Alt+V` notebook Escape issue addressed: complete through interactive overlay focus and style changes.
+- Tool-specific mouse cursor changes: complete.
+- Active drawing input shield over underlying applications: complete through interactive overlay style and activation-order changes.
 - Automated tests: complete.
 - Build/tests/smoke/release verification: complete.

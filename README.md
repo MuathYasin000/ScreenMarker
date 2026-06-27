@@ -123,6 +123,8 @@ Toolbar and shortcuts:
 - Tool buttons expose Pen, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.
 - Number keys `1` through `9` select the quick colors while drawing or while the toolbar has focus.
 - `Escape` exits drawing/notebook mode immediately.
+- Active drawing/notebook mode acts as an input shield: the transparent overlay receives pointer input for drawing instead of letting clicks pass through to apps underneath. Video or other running content continues to play.
+- The mouse cursor changes by active tool: pen/notebook, line/arrow aim cursor, and rectangle drag cursor.
 
 Portable publishing:
 

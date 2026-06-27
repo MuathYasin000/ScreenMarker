@@ -123,7 +123,6 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void EnterNotebookMode()
     {
         ThrowIfDisposed();
-        Show();
         CancelActiveAction();
         IsNotebookModeEnabled = true;
 
@@ -132,9 +131,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             ToolMode = OverlayToolMode.Freehand;
         }
 
-        ApplyNotebookModeToWindows();
-        ApplyWindowInteractivity();
-        RenderAll();
+        Show();
     }
 
     public void ExitNotebookMode()
@@ -220,18 +217,19 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private void ActivateTool(OverlayToolMode mode)
     {
         ThrowIfDisposed();
-        Show();
         CancelActiveAction();
         ToolMode = mode;
-        ApplyWindowInteractivity();
+        Show();
     }
 
     private void ApplyWindowInteractivity()
     {
         var isInteractive = ToolMode != OverlayToolMode.Idle || IsNotebookModeEnabled;
+        var cursor = GetCursorForCurrentMode();
         foreach (var window in _overlayCoordinator.Windows)
         {
             window.SetInteractive(isInteractive);
+            window.Cursor = cursor;
         }
     }
 
@@ -512,6 +510,19 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private static CanvasPoint ToVirtualPoint(Window window, Point point)
     {
         return new CanvasPoint(window.Left + point.X, window.Top + point.Y);
+    }
+
+    private Cursor GetCursorForCurrentMode()
+    {
+        return ToolMode switch
+        {
+            OverlayToolMode.Freehand => Cursors.Pen,
+            OverlayToolMode.Line => Cursors.Cross,
+            OverlayToolMode.Arrow => Cursors.UpArrow,
+            OverlayToolMode.Rectangle => Cursors.SizeNWSE,
+            _ when IsNotebookModeEnabled => Cursors.Pen,
+            _ => Cursors.Arrow,
+        };
     }
 
     private void ThrowIfDisposed()

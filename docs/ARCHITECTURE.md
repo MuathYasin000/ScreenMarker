@@ -199,9 +199,10 @@ The control surface has been refined after the planned phases:
 - `MainWindow` is a topmost docked side toolbar with icon-only controls, quick color swatches, and a collapsible tab.
 - `OverlayColorPalette` defines the shared quick palette used by the toolbar and keyboard number shortcuts.
 - Number keys `1` through `9`, including numpad variants, change the active drawing color while a drawing tool or notebook mode is active.
-- Interactive overlays remove `WS_EX_NOACTIVATE` and request keyboard focus so Escape and color shortcuts work after entering notebook mode from a global shortcut.
+- Interactive overlays remove `WS_EX_TRANSPARENT` and `WS_EX_NOACTIVATE`, request keyboard focus, and act as the input shield so drawing receives pointer events while underlying applications keep running visually.
 - Idle overlays keep click-through and no-activate behavior.
 - Escape exits drawing and notebook mode immediately rather than only canceling the current preview.
+- Overlay cursors are updated per active tool so the pointer reflects pen, line/arrow aiming, or rectangle drag behavior.
 
 ## Drawing Model
 
