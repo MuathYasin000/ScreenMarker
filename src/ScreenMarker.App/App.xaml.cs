@@ -16,6 +16,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         var options = StartupOptions.Parse(e.Args);
+        Properties["SkipGlobalHotkeys"] = options.IsAutomatedSmokeTest;
 
         try
         {

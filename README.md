@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 6: line, arrow, and rectangle tools. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, and clear drawings.
+This repository is at Phase 7: global shortcuts. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, and register default global shortcuts on interactive launch.
 
-The next authorized phase is Phase 7, which will add global shortcuts only after explicit user instruction.
+The next authorized phase is Phase 8, which will add notebook mode only after explicit user instruction.
 
 ## Repository Discovery Snapshot
 

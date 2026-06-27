@@ -118,6 +118,17 @@ Line, arrow, and rectangle tools are implemented:
 - Shape finalization goes through `CommandHistory`, so undo/redo behavior is consistent with freehand strokes.
 - The control panel exposes Pen, Line, Arrow, Rect, Undo, Redo, Clear, and Exit commands.
 
+## Phase 7 Global Shortcuts
+
+Global shortcut registration is implemented:
+
+- `GlobalHotkeyService` registers shortcuts with `RegisterHotKey` and unregisters through `UnregisterHotKey`.
+- Internal duplicate detection rejects conflicting ScreenMarker shortcut assignments before native registration.
+- External/native registration failure rolls back registrations made during the failed apply operation.
+- Escape remains local-only and is handled by overlay key input while drawing.
+- `MainWindow` routes `WM_HOTKEY` messages to drawing actions.
+- Automated smoke tests skip global shortcut registration to avoid stealing real user/system shortcuts during CI-like runs.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

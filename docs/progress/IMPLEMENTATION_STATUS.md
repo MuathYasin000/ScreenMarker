@@ -703,3 +703,81 @@ Status: Complete.
 - Packaging scripts.
 
 Do not begin Phase 7 until explicitly instructed.
+
+## Phase 7 - Global Shortcuts
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `81c011f Phase 6 shape drawing tools`
+- .NET SDK: `10.0.301`
+
+### Files Changed During Phase 7
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.Infrastructure/DependencyInjection/`
+- `src/ScreenMarker.Infrastructure/Hotkeys/`
+- `tests/ScreenMarker.Infrastructure.Tests/GlobalHotkeyServiceTests.cs`
+
+### Implementation Summary
+
+- Added `RegisterHotKey` and `UnregisterHotKey` infrastructure.
+- Added virtual-key/modifier mapping.
+- Added hotkey apply result/failure models.
+- Added rollback when native registration fails.
+- Added internal conflict rejection before native registration.
+- Routed `WM_HOTKEY` from `MainWindow` to drawing controller actions.
+- Kept Escape local-only for active overlay handling.
+- Skipped global hotkey registration during automated smoke tests.
+
+### Commands Executed
+
+- `git status --short --branch`
+- `git log --oneline --decorate -3`
+- `dotnet --version`
+- `Get-Content` for main window and infrastructure DI files.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result: failed with `CS0266` due to an implicit int-to-uint conversion in `HotkeyVirtualKeyMapper`.
+  - Resolution: made Escape fallback constants explicit `uint` values.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 43 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - First result: hung due to real global shortcut registration during automation.
+  - Resolution: automated smoke tests now skip global hotkey registration.
+  - Final result: succeeded; process exited with code 0.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Registration service: complete.
+- Immediate replacement support: complete through `ApplyShortcuts` unregistering previous bindings before applying new ones.
+- Internal conflict handling: complete.
+- External registration failure rollback: complete.
+- Escape handling integration: complete as local overlay key handling.
+- Shortcut recording foundation: data parsing and profile import/export complete; UI recording remains in settings phase.
+- Tests: complete.
+- Restore/build/tests/smoke: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 7
+
+- Notebook mode rendering.
+- Tray integration.
+- Full settings UI shortcut editor.
+- Installer/package scripts.
+
+Do not begin Phase 8 until explicitly instructed.

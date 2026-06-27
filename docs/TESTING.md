@@ -153,3 +153,21 @@ dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
 Result: 38 passed, 0 failed, 0 skipped.
+
+## Phase 7 Test Status
+
+Phase 7 adds tests for:
+
+- Internal shortcut duplicate rejection before native registration.
+- External/native registration failure rollback.
+- Escape being treated as local-only rather than globally registered.
+- `WM_HOTKEY` action dispatch.
+- Virtual-key/modifier mapping.
+
+The Phase 7 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 43 passed, 0 failed, 0 skipped.

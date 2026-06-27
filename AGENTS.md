@@ -4,9 +4,9 @@ ScreenMarker is being built as a phased Windows 11 desktop application. Treat th
 
 ## Current Gate
 
-Phase 6 is the active completed phase after this commit. Do not begin Phase 7 unless the user explicitly instructs you to do so.
+Phase 7 is the active completed phase after this commit. Do not begin Phase 8 unless the user explicitly instructs you to do so.
 
-Phase 7 is allowed to add global shortcut registration, immediate re-registration, conflict handling, Escape handling integration, shortcut recording foundations, and tests. It must not implement tray behavior, settings UI polish, notebook mode, or packaging beyond what is required for Phase 7 acceptance criteria.
+Phase 8 is allowed to add notebook mode theme abstraction, ruled-paper rendering, all-monitor behavior, Escape semantics, and drawing compatibility. It must not implement tray behavior, full settings UI polish, or packaging beyond what is required for Phase 8 acceptance criteria.
 
 ## Required Workflow
 
