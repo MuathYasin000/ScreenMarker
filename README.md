@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 2: domain and settings foundation. The solution foundation, drawing domain models, tool registry, settings models, validation, JSON settings persistence, migration normalization, and shortcut profile import/export foundation exist and build successfully.
+This repository is at Phase 3: command history. The solution foundation, domain/settings foundation, and bounded undo/redo command history exist and build successfully.
 
-The next authorized phase is Phase 3, which will add command history only after explicit user instruction.
+The next authorized phase is Phase 4, which will add overlay and monitor foundation only after explicit user instruction.
 
 ## Repository Discovery Snapshot
 

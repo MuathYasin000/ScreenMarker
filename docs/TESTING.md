@@ -77,3 +77,23 @@ dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
 Result: 21 passed, 0 failed, 0 skipped.
+
+## Phase 3 Test Status
+
+Phase 3 adds tests for:
+
+- Execute adds one element as one undoable action.
+- Undo removes exactly the most recent action.
+- Redo restores the most recently undone action.
+- New action after undo clears redo.
+- History limits trim old undo actions.
+- Reducing the history limit trims existing history.
+- Clear removes drawings and can be undone.
+
+The Phase 3 verification run passed:
+
+```powershell
+dotnet test ScreenMarker.sln -c Release --no-build
+```
+
+Result: 28 passed, 0 failed, 0 skipped.

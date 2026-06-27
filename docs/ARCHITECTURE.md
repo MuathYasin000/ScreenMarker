@@ -68,6 +68,18 @@ The domain and settings foundation is implemented:
 
 Overlays, command history, input handling, tray behavior, global registration through `RegisterHotKey`, notebook rendering, and packaging are intentionally not implemented in Phase 2.
 
+## Phase 3 Command History
+
+The command-history foundation is implemented in `ScreenMarker.Core.History`:
+
+- `DrawingCanvasState` stores immutable snapshots of completed drawing elements.
+- `IDrawingCommand` defines execute and undo behavior.
+- `AddDrawingElementCommand` adds one finalized element as one undoable action.
+- `ClearCanvasCommand` clears the canvas and restores the cleared snapshot on undo.
+- `CommandHistory` manages bounded undo/redo stacks, redo invalidation after new actions, and trimming when history limits shrink.
+
+Command history stores domain elements and commands, not rendered WPF objects.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

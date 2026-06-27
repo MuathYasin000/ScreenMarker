@@ -400,3 +400,76 @@ Status: Complete.
 - Packaging scripts.
 
 Do not begin Phase 3 until explicitly instructed.
+
+## Phase 3 - Command History
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `a91c356 Phase 2 domain and settings foundation`
+- .NET SDK: `10.0.301`
+- Previous phase acceptance criteria verified through docs, solution graph, and clean Git status.
+
+### Files Changed During Phase 3
+
+- `AGENTS.md`
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.Core/History/`
+- `tests/ScreenMarker.Core.Tests/CommandHistoryTests.cs`
+
+### Implementation Summary
+
+- Added immutable `DrawingCanvasState`.
+- Added command contracts and implementations for adding drawing elements and clearing the canvas.
+- Added bounded undo/redo history with redo invalidation and limit trimming.
+- Added automated command-history tests.
+
+### Commands Executed
+
+- `Get-Location`
+- `git status --short --branch`
+- `git log --oneline --decorate -3`
+- `Get-Content` for guidance/status files.
+- `dotnet --version`
+- `dotnet sln ScreenMarker.sln list`
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 28 passed, 0 failed, 0 skipped.
+- `dotnet run --project src\ScreenMarker.App\ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+
+### Acceptance Criteria Result
+
+- Execute: complete.
+- Undo: complete.
+- Redo: complete.
+- Clear: complete and undoable.
+- Bounded history: complete.
+- Redo branch invalidation: complete.
+- Trimming when history limit shrinks: complete.
+- Canceled previews not entering history: prepared by command boundary; previews are not commands.
+- Tests: complete.
+- Restore/build/tests: complete with zero build warnings.
+
+### Explicitly Not Implemented In Phase 3
+
+- Overlay windows.
+- Drawing input.
+- Rendering of drawing elements.
+- Global hotkey registration.
+- Notebook mode rendering.
+- Tray integration.
+- Settings UI.
+- Packaging scripts.
+
+Do not begin Phase 4 until explicitly instructed.
