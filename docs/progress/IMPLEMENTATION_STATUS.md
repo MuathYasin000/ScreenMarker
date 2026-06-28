@@ -1749,3 +1749,128 @@ Status: Complete.
 - Toolbar access over `Alt+V` notebook mode is less glitchy: complete through no-activate topmost z-order placement and active-mode refresh.
 - Automated regression coverage: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Smooth Drawing, Integrated Settings Panel, and Shortcut Reliability
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `02e3def Polish toolbar tray behavior and icons`
+- User-reported issues:
+  - Drawing felt laggy and not smooth.
+  - Settings needed to be merged into the shortcut/toolbar panel as an expanded panel.
+  - Keyboard shortcuts were not working reliably.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.App/Composition/ScreenMarkerHost.cs`
+- `src/ScreenMarker.App/Lifecycle/ApplicationLifecycleService.cs`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/Settings/SettingsPanel.xaml`
+- `src/ScreenMarker.App/Settings/SettingsPanel.xaml.cs`
+- `src/ScreenMarker.App/Settings/SettingsViewModel.cs`
+- `src/ScreenMarker.App/Settings/SettingsWindow.xaml` (removed)
+- `src/ScreenMarker.App/Settings/SettingsWindow.xaml.cs` (removed)
+- `src/ScreenMarker.App/Settings/SettingsWindowService.cs` (removed)
+- `src/ScreenMarker.App/Tray/TrayIconService.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/GlobalHotkeyService.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/HotkeyRegistrationResult.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/OverlayVisualHost.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/GlobalHotkeyServiceTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayVisualHostTests.cs`
+
+### Implementation Summary
+
+- Merged settings into the docked toolbar through `SettingsPanel`, with General, Drawing, Shortcuts, and System tabs. The toolbar expands from 112 px to include the settings panel and closes back to toolbar-only mode.
+- Removed the standalone `SettingsWindow` and `SettingsWindowService` from composition so settings now have one live UI path.
+- Updated the tray Settings command to restore the toolbar and expand the embedded settings panel.
+- Removed the toolbar z-order refresh timer. The toolbar now reasserts topmost placement only on relevant events, reducing idle churn while keeping the panel reachable over overlays.
+- Optimized live drawing preview by adding `OverlayVisualHost.SetActivePreview`, so pointer movement replaces only the active preview visual instead of rebuilding all finalized drawing visuals.
+- Added preview frame-rate limiting and point-distance filtering in `OverlayDrawingController`, and wired saved smoothing/spacing settings at startup and after settings saves.
+- Changed global hotkey registration to preserve successfully registered shortcuts when another shortcut fails native registration. Settings now reports unavailable shortcuts as warnings instead of treating one Windows conflict as a total shortcut failure.
+- Made Escape close the expanded settings panel before falling back to drawing/notebook exit, while shortcut-edit boxes can still intentionally record Escape.
+- Added regression coverage for embedded settings-panel layout, partial hotkey registration, and preview visual replacement.
+- Updated README, architecture, testing, manual checklist, and progress documentation.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `02e3def Polish toolbar tray behavior and icons`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, settings, hotkey, overlay, toolbar, tray, lifecycle, app startup, and test files.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result: failed because `MainWindow.xaml` used `Padding` on a `Grid`.
+  - Resolution: changed the toolbar spacing to `Margin`.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Second result: failed because `SettingsPanel.xaml.cs` had an ambiguous WPF/Windows Forms `UserControl`.
+  - Resolution: explicitly inherited from `System.Windows.Controls.UserControl`.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result after fixes: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result: succeeded; 71 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - First result: failed while cleaning `artifacts/publish/win-x64` because a stale repository-local published `ScreenMarker.exe` was still running and locking `D3DCompiler_47_cor3.dll`.
+  - Resolution: inspected `Win32_Process`, confirmed the process path was under this repository's publish artifact, and stopped only that process.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Result after stopping stale artifact process: succeeded; restore/build/tests/publish/published executable smoke test passed. Installer packaging was intentionally not run because `-SkipInstaller` was specified.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 72 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Final result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Final result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Final result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Final result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Final result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; build passed with 0 warnings, tests passed, publish passed, and the published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+- `rg -n "SettingsWindow|SettingsWindowService|settings-window|settings window|rolls back registrations|z-order refresh timer" src tests README.md docs/ARCHITECTURE.md docs/TESTING.md docs/MANUAL_TEST_CHECKLIST.md`
+  - Result: only intentional documentation/test references to the removed standalone settings window remain.
+- `git diff --check`
+  - Result: succeeded; no whitespace errors.
+
+### Acceptance Criteria Result
+
+- Laggy freehand drawing experience: improved through active-preview replacement, preview frame-rate limiting, and sample filtering.
+- Settings panel merged into shortcut/toolbar panel: complete through embedded `SettingsPanel` and removal of standalone settings window composition.
+- Tray Settings command opens the merged settings panel: complete.
+- Keyboard shortcuts not working reliably: addressed by preserving successful hotkey registrations when one native registration fails and reporting failed shortcuts clearly.
+- Escape exits/closes the current UI state predictably: complete for expanded settings panel, drawing mode, and notebook mode.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

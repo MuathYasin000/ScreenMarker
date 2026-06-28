@@ -49,15 +49,14 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
             {
                 var errorCode = _nativeMethods.GetLastError();
                 failures.Add(new HotkeyRegistrationFailure(actionId, gesture, new Win32Exception(errorCode).Message));
-                RollBack(windowHandle);
-                return HotkeyRegistrationResult.Failed(failures);
+                continue;
             }
 
             _registeredById[id] = new RegisteredHotkey(windowHandle, actionId, gesture);
             registeredActions.Add(actionId);
         }
 
-        return HotkeyRegistrationResult.Success(registeredActions, localOnlyActions);
+        return HotkeyRegistrationResult.Completed(registeredActions, localOnlyActions, failures);
     }
 
     public bool TryHandleHotkeyMessage(int message, IntPtr hotkeyId)
@@ -84,16 +83,6 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
     public void Dispose()
     {
         UnregisterAll();
-    }
-
-    private void RollBack(IntPtr windowHandle)
-    {
-        foreach (var id in _registeredById.Keys.ToArray())
-        {
-            _nativeMethods.UnregisterHotKey(windowHandle, id);
-        }
-
-        _registeredById.Clear();
     }
 
     private sealed record RegisteredHotkey(IntPtr WindowHandle, string ActionId, HotkeyGesture Gesture);

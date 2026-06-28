@@ -35,11 +35,11 @@ ScreenMarker.Rendering.Tests
 - Application host: WPF startup, dependency injection, single-instance coordination, lifetime management.
 - Docked toolbar: fixed right-edge WPF control surface with icon tool buttons, quick color swatches, and hide-to-tray behavior.
 - Tray shell: notification-area icon, context menu, minimize/restore behavior, shutdown.
-- Settings shell: MVVM settings window with General, Appearance, Drawing, Keyboard Shortcuts, and Advanced sections.
+- Settings shell: MVVM settings panel embedded into the docked toolbar with General, Drawing, Shortcuts, and System sections.
 - Overlay coordinator: monitor discovery, overlay-window lifecycle, display and DPI changes.
 - Drawing session: current tool, active preview, cancellation, finalization, undo/redo integration.
 - Retained renderer: one finalized visual per drawing element or another measured efficient grouping, plus one active-preview visual.
-- Hotkey service: global registrations, duplicate checks, rollback on registration failure, clean unregister.
+- Hotkey service: global registrations, duplicate checks, partial native-failure reporting, clean unregister.
 - Settings service: validated defaults, atomic JSON writes, backup/recovery, migrations, debounced saves.
 
 ## Phase 1 Foundation
@@ -125,7 +125,7 @@ Global shortcut registration is implemented:
 
 - `GlobalHotkeyService` registers shortcuts with `RegisterHotKey` and unregisters through `UnregisterHotKey`.
 - Internal duplicate detection rejects conflicting ScreenMarker shortcut assignments before native registration.
-- External/native registration failure rolls back registrations made during the failed apply operation.
+- External/native registration failures are reported per action while successfully registered shortcuts remain active.
 - Escape remains local-only and is handled by overlay key input while drawing.
 - `MainWindow` routes `WM_HOTKEY` messages to drawing actions.
 - Automated smoke tests skip global shortcut registration to avoid stealing real user/system shortcuts during CI-like runs.
@@ -146,7 +146,7 @@ Notebook mode is implemented in `ScreenMarker.Rendering.Wpf.Notebook`:
 Tray and process lifecycle behavior is implemented:
 
 - `TrayIconService` owns one `System.Windows.Forms.NotifyIcon`, a context menu, click behavior, and clean disposal.
-- The tray menu includes Resume Drawing, Settings, Clear Drawings, and Exit. Settings restores the current control window until the full settings window arrives in Phase 10.
+- The tray menu includes Resume Drawing, Settings, Clear Drawings, and Exit. Settings restores the control window with the integrated settings panel expanded.
 - `ApplicationLifecycleService` centralizes restore and explicit shutdown requests so close/minimize-to-tray behavior does not fight WPF shutdown.
 - `MainWindow` hides to tray on minimize or close when `Behavior.MinimizeToTray` is enabled and a tray icon is available.
 - `StartupOptions` supports `--minimized` and `--tray-smoke-test`.
@@ -158,15 +158,13 @@ Tray and process lifecycle behavior is implemented:
 
 The settings interface is implemented in `ScreenMarker.App.Settings`:
 
-- `SettingsWindow` is a WPF MVVM settings shell with General, Appearance, Drawing, Keyboard, and Advanced tabs.
+- `SettingsPanel` is a WPF MVVM settings surface embedded into the docked side toolbar with General, Drawing, Shortcuts, and System tabs.
 - `SettingsViewModel` loads from `AppSettingsProvider`, auto-saves changed settings through `ISettingsStore`, and applies runtime pen style, history limit, hotkey registration, and startup-registration changes.
 - General settings edit start-with-Windows, launch-minimized, and minimize-to-tray behavior.
-- Appearance settings edit appearance mode, pen color, thickness, opacity, and notebook theme policy.
-- Drawing settings edit smoothing and undo-history limits.
-- Keyboard settings capture shortcut key presses into `HotkeyGesture`, require confirm/cancel for pending edits, detect internal conflicts, report external registration failures, restore defaults, and import/export shortcut profiles.
-- Advanced settings edit rendering quality, hardware acceleration preference, active frame-rate limit, diagnostics, auto-save, and data-folder access.
-- `SettingsWindowService` owns a single settings window instance and is used by the main control window and tray menu.
-- `--settings-smoke-test` creates the settings window from the Release build.
+- General and Drawing settings edit pen color, thickness, opacity, smoothing, undo-history limits, notebook behavior, and startup/tray behavior.
+- Shortcut settings capture shortcut key presses into `HotkeyGesture`, require confirm/cancel for pending edits, detect internal conflicts, report external registration failures, restore defaults, and import/export shortcut profiles.
+- System settings edit rendering quality, hardware acceleration preference, active frame-rate limit, diagnostics, auto-save, and data-folder access.
+- `--settings-smoke-test` opens the integrated settings panel from the Release build.
 
 ## Phase 11 Performance And Reliability
 
@@ -214,6 +212,17 @@ The toolbar has been refined further after user testing:
 - The tray service uses the committed ScreenMarker icon in development output and falls back to the published executable's associated icon for single-file portable builds.
 - Toolbar z-order is reasserted through `SetWindowPos` with `SWP_NOACTIVATE`, avoiding focus stealing while keeping the panel reachable above notebook mode overlays.
 - Undo and redo toolbar icons use centered mirrored curved-arrow paths.
+
+## Post-Release Settings And Smooth Drawing Refinement
+
+The latest user-driven refinement keeps the same project boundaries while improving the daily drawing feel:
+
+- The standalone settings window/service was removed from application composition; the toolbar settings button now expands the embedded `SettingsPanel`.
+- `ApplicationLifecycleService.ShowSettingsPanel` restores the toolbar and expands settings from the tray menu.
+- `OverlayVisualHost.SetActivePreview` swaps only the active preview visual during pointer movement, avoiding full retained-visual rebuilds for every sampled point.
+- `OverlayDrawingController` rate-limits preview rendering, filters preview samples with the configured point distance, and applies saved smoothing/spacing settings at startup and after settings saves.
+- Hotkey registration now preserves successful native registrations when another shortcut is already owned by Windows or another app, and the settings panel reports unavailable shortcuts as warnings.
+- Escape closes the expanded settings panel before falling back to drawing/notebook exit, while shortcut-edit text boxes can still record Escape deliberately.
 
 ## Drawing Model
 

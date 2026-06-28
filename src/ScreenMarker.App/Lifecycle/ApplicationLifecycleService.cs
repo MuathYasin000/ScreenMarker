@@ -23,6 +23,16 @@ public sealed class ApplicationLifecycleService
 
     public void RestoreMainWindow()
     {
+        RestoreMainWindow(openSettingsPanel: false);
+    }
+
+    public void ShowSettingsPanel()
+    {
+        RestoreMainWindow(openSettingsPanel: true);
+    }
+
+    private void RestoreMainWindow(bool openSettingsPanel)
+    {
         if (_mainWindow is null)
         {
             return;
@@ -39,6 +49,11 @@ public sealed class ApplicationLifecycleService
         }
 
         _mainWindow.Activate();
+
+        if (openSettingsPanel)
+        {
+            _mainWindow.OpenSettingsPanel();
+        }
     }
 
     public void RequestShutdown(int exitCode = 0)

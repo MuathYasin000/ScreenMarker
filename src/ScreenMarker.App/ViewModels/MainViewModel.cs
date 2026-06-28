@@ -12,8 +12,11 @@ namespace ScreenMarker.App.ViewModels;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
+    private const double ToolbarWidth = 112;
+    private const double ExpandedSettingsWidth = 620;
+
     private readonly IOverlayDrawingController _drawingController;
-    private readonly SettingsWindowService _settingsWindowService;
+    private bool _isSettingsPanelOpen;
     private string _selectedColorHex = DrawingStyle.Default.Color.ToHex();
 
     public MainViewModel(
@@ -21,13 +24,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IUserDataPathProvider userDataPathProvider,
         IRenderingDiagnosticsProvider renderingDiagnosticsProvider,
         IOverlayDrawingController drawingController,
-        SettingsWindowService settingsWindowService)
+        SettingsViewModel settings)
     {
         ArgumentNullException.ThrowIfNull(screenMarkerIdentity);
         ArgumentNullException.ThrowIfNull(userDataPathProvider);
         ArgumentNullException.ThrowIfNull(renderingDiagnosticsProvider);
         _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
-        _settingsWindowService = settingsWindowService ?? throw new ArgumentNullException(nameof(settingsWindowService));
+        Settings = settings ?? throw new ArgumentNullException(nameof(settings));
 
         var renderingDiagnostics = renderingDiagnosticsProvider.Capture();
 
@@ -49,7 +52,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         UndoCommand = new RelayCommand(() => _drawingController.Undo());
         RedoCommand = new RelayCommand(() => _drawingController.Redo());
         ClearCommand = new RelayCommand(() => _drawingController.Clear());
-        SettingsCommand = new RelayCommand(() => _settingsWindowService.Show());
+        SettingsCommand = new RelayCommand(ToggleSettingsPanel);
+        CloseSettingsCommand = new RelayCommand(CloseSettingsPanel);
         MinimizePanelCommand = new RelayCommand(RequestPanelMinimize);
         ColorCommand = new RelayCommand(SelectColor);
     }
@@ -69,6 +73,32 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string UserDataDirectory { get; }
 
     public ObservableCollection<ColorPaletteItem> ColorPalette { get; }
+
+    public SettingsViewModel Settings { get; }
+
+    public bool IsSettingsPanelOpen
+    {
+        get => _isSettingsPanelOpen;
+        private set
+        {
+            if (_isSettingsPanelOpen == value)
+            {
+                return;
+            }
+
+            _isSettingsPanelOpen = value;
+            OnPropertyChanged(nameof(IsSettingsPanelOpen));
+            OnPropertyChanged(nameof(PanelWidth));
+            OnPropertyChanged(nameof(SettingsPanelWidth));
+            OnPropertyChanged(nameof(SettingsToolTip));
+        }
+    }
+
+    public double PanelWidth => ToolbarWidth + SettingsPanelWidth;
+
+    public double SettingsPanelWidth => IsSettingsPanelOpen ? ExpandedSettingsWidth : 0;
+
+    public string SettingsToolTip => IsSettingsPanelOpen ? "Close settings" : "Settings";
 
     public string SelectedColorHex
     {
@@ -105,6 +135,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public RelayCommand SettingsCommand { get; }
 
+    public RelayCommand CloseSettingsCommand { get; }
+
     public RelayCommand MinimizePanelCommand { get; }
 
     public RelayCommand ColorCommand { get; }
@@ -132,6 +164,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void RequestPanelMinimize()
     {
         MinimizePanelRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void OpenSettingsPanel()
+    {
+        IsSettingsPanelOpen = true;
+    }
+
+    public void CloseSettingsPanel()
+    {
+        IsSettingsPanelOpen = false;
+    }
+
+    private void ToggleSettingsPanel()
+    {
+        IsSettingsPanelOpen = !IsSettingsPanelOpen;
     }
 
     private void SelectColor(object? parameter)

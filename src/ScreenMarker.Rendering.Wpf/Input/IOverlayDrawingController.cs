@@ -16,6 +16,8 @@ public interface IOverlayDrawingController : IDisposable
 
     void SetHistoryLimit(int maximumUndoActions);
 
+    void ConfigureFreehandInput(double minimumPointDistance, bool smoothingEnabled, double smoothingStrength);
+
     void SetDrawingColor(ColorRgba color);
 
     bool TrySetPaletteColor(int shortcutNumber);

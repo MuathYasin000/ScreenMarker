@@ -80,13 +80,15 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Default shortcuts register.
 - [ ] Shortcut changes apply without restart.
 - [ ] Internal shortcut conflicts are rejected.
-- [ ] External registration failures are reported clearly.
+- [ ] External registration failures are reported clearly without disabling shortcuts that registered successfully.
 - [ ] Escape works while overlay drawing is active.
 - [ ] Unrelated keyboard input is not swallowed.
 
 ## Settings
 
 - [ ] Settings persist after restart.
+- [ ] Settings opens as an expanded area of the docked toolbar, not a separate window.
+- [ ] Escape closes the expanded settings panel before exiting drawing mode.
 - [ ] General settings update startup, launch-minimized, and tray behavior.
 - [ ] Appearance settings update pen color, thickness, opacity, and notebook theme.
 - [ ] Drawing settings update smoothing and history limit.
@@ -128,6 +130,7 @@ Use this checklist once the corresponding features exist. Record environment det
 ## Stability
 
 - [ ] Long-session drawing remains responsive.
+- [ ] Freehand preview remains smooth after many finalized strokes.
 - [ ] CPU approaches zero when idle.
 - [ ] Memory remains bounded with configured history limits.
 - [ ] Large scenes with at least 5,000 simple objects remain responsive.

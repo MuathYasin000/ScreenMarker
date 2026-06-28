@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.Hotkeys;
@@ -8,16 +9,12 @@ using WpfTextBox = System.Windows.Controls.TextBox;
 
 namespace ScreenMarker.App.Settings;
 
-public partial class SettingsWindow : Window
+public partial class SettingsPanel : System.Windows.Controls.UserControl
 {
-    public SettingsWindow(SettingsViewModel viewModel)
+    public SettingsPanel()
     {
-        ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         InitializeComponent();
-        DataContext = ViewModel;
     }
-
-    public SettingsViewModel ViewModel { get; }
 
     private void OnShortcutGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -43,9 +40,11 @@ public partial class SettingsWindow : Window
 
     private void OnColorSwatchClick(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfButton { Tag: string colorHex } && ColorRgba.TryParseHex(colorHex, out var color))
+        if (sender is WpfButton { Tag: string colorHex }
+            && DataContext is SettingsViewModel viewModel
+            && ColorRgba.TryParseHex(colorHex, out var color))
         {
-            ViewModel.SetPenColor(color);
+            viewModel.SetPenColor(color);
         }
     }
 

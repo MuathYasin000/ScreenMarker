@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 12: packaging and release. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from a WPF settings window, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, cleanly detach overlay input resources during shutdown, and publish a self-contained portable `win-x64` executable with release verification.
+This repository is at Phase 12: packaging and release. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from the docked side panel, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, cleanly detach overlay input resources during shutdown, and publish a self-contained portable `win-x64` executable with release verification.
 
-All planned implementation phases are complete. The main control surface is a fixed, non-scrollable docked side toolbar with icon buttons for tools and quick color swatches. Its hide button removes the panel from the screen and leaves ScreenMarker available from the notification area. Selecting a drawing tool activates a transparent input shield so annotations can be drawn directly over the desktop and normal applications without entering notebook mode, while the toolbar stays accessible above the overlay. Installer generation is wired through WiX and is skipped with a prerequisite report on machines where the `wix` command is not installed.
+All planned implementation phases are complete. The main control surface is a fixed, non-scrollable docked side toolbar with icon buttons for tools and quick color swatches. Its settings button expands an integrated settings panel instead of opening a separate window. Its hide button removes the panel from the screen and leaves ScreenMarker available from the notification area. Selecting a drawing tool activates a transparent input shield so annotations can be drawn directly over the desktop and normal applications without entering notebook mode, while the toolbar stays accessible above the overlay. Installer generation is wired through WiX and is skipped with a prerequisite report on machines where the `wix` command is not installed.
 
 ## Repository Discovery Snapshot
 
@@ -105,7 +105,7 @@ To run the tray startup smoke test:
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test
 ```
 
-To run the settings-window startup smoke test:
+To run the settings-panel startup smoke test:
 
 ```powershell
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test
@@ -121,6 +121,7 @@ Tray behavior:
 Toolbar and shortcuts:
 
 - The side toolbar docks to the right edge of the primary screen and shows all controls without scrolling.
+- The Settings button expands the side panel with General, Drawing, Shortcuts, and System settings.
 - The toolbar hide button removes the panel from the screen and keeps the app running in the notification area.
 - The side toolbar remains usable while a drawing tool is active.
 - Tool buttons expose Pen, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.

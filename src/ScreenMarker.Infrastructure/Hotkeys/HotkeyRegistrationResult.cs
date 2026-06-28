@@ -11,6 +11,14 @@ public sealed record HotkeyRegistrationResult(
         return new HotkeyRegistrationResult(true, registeredActionIds, localOnlyActionIds, Array.Empty<HotkeyRegistrationFailure>());
     }
 
+    public static HotkeyRegistrationResult Completed(
+        IReadOnlyList<string> registeredActionIds,
+        IReadOnlyList<string> localOnlyActionIds,
+        IReadOnlyList<HotkeyRegistrationFailure> failures)
+    {
+        return new HotkeyRegistrationResult(failures.Count == 0, registeredActionIds, localOnlyActionIds, failures);
+    }
+
     public static HotkeyRegistrationResult Failed(IReadOnlyList<HotkeyRegistrationFailure> failures)
     {
         return new HotkeyRegistrationResult(false, Array.Empty<string>(), Array.Empty<string>(), failures);

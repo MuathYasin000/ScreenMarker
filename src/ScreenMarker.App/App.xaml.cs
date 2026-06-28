@@ -69,6 +69,10 @@ public partial class App : System.Windows.Application
                 appSettings.Appearance.PenThickness,
                 appSettings.Appearance.PenOpacity);
             drawingController.SetHistoryLimit(appSettings.History.MaximumUndoActions);
+            drawingController.ConfigureFreehandInput(
+                appSettings.Drawing.MinimumPointDistance,
+                appSettings.Drawing.SmoothingEnabled,
+                appSettings.Drawing.SmoothingStrength);
 
             if (appSettings.Rendering.DiagnosticsEnabled)
             {
@@ -128,7 +132,7 @@ public partial class App : System.Windows.Application
 
             if (options.IsSettingsSmokeTest)
             {
-                _serviceProvider.GetRequiredService<SettingsWindowService>().Show(mainWindow);
+                mainWindow.OpenSettingsPanel();
             }
 
             if (options.IsAutomatedSmokeTest)

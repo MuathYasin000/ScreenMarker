@@ -5,9 +5,11 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using ScreenMarker.App.Lifecycle;
 using ScreenMarker.App.Native;
+using ScreenMarker.App.Settings;
 using ScreenMarker.App.ViewModels;
 using ScreenMarker.Core.Tools;
 using ScreenMarker.Infrastructure.Hotkeys;
+using ScreenMarker.Infrastructure.Settings;
 using ScreenMarker.Rendering.Wpf.Input;
 using WpfApplication = System.Windows.Application;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -23,7 +25,6 @@ public partial class MainWindow : Window
     private readonly AppSettingsProvider _settingsProvider;
     private readonly ApplicationLifecycleService _lifecycle;
     private readonly MainViewModel _viewModel;
-    private readonly DispatcherTimer _toolbarZOrderTimer;
     private HwndSource? _hwndSource;
 
     public MainWindow(
@@ -45,12 +46,6 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         DataContext = viewModel;
-
-        _toolbarZOrderTimer = new DispatcherTimer(DispatcherPriority.ContextIdle)
-        {
-            Interval = TimeSpan.FromMilliseconds(250),
-        };
-        _toolbarZOrderTimer.Tick += OnToolbarZOrderTimerTick;
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -78,7 +73,8 @@ public partial class MainWindow : Window
         }
 
         var handle = new WindowInteropHelper(this).Handle;
-        var result = _hotkeyService.ApplyShortcuts(handle, _settingsProvider.Current.KeyboardShortcuts);
+        _viewModel.Settings.SetHotkeyWindowHandle(handle);
+        var result = _viewModel.Settings.ApplyCurrentShortcuts();
         if (!result.Succeeded)
         {
             WpfMessageBox.Show(
@@ -94,8 +90,6 @@ public partial class MainWindow : Window
         _hwndSource?.RemoveHook(WndProc);
         _hotkeyService.HotkeyPressed -= OnHotkeyPressed;
         _viewModel.MinimizePanelRequested -= OnMinimizePanelRequested;
-        _toolbarZOrderTimer.Tick -= OnToolbarZOrderTimerTick;
-        _toolbarZOrderTimer.Stop();
         _hotkeyService.UnregisterAll();
         base.OnClosed(e);
 
@@ -146,6 +140,19 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Escape)
         {
+            if (Keyboard.FocusedElement is System.Windows.Controls.TextBox { DataContext: ShortcutSettingViewModel })
+            {
+                base.OnPreviewKeyDown(e);
+                return;
+            }
+
+            if (_viewModel.IsSettingsPanelOpen)
+            {
+                _viewModel.CloseSettingsPanel();
+                e.Handled = true;
+                return;
+            }
+
             _drawingController.ExitDrawingMode();
             e.Handled = true;
             return;
@@ -205,23 +212,11 @@ public partial class MainWindow : Window
         }
 
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
-        EnsureToolbarZOrderTimer();
     }
 
     private void OnMinimizePanelRequested(object? sender, EventArgs e)
     {
         HidePanelToTray();
-    }
-
-    private void OnToolbarZOrderTimerTick(object? sender, EventArgs e)
-    {
-        if (!IsVisible || !IsOverlayInteractive())
-        {
-            _toolbarZOrderTimer.Stop();
-            return;
-        }
-
-        KeepToolbarDockedOnTop();
     }
 
     private bool ShouldHideToTray()
@@ -248,7 +243,6 @@ public partial class MainWindow : Window
     {
         DockToSide();
         KeepToolbarOnTop();
-        EnsureToolbarZOrderTimer();
     }
 
     private void KeepToolbarOnTop()
@@ -262,20 +256,6 @@ public partial class MainWindow : Window
         WindowZOrderService.PlaceTopmostNoActivate(this);
     }
 
-    private void EnsureToolbarZOrderTimer()
-    {
-        if (!_toolbarZOrderTimer.IsEnabled && IsVisible && IsOverlayInteractive())
-        {
-            _toolbarZOrderTimer.Start();
-        }
-    }
-
-    private bool IsOverlayInteractive()
-    {
-        var diagnostics = _drawingController.CaptureDiagnostics();
-        return diagnostics.ToolMode != OverlayToolMode.Idle || diagnostics.IsNotebookModeEnabled;
-    }
-
     private void HidePanelToTray()
     {
         if (!_lifecycle.IsTrayAvailable)
@@ -283,8 +263,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        _toolbarZOrderTimer.Stop();
         Hide();
         WindowState = WindowState.Normal;
+    }
+
+    public void OpenSettingsPanel()
+    {
+        _viewModel.OpenSettingsPanel();
+        DockToSide();
+        KeepToolbarOnTop();
     }
 }

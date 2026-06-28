@@ -239,7 +239,7 @@ dotnet test ScreenMarker.sln -c Release --no-build
 
 Result: 58 passed, 0 failed, 0 skipped.
 
-The settings-window startup smoke test also passed:
+The settings-panel startup smoke test also passed:
 
 ```powershell
 dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test
@@ -296,6 +296,9 @@ The toolbar/input refinement adds tests for:
 - Interactive overlay input-surface behavior that switches from fully transparent idle pixels to a 1-alpha drawing shield while active.
 - Toolbar layout checks that prevent reintroducing a scroll viewer or collapsed on-screen tab.
 - Tray icon checks that keep the ScreenMarker icon wired for development output and published executables.
+- Embedded settings-panel layout checks that prevent the separate settings window/service from returning.
+- Active preview visual replacement, so pointer movement does not rebuild all finalized retained visuals.
+- Partial native-hotkey registration, so one OS-level shortcut conflict does not disable every registered shortcut.
 
 The verification run passed:
 
@@ -303,4 +306,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 70 passed, 0 failed, 0 skipped.
+Result: 72 passed, 0 failed, 0 skipped.

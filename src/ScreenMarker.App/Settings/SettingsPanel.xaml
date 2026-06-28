@@ -1,0 +1,227 @@
+<UserControl x:Class="ScreenMarker.App.Settings.SettingsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="680"
+             d:DesignWidth="600">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <Style TargetType="Button">
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="MinHeight" Value="28" />
+        </Style>
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="Padding" Value="12" />
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Grid DockPanel.Dock="Bottom"
+              Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock VerticalAlignment="Center"
+                       Foreground="#7A8797"
+                       Text="{Binding StatusText}"
+                       TextTrimming="CharacterEllipsis" />
+            <Button Grid.Column="1"
+                    Command="{Binding SaveCommand}"
+                    Content="Save" />
+            <Button Grid.Column="2"
+                    Command="{Binding ResetSettingsCommand}"
+                    Content="Reset" />
+        </Grid>
+
+        <TabControl>
+            <TabItem Header="General">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="2,14,14,14">
+                        <GroupBox Header="Startup">
+                            <StackPanel>
+                                <CheckBox Margin="0,0,0,10"
+                                          Content="Start with Windows"
+                                          IsChecked="{Binding StartWithWindows}" />
+                                <CheckBox Margin="0,0,0,10"
+                                          Content="Launch hidden"
+                                          IsChecked="{Binding LaunchMinimized}" />
+                                <CheckBox Content="Hide panel to tray"
+                                          IsChecked="{Binding MinimizeToTray}" />
+                            </StackPanel>
+                        </GroupBox>
+
+                        <GroupBox Header="Pen">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock VerticalAlignment="Center" Text="Color" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Width="30" Background="#DC2626" BorderBrush="#7F1D1D" Click="OnColorSwatchClick" Tag="#FFDC2626" />
+                                    <Button Width="30" Background="#2563EB" BorderBrush="#1D4ED8" Click="OnColorSwatchClick" Tag="#FF2563EB" />
+                                    <Button Width="30" Background="#16A34A" BorderBrush="#15803D" Click="OnColorSwatchClick" Tag="#FF16A34A" />
+                                    <Button Width="30" Background="#111827" BorderBrush="#111827" Click="OnColorSwatchClick" Tag="#FF111827" />
+                                    <TextBox Width="130"
+                                             Margin="8,0,0,0"
+                                             Text="{Binding PenColorHex, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+
+                                <TextBlock Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center" Text="Thickness" />
+                                <Slider Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Maximum="32" Minimum="1" TickFrequency="1" Value="{Binding PenThickness}" />
+
+                                <TextBlock Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Center" Text="Opacity" />
+                                <Slider Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Maximum="1" Minimum="0.1" TickFrequency="0.1" Value="{Binding PenOpacity}" />
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Drawing">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="2,14,14,14">
+                        <GroupBox Header="Freehand">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <CheckBox Grid.ColumnSpan="2" Content="Smoothing" IsChecked="{Binding SmoothingEnabled}" />
+                                <TextBlock Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center" Text="Smoothing" />
+                                <Slider Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Maximum="0.85" Minimum="0" TickFrequency="0.05" Value="{Binding SmoothingStrength}" />
+                                <TextBlock Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Center" Text="Point spacing" />
+                                <Slider Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Maximum="12" Minimum="0.75" TickFrequency="0.25" Value="{Binding MinimumPointDistance}" />
+                                <TextBlock Grid.Row="3" Margin="0,10,0,0" VerticalAlignment="Center" Text="Undo actions" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Margin="0,10,0,0" Width="90" HorizontalAlignment="Left" Text="{Binding MaximumUndoActions, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="Notebook">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="220" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="Theme" />
+                                <ComboBox Grid.Column="1" DisplayMemberPath="DisplayName" ItemsSource="{Binding NotebookThemes}" SelectedValue="{Binding NotebookThemeId}" SelectedValuePath="Value" />
+                                <CheckBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Content="Preserve drawings after exit" IsChecked="{Binding NotebookPreservesDrawings}" />
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Shortcuts">
+                <DockPanel Margin="2,14,14,14">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" Orientation="Horizontal">
+                        <Button Command="{Binding RestoreAllShortcutsCommand}" Content="Restore Defaults" />
+                        <Button Command="{Binding ImportShortcutsCommand}" Content="Import" />
+                        <Button Command="{Binding ExportShortcutsCommand}" Content="Export" />
+                    </StackPanel>
+
+                    <ListView ItemsSource="{Binding ShortcutRows}">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Width="170" DisplayMemberBinding="{Binding DisplayName}" Header="Action" />
+                                <GridViewColumn Width="150" Header="Shortcut">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBox Width="124"
+                                                     GotKeyboardFocus="OnShortcutGotKeyboardFocus"
+                                                     PreviewKeyDown="OnShortcutPreviewKeyDown"
+                                                     Text="{Binding DisplayGesture, Mode=OneWay}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Width="172" Header="Confirm">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal"
+                                                        Visibility="{Binding HasPendingGesture, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <Button Command="{Binding ConfirmCommand}" Content="OK" />
+                                                <Button Command="{Binding CancelCommand}" Content="Cancel" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Width="86" Header="Default">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Command="{Binding RestoreDefaultCommand}" Content="Restore" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="System">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="2,14,14,14">
+                        <GroupBox Header="Rendering">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="220" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock VerticalAlignment="Center" Text="Quality" />
+                                <ComboBox Grid.Column="1" DisplayMemberPath="DisplayName" ItemsSource="{Binding RenderingQualities}" SelectedValue="{Binding RenderingQuality}" SelectedValuePath="Value" />
+                                <CheckBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0" Content="Prefer hardware acceleration" IsChecked="{Binding PreferHardwareAcceleration}" />
+                                <TextBlock Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Center" Text="Frame limit" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Width="90" HorizontalAlignment="Left" Text="{Binding ActiveFrameRateLimit, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                        </GroupBox>
+
+                        <GroupBox Header="Diagnostics">
+                            <StackPanel>
+                                <CheckBox Margin="0,0,0,10" Content="Diagnostics logging" IsChecked="{Binding DiagnosticsEnabled}" />
+                                <CheckBox Margin="0,0,0,10" Content="Auto-save settings" IsChecked="{Binding AutoSaveSettings}" />
+                                <Button HorizontalAlignment="Left" Command="{Binding OpenDataFolderCommand}" Content="Open Data Folder" />
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

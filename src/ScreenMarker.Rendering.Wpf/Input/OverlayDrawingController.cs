@@ -12,6 +12,12 @@ namespace ScreenMarker.Rendering.Wpf.Input;
 
 public sealed class OverlayDrawingController : IOverlayDrawingController
 {
+    private const double DefaultMinimumPointDistance = 1.5;
+    private const double MinimumAllowedPointDistance = 0.75;
+    private const double MaximumAllowedPointDistance = 12;
+    private const double DefaultSmoothingStrength = 0.35;
+    private const double MaximumPreviewFrameRate = 90;
+
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
     private readonly NotebookThemeRegistry _notebookThemes;
@@ -22,6 +28,10 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private OverlayWindow? _activeWindow;
     private CanvasPoint? _shapeStart;
     private CanvasPoint? _shapeCurrent;
+    private TimeSpan _lastPreviewRender = TimeSpan.Zero;
+    private double _minimumPointDistance = DefaultMinimumPointDistance;
+    private bool _smoothingEnabled = true;
+    private double _smoothingStrength = DefaultSmoothingStrength;
     private bool _disposed;
 
     public OverlayDrawingController(
@@ -47,6 +57,18 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         ThrowIfDisposed();
         _history.MaximumUndoActions = maximumUndoActions;
+    }
+
+    public void ConfigureFreehandInput(double minimumPointDistance, bool smoothingEnabled, double smoothingStrength)
+    {
+        ThrowIfDisposed();
+        _minimumPointDistance = double.IsNaN(minimumPointDistance)
+            ? DefaultMinimumPointDistance
+            : Math.Clamp(minimumPointDistance, MinimumAllowedPointDistance, MaximumAllowedPointDistance);
+        _smoothingEnabled = smoothingEnabled;
+        _smoothingStrength = double.IsNaN(smoothingStrength)
+            ? DefaultSmoothingStrength
+            : Math.Clamp(smoothingStrength, 0, 0.85);
     }
 
     public void SetDrawingColor(ColorRgba color)
@@ -328,6 +350,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         _activePoints.Add(point);
         _shapeStart = point;
         _shapeCurrent = point;
+        _lastPreviewRender = TimeSpan.Zero;
         window.CaptureMouse();
         e.Handled = true;
     }
@@ -349,10 +372,14 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
         if (ToolMode == OverlayToolMode.Freehand)
         {
-            _activePoints.Add(point);
+            AddPreviewPoint(point);
         }
 
-        RenderPreview(_activeWindow);
+        if (ShouldRenderPreview())
+        {
+            RenderPreview(_activeWindow);
+        }
+
         e.Handled = true;
     }
 
@@ -373,7 +400,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
         if (ToolMode == OverlayToolMode.Freehand)
         {
-            _activePoints.Add(point);
+            AddPreviewPoint(point, force: true);
             FinalizeActiveStroke();
         }
         else
@@ -413,9 +440,9 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         {
             var points = _strokeProcessor.Process(
                 _activePoints,
-                minimumDistance: 1.5,
-                smoothingEnabled: true,
-                smoothingStrength: 0.35);
+                _minimumPointDistance,
+                _smoothingEnabled,
+                _smoothingStrength);
 
             var element = new FreehandStrokeElement(
                 Guid.NewGuid(),
@@ -465,6 +492,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         _activePoints.Clear();
         _shapeStart = null;
         _shapeCurrent = null;
+        _lastPreviewRender = TimeSpan.Zero;
     }
 
     private void RenderPreview(OverlayWindow window)
@@ -473,8 +501,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             ? _renderer.RenderStrokePreview(_activePoints, CurrentStyle, window.Left, window.Top)
             : CreateShapePreview(window);
 
-        var visuals = CurrentState.Elements.Select(element => _renderer.Render(element, window.Left, window.Top));
-        window.VisualHost.SetVisuals(visuals, preview);
+        window.VisualHost.SetActivePreview(preview);
     }
 
     private DrawingVisual? CreateShapePreview(OverlayWindow window)
@@ -494,6 +521,39 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             var visuals = CurrentState.Elements.Select(element => _renderer.Render(element, window.Left, window.Top));
             window.VisualHost.SetVisuals(visuals, activePreview: null);
         }
+    }
+
+    private void AddPreviewPoint(CanvasPoint point, bool force = false)
+    {
+        if (_activePoints.Count == 0)
+        {
+            _activePoints.Add(point);
+            return;
+        }
+
+        var previewMinimumDistance = Math.Max(MinimumAllowedPointDistance, _minimumPointDistance * 0.75);
+        if (force || _activePoints[^1].DistanceTo(point) >= previewMinimumDistance)
+        {
+            _activePoints.Add(point);
+        }
+        else if (_activePoints.Count > 1)
+        {
+            _activePoints[^1] = point;
+        }
+    }
+
+    private bool ShouldRenderPreview()
+    {
+        var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        var minimumFrameInterval = TimeSpan.FromSeconds(1 / MaximumPreviewFrameRate);
+
+        if (_lastPreviewRender != TimeSpan.Zero && now - _lastPreviewRender < minimumFrameInterval)
+        {
+            return false;
+        }
+
+        _lastPreviewRender = now;
+        return true;
     }
 
     private IDrawingElement CreateShapeElement(Guid id, CanvasPoint start, CanvasPoint end)

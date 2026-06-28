@@ -26,7 +26,7 @@ public sealed class GlobalHotkeyServiceTests
     }
 
     [Fact]
-    public void ApplyShortcuts_RollsBackWhenNativeRegistrationFails()
+    public void ApplyShortcuts_KeepsSuccessfulRegistrationsWhenNativeRegistrationFails()
     {
         var native = new FakeHotkeyNativeMethods { FailOnRegisterCall = 2 };
         var service = new GlobalHotkeyService(native);
@@ -39,8 +39,10 @@ public sealed class GlobalHotkeyServiceTests
         var result = service.ApplyShortcuts(new IntPtr(123), shortcuts);
 
         Assert.False(result.Succeeded);
-        Assert.Empty(native.RegisteredIds);
-        Assert.NotEmpty(native.UnregisteredIds);
+        Assert.Single(native.RegisteredIds);
+        Assert.Empty(native.UnregisteredIds);
+        Assert.Contains(ToolIds.Freehand, result.RegisteredActionIds);
+        Assert.Contains(result.Failures, failure => failure.ActionId == ToolIds.Line);
     }
 
     [Fact]

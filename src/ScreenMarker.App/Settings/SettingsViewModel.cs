@@ -272,6 +272,19 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         _hotkeyWindowHandle = handle;
     }
 
+    public HotkeyRegistrationResult ApplyCurrentShortcuts()
+    {
+        if (_hotkeyWindowHandle == IntPtr.Zero || WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
+        {
+            StatusText = "Shortcuts unavailable in this launch mode.";
+            return HotkeyRegistrationResult.Success([], []);
+        }
+
+        var result = _hotkeyService.ApplyShortcuts(_hotkeyWindowHandle, _settingsProvider.Current.KeyboardShortcuts);
+        StatusText = FormatHotkeyStatus(result);
+        return result;
+    }
+
     public void SetPenColor(ColorRgba color)
     {
         PenColorHex = color.ToHex();
@@ -292,7 +305,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             return;
         }
 
-        if (!TryApplyHotkeys(settings))
+        if (!TryApplyHotkeys(settings, out var shortcutWarning))
         {
             return;
         }
@@ -302,7 +315,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             await _settingsStore.SaveAsync(settings).ConfigureAwait(true);
             _settingsProvider.Update(settings);
             ApplyRuntimeSettings(settings);
-            StatusText = $"Saved {DateTime.Now:t}.";
+            StatusText = string.IsNullOrWhiteSpace(shortcutWarning)
+                ? $"Saved {DateTime.Now:t}."
+                : $"Saved {DateTime.Now:t}. {shortcutWarning}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -374,22 +389,29 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         return true;
     }
 
-    private bool TryApplyHotkeys(AppSettings settings)
+    private bool TryApplyHotkeys(AppSettings settings, out string warning)
     {
+        warning = string.Empty;
         if (_hotkeyWindowHandle == IntPtr.Zero || WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
         {
             return true;
         }
 
         var result = _hotkeyService.ApplyShortcuts(_hotkeyWindowHandle, settings.KeyboardShortcuts);
-        if (result.Succeeded)
+        if (result.Failures.Count == 0)
         {
             return true;
         }
 
-        _hotkeyService.ApplyShortcuts(_hotkeyWindowHandle, _settingsProvider.Current.KeyboardShortcuts);
-        StatusText = "Shortcut registration failed: " + string.Join(" ", result.Failures.Select(failure => $"{failure.ActionId} {failure.Message}"));
-        return false;
+        if (result.Failures.Any(failure => failure.Message.StartsWith("Duplicate shortcut", StringComparison.OrdinalIgnoreCase)))
+        {
+            _hotkeyService.ApplyShortcuts(_hotkeyWindowHandle, _settingsProvider.Current.KeyboardShortcuts);
+            StatusText = "Shortcut registration failed: " + string.Join(" ", result.Failures.Select(FormatFailure));
+            return false;
+        }
+
+        warning = "Some shortcuts are unavailable: " + string.Join(" ", result.Failures.Select(FormatFailure));
+        return true;
     }
 
     private void ApplyRuntimeSettings(AppSettings settings)
@@ -399,6 +421,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             settings.Appearance.PenThickness,
             settings.Appearance.PenOpacity);
         _drawingController.SetHistoryLimit(settings.History.MaximumUndoActions);
+        _drawingController.ConfigureFreehandInput(
+            settings.Drawing.MinimumPointDistance,
+            settings.Drawing.SmoothingEnabled,
+            settings.Drawing.SmoothingStrength);
         _startupRegistrationService.Apply(settings.Behavior.StartWithWindows, GetCurrentExecutablePath());
     }
 
@@ -511,8 +537,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             NotebookThemeId = settings.Appearance.NotebookThemeId;
             NotebookPreservesDrawings = settings.Notebook.PreserveDrawingsWhenExiting;
             SmoothingEnabled = settings.Drawing.SmoothingEnabled;
-            SmoothingStrength = settings.Drawing.SmoothingStrength;
-            MinimumPointDistance = settings.Drawing.MinimumPointDistance;
+            SmoothingStrength = Math.Clamp(settings.Drawing.SmoothingStrength, 0, 0.85);
+            MinimumPointDistance = Math.Clamp(settings.Drawing.MinimumPointDistance, 0.75, 12);
             RenderingQuality = settings.Rendering.Quality;
             PreferHardwareAcceleration = settings.Rendering.PreferHardwareAcceleration;
             ActiveFrameRateLimit = settings.Rendering.ActiveFrameRateLimit;
@@ -562,6 +588,19 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private void OnPropertyChanged(string propertyName)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    private static string FormatFailure(HotkeyRegistrationFailure failure)
+    {
+        return $"{failure.ActionId} ({failure.Gesture}): {failure.Message}";
+    }
+
+    private static string FormatHotkeyStatus(HotkeyRegistrationResult result)
+    {
+        var summary = $"Shortcuts ready: {result.RegisteredActionIds.Count} global, {result.LocalOnlyActionIds.Count} local.";
+        return result.Failures.Count == 0
+            ? summary
+            : summary + " Some shortcuts are unavailable: " + string.Join(" ", result.Failures.Select(FormatFailure));
     }
 
     private static string GetCurrentExecutablePath()

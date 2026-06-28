@@ -73,6 +73,20 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("CopyToOutputDirectory", project, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void SettingsSurface_IsEmbeddedInDockedToolbar()
+    {
+        var root = FindRepositoryRoot();
+        var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml"));
+        var host = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Composition/ScreenMarkerHost.cs"));
+
+        Assert.Contains("settings:SettingsPanel", mainWindow, StringComparison.Ordinal);
+        Assert.DoesNotContain("SettingsWindowService", host, StringComparison.Ordinal);
+        Assert.DoesNotContain("SettingsWindow", host, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsWindow.xaml")));
+        Assert.False(File.Exists(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsWindowService.cs")));
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

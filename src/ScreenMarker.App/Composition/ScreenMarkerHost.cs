@@ -20,9 +20,7 @@ internal static class ScreenMarkerHost
         services.AddSingleton<ApplicationLifecycleService>();
         services.AddSingleton<ISingleInstanceService, SingleInstanceService>();
         services.AddSingleton<TrayIconService>();
-        services.AddSingleton<SettingsWindowService>();
-        services.AddTransient<SettingsViewModel>();
-        services.AddTransient<SettingsWindow>();
+        services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<MainWindow>();
 
