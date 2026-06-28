@@ -47,6 +47,32 @@ public sealed class ReleaseLayoutTests
         Assert.Equal(@"Assets\ScreenMarker.ico", properties["ApplicationIcon"]);
     }
 
+    [Fact]
+    public void ToolbarLayout_IsExpandedNonScrollableAndMinimizesToTray()
+    {
+        var root = FindRepositoryRoot();
+        var xaml = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml"));
+
+        Assert.DoesNotContain("<ScrollViewer", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("CollapsedPanel", xaml, StringComparison.Ordinal);
+        Assert.Contains("MinimizePanelCommand", xaml, StringComparison.Ordinal);
+        Assert.Contains("Hide to tray", xaml, StringComparison.Ordinal);
+        Assert.Contains("M9,8 L5,12 L9,16", xaml, StringComparison.Ordinal);
+        Assert.Contains("M15,8 L19,12 L15,16", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TrayIconService_UsesScreenMarkerIcon()
+    {
+        var root = FindRepositoryRoot();
+        var traySource = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Tray/TrayIconService.cs"));
+        var project = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/ScreenMarker.App.csproj"));
+
+        Assert.Contains("ScreenMarker.ico", traySource, StringComparison.Ordinal);
+        Assert.Contains("ExtractAssociatedIcon", traySource, StringComparison.Ordinal);
+        Assert.Contains("CopyToOutputDirectory", project, StringComparison.Ordinal);
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

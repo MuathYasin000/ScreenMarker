@@ -33,7 +33,7 @@ ScreenMarker.Rendering.Tests
 ## Runtime Components
 
 - Application host: WPF startup, dependency injection, single-instance coordination, lifetime management.
-- Docked toolbar: collapsible right-edge WPF control surface with icon tool buttons and quick color swatches.
+- Docked toolbar: fixed right-edge WPF control surface with icon tool buttons, quick color swatches, and hide-to-tray behavior.
 - Tray shell: notification-area icon, context menu, minimize/restore behavior, shutdown.
 - Settings shell: MVVM settings window with General, Appearance, Drawing, Keyboard Shortcuts, and Advanced sections.
 - Overlay coordinator: monitor discovery, overlay-window lifecycle, display and DPI changes.
@@ -196,7 +196,7 @@ Release packaging is implemented through project metadata, scripts, and installe
 
 The control surface has been refined after the planned phases:
 
-- `MainWindow` is a topmost docked side toolbar with icon-only controls, quick color swatches, and a collapsible tab.
+- `MainWindow` is a topmost docked side toolbar with icon-only controls, quick color swatches, and a hide-to-tray button.
 - `OverlayColorPalette` defines the shared quick palette used by the toolbar and keyboard number shortcuts.
 - Number keys `1` through `9`, including numpad variants, change the active drawing color while a drawing tool or notebook mode is active.
 - Interactive overlays remove `WS_EX_TRANSPARENT` and `WS_EX_NOACTIVATE`, request keyboard focus, and use a 1-alpha WPF input surface so drawing receives pointer events while underlying applications keep running visually.
@@ -204,6 +204,16 @@ The control surface has been refined after the planned phases:
 - The docked toolbar reasserts its topmost order after toolbar clicks and global-hotkey activations, so it remains usable while the transparent drawing overlay is active.
 - Escape exits drawing and notebook mode immediately rather than only canceling the current preview.
 - Overlay cursors are updated per active tool so the pointer reflects pen, line/arrow aiming, or rectangle drag behavior.
+
+## Post-Release Toolbar Visibility Refinement
+
+The toolbar has been refined further after user testing:
+
+- `MainWindow` now uses a fixed-height, non-scrollable toolbar layout that shows every tool and color without a scroll viewer.
+- The toolbar hide button raises a view-model request handled by the shell window, hiding the panel from the screen while leaving ScreenMarker running in the notification area.
+- The tray service uses the committed ScreenMarker icon in development output and falls back to the published executable's associated icon for single-file portable builds.
+- Toolbar z-order is reasserted through `SetWindowPos` with `SWP_NOACTIVATE`, avoiding focus stealing while keeping the panel reachable above notebook mode overlays.
+- Undo and redo toolbar icons use centered mirrored curved-arrow paths.
 
 ## Drawing Model
 

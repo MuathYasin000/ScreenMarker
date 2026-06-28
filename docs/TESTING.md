@@ -294,6 +294,8 @@ The toolbar/input refinement adds tests for:
 - Palette color lookup.
 - Interactive overlay style changes that remove click-through and no-activate while retaining layered/tool-window styles.
 - Interactive overlay input-surface behavior that switches from fully transparent idle pixels to a 1-alpha drawing shield while active.
+- Toolbar layout checks that prevent reintroducing a scroll viewer or collapsed on-screen tab.
+- Tray icon checks that keep the ScreenMarker icon wired for development output and published executables.
 
 The verification run passed:
 
@@ -301,4 +303,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 68 passed, 0 failed, 0 skipped.
+Result: 70 passed, 0 failed, 0 skipped.

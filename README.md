@@ -6,7 +6,7 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 This repository is at Phase 12: packaging and release. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from a WPF settings window, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, cleanly detach overlay input resources during shutdown, and publish a self-contained portable `win-x64` executable with release verification.
 
-All planned implementation phases are complete. The main control surface is a collapsible docked side toolbar with icon buttons for tools and quick color swatches. Selecting a drawing tool activates a transparent input shield so annotations can be drawn directly over the desktop and normal applications without entering notebook mode, while the toolbar stays accessible above the overlay. Installer generation is wired through WiX and is skipped with a prerequisite report on machines where the `wix` command is not installed.
+All planned implementation phases are complete. The main control surface is a fixed, non-scrollable docked side toolbar with icon buttons for tools and quick color swatches. Its hide button removes the panel from the screen and leaves ScreenMarker available from the notification area. Selecting a drawing tool activates a transparent input shield so annotations can be drawn directly over the desktop and normal applications without entering notebook mode, while the toolbar stays accessible above the overlay. Installer generation is wired through WiX and is skipped with a prerequisite report on machines where the `wix` command is not installed.
 
 ## Repository Discovery Snapshot
 
@@ -116,10 +116,12 @@ Tray behavior:
 - Left-click the notification-area icon to restore the control window.
 - Double-click the icon to resume freehand drawing.
 - Right-click the icon for Resume Drawing, Settings, Clear Drawings, and Exit.
+- The notification-area icon uses the ScreenMarker app icon.
 
 Toolbar and shortcuts:
 
-- The side toolbar docks to the right edge of the primary screen and can collapse to a narrow tab.
+- The side toolbar docks to the right edge of the primary screen and shows all controls without scrolling.
+- The toolbar hide button removes the panel from the screen and keeps the app running in the notification area.
 - The side toolbar remains usable while a drawing tool is active.
 - Tool buttons expose Pen, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.
 - Number keys `1` through `9` select the quick colors while drawing or while the toolbar has focus.

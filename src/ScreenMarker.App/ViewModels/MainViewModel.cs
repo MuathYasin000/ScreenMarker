@@ -14,7 +14,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IOverlayDrawingController _drawingController;
     private readonly SettingsWindowService _settingsWindowService;
-    private bool _isPanelExpanded = true;
     private string _selectedColorHex = DrawingStyle.Default.Color.ToHex();
 
     public MainViewModel(
@@ -51,11 +50,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RedoCommand = new RelayCommand(() => _drawingController.Redo());
         ClearCommand = new RelayCommand(() => _drawingController.Clear());
         SettingsCommand = new RelayCommand(() => _settingsWindowService.Show());
-        TogglePanelCommand = new RelayCommand(TogglePanel);
+        MinimizePanelCommand = new RelayCommand(RequestPanelMinimize);
         ColorCommand = new RelayCommand(SelectColor);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public event EventHandler? MinimizePanelRequested;
 
     public string ProductName { get; }
 
@@ -68,30 +69,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string UserDataDirectory { get; }
 
     public ObservableCollection<ColorPaletteItem> ColorPalette { get; }
-
-    public bool IsPanelExpanded
-    {
-        get => _isPanelExpanded;
-        private set
-        {
-            if (_isPanelExpanded == value)
-            {
-                return;
-            }
-
-            _isPanelExpanded = value;
-            OnPropertyChanged(nameof(IsPanelExpanded));
-            OnPropertyChanged(nameof(PanelWidth));
-            OnPropertyChanged(nameof(TogglePanelToolTip));
-            OnPropertyChanged(nameof(TogglePanelIcon));
-        }
-    }
-
-    public double PanelWidth => IsPanelExpanded ? 96 : 34;
-
-    public string TogglePanelToolTip => IsPanelExpanded ? "Collapse panel" : "Expand panel";
-
-    public string TogglePanelIcon => IsPanelExpanded ? "<" : ">";
 
     public string SelectedColorHex
     {
@@ -128,7 +105,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public RelayCommand SettingsCommand { get; }
 
-    public RelayCommand TogglePanelCommand { get; }
+    public RelayCommand MinimizePanelCommand { get; }
 
     public RelayCommand ColorCommand { get; }
 
@@ -152,9 +129,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _drawingController.ExitDrawingMode();
     }
 
-    private void TogglePanel()
+    private void RequestPanelMinimize()
     {
-        IsPanelExpanded = !IsPanelExpanded;
+        MinimizePanelRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void SelectColor(object? parameter)

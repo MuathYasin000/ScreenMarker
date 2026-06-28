@@ -1645,6 +1645,8 @@ Status: Complete.
   - Result: succeeded; process exited with code 0.
 - `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
   - Result: succeeded; build passed with 0 warnings, tests passed, publish passed, published executable smoke test passed, and installer packaging was skipped with a WiX prerequisite report because `wix` is not installed.
+- `System.Drawing.Icon.ExtractAssociatedIcon` against `artifacts/publish/win-x64/ScreenMarker.exe`
+  - Result: succeeded; Windows extracted a 32x32 associated icon from the published executable, and no `Assets` folder was published beside the single-file executable.
 
 ### Acceptance Criteria Result
 
@@ -1653,5 +1655,97 @@ Status: Complete.
 - Underlying applications do not receive drawing clicks while a drawing tool is active: complete through interactive overlay hit testing and native style changes.
 - Docked toolbar remains usable while drawing overlay is active: complete through topmost reassertion after toolbar and hotkey actions.
 - Notebook mode remains functional: complete, verified by the notebook smoke test.
+- Automated regression coverage: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Tray Hidden Toolbar and Visual Polish
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `6288487 Fix desktop overlay drawing and toolbar layering`
+- User-reported issues:
+  - The toolbar minimize behavior still left a visible on-screen tab instead of hiding the panel to the Windows notification area.
+  - The tray icon used a generic app icon.
+  - The toolbar was scrollable instead of showing every control.
+  - Undo and redo icons looked crooked.
+  - Accessing the panel over `Alt+V` notebook mode still felt glitchy.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/Assets/ScreenMarker.ico`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/Native/WindowZOrderService.cs`
+- `src/ScreenMarker.App/ScreenMarker.App.csproj`
+- `src/ScreenMarker.App/Tray/TrayIconService.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+
+### Implementation Summary
+
+- Replaced the on-screen collapsed toolbar tab with a hide-to-tray command. The toolbar button now hides the window completely while leaving ScreenMarker running in the notification area.
+- Reworked the toolbar into a fixed, non-scrollable layout that shows all tool buttons, color swatches, undo/redo, clear, settings, and exit without a scroll viewer.
+- Replaced the undo/redo glyph paths with centered mirrored curved-arrow icons.
+- Regenerated `ScreenMarker.ico` as a custom marker/screen icon and kept it wired as the executable icon.
+- Updated the tray icon service to use `Assets\ScreenMarker.ico` in development output and the published executable associated icon in single-file portable builds, with a generic icon only as a last fallback.
+- Added `WindowZOrderService` using `SetWindowPos` with `SWP_NOACTIVATE` so the toolbar can stay above drawing/notebook overlays without stealing focus.
+- Added a short z-order refresh timer only while overlay drawing or notebook mode is active, reducing the glitchy panel-access behavior over `Alt+V`.
+- Added release-layout regression tests for non-scrollable toolbar layout, tray icon wiring, hide-to-tray command wiring, and undo/redo icon paths.
+- Updated README, architecture, testing, and manual checklist documentation.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -6`
+  - Result: latest commit was `6288487 Fix desktop overlay drawing and toolbar layering`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, main-window, view-model, tray, lifecycle, app startup, project, and test files.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315` and `10.0.301`.
+- PowerShell/System.Drawing icon generation:
+  - First attempt failed due to `PointF[]` conversion and inline `if` expression issues, producing a partial icon file.
+  - Second attempt failed on converting `256` to `byte` before mapping the ICO size byte to `0`.
+  - Final corrected run succeeded and `System.Drawing.Icon` loaded the regenerated `.ico`.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result: failed because a running repository-local `ScreenMarker` process locked `ScreenMarker.exe`.
+  - Resolution: inspected `Get-Process ScreenMarker`, then stopped only the process whose path was under this repository.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result after stopping the repo-local process: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 70 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify-release.ps1`
+  - Result: succeeded; build passed with 0 warnings, tests passed, publish passed, published executable smoke test passed, and installer packaging was skipped with a WiX prerequisite report because `wix` is not installed.
+
+### Acceptance Criteria Result
+
+- Panel minimize hides the toolbar off-screen into the notification area: complete through the hide-to-tray command.
+- Tray icon exists and uses the ScreenMarker icon: complete for development output and published executable fallback.
+- Toolbar is non-scrollable and shows all controls: complete through the fixed toolbar layout.
+- Undo/redo icons are visually centered and mirrored: complete.
+- Toolbar access over `Alt+V` notebook mode is less glitchy: complete through no-activate topmost z-order placement and active-mode refresh.
 - Automated regression coverage: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.

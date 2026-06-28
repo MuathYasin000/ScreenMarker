@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using ScreenMarker.App.Lifecycle;
+using ScreenMarker.App.Native;
 using ScreenMarker.App.ViewModels;
 using ScreenMarker.Core.Tools;
 using ScreenMarker.Infrastructure.Hotkeys;
@@ -21,6 +22,8 @@ public partial class MainWindow : Window
     private readonly IOverlayDrawingController _drawingController;
     private readonly AppSettingsProvider _settingsProvider;
     private readonly ApplicationLifecycleService _lifecycle;
+    private readonly MainViewModel _viewModel;
+    private readonly DispatcherTimer _toolbarZOrderTimer;
     private HwndSource? _hwndSource;
 
     public MainWindow(
@@ -36,10 +39,18 @@ public partial class MainWindow : Window
         _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
         _settingsProvider = settingsProvider ?? throw new ArgumentNullException(nameof(settingsProvider));
         _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
+        _viewModel = viewModel;
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
+        _viewModel.MinimizePanelRequested += OnMinimizePanelRequested;
 
         InitializeComponent();
         DataContext = viewModel;
+
+        _toolbarZOrderTimer = new DispatcherTimer(DispatcherPriority.ContextIdle)
+        {
+            Interval = TimeSpan.FromMilliseconds(250),
+        };
+        _toolbarZOrderTimer.Tick += OnToolbarZOrderTimerTick;
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -82,6 +93,9 @@ public partial class MainWindow : Window
     {
         _hwndSource?.RemoveHook(WndProc);
         _hotkeyService.HotkeyPressed -= OnHotkeyPressed;
+        _viewModel.MinimizePanelRequested -= OnMinimizePanelRequested;
+        _toolbarZOrderTimer.Tick -= OnToolbarZOrderTimerTick;
+        _toolbarZOrderTimer.Stop();
         _hotkeyService.UnregisterAll();
         base.OnClosed(e);
 
@@ -191,6 +205,23 @@ public partial class MainWindow : Window
         }
 
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+        EnsureToolbarZOrderTimer();
+    }
+
+    private void OnMinimizePanelRequested(object? sender, EventArgs e)
+    {
+        HidePanelToTray();
+    }
+
+    private void OnToolbarZOrderTimerTick(object? sender, EventArgs e)
+    {
+        if (!IsVisible || !IsOverlayInteractive())
+        {
+            _toolbarZOrderTimer.Stop();
+            return;
+        }
+
+        KeepToolbarDockedOnTop();
     }
 
     private bool ShouldHideToTray()
@@ -217,6 +248,7 @@ public partial class MainWindow : Window
     {
         DockToSide();
         KeepToolbarOnTop();
+        EnsureToolbarZOrderTimer();
     }
 
     private void KeepToolbarOnTop()
@@ -226,7 +258,33 @@ public partial class MainWindow : Window
             return;
         }
 
-        Topmost = false;
         Topmost = true;
+        WindowZOrderService.PlaceTopmostNoActivate(this);
+    }
+
+    private void EnsureToolbarZOrderTimer()
+    {
+        if (!_toolbarZOrderTimer.IsEnabled && IsVisible && IsOverlayInteractive())
+        {
+            _toolbarZOrderTimer.Start();
+        }
+    }
+
+    private bool IsOverlayInteractive()
+    {
+        var diagnostics = _drawingController.CaptureDiagnostics();
+        return diagnostics.ToolMode != OverlayToolMode.Idle || diagnostics.IsNotebookModeEnabled;
+    }
+
+    private void HidePanelToTray()
+    {
+        if (!_lifecycle.IsTrayAvailable)
+        {
+            return;
+        }
+
+        _toolbarZOrderTimer.Stop();
+        Hide();
+        WindowState = WindowState.Normal;
     }
 }

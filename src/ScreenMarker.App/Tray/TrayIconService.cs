@@ -1,3 +1,4 @@
+using System.IO;
 using DrawingIcon = System.Drawing.Icon;
 using DrawingSystemIcons = System.Drawing.SystemIcons;
 using Forms = System.Windows.Forms;
@@ -15,6 +16,7 @@ public sealed class TrayIconService : IDisposable
     private readonly SettingsWindowService _settingsWindowService;
     private Forms.NotifyIcon? _notifyIcon;
     private Forms.ContextMenuStrip? _contextMenu;
+    private DrawingIcon? _trayIcon;
     private bool _disposed;
 
     public TrayIconService(
@@ -44,17 +46,18 @@ public sealed class TrayIconService : IDisposable
         _contextMenu.Items.Add(new Forms.ToolStripSeparator());
         _contextMenu.Items.Add(CreateMenuItem("Exit", (_, _) => _lifecycle.RequestShutdown()));
 
+        _trayIcon = LoadApplicationIcon();
         _notifyIcon = new Forms.NotifyIcon
         {
             ContextMenuStrip = _contextMenu,
-            Icon = (DrawingIcon)DrawingSystemIcons.Application.Clone(),
+            Icon = _trayIcon,
             Text = "ScreenMarker",
             Visible = true,
         };
 
         _notifyIcon.MouseClick += OnMouseClick;
         _notifyIcon.MouseDoubleClick += OnMouseDoubleClick;
-        _lifecycle.SetTrayAvailable(settings.Behavior.MinimizeToTray);
+        _lifecycle.SetTrayAvailable(isAvailable: true);
     }
 
     public void Dispose()
@@ -74,8 +77,30 @@ public sealed class TrayIconService : IDisposable
             _notifyIcon.Dispose();
         }
 
+        _trayIcon?.Dispose();
         _contextMenu?.Dispose();
         _disposed = true;
+    }
+
+    private static DrawingIcon LoadApplicationIcon()
+    {
+        var assetPath = Path.Combine(AppContext.BaseDirectory, "Assets", "ScreenMarker.ico");
+        if (File.Exists(assetPath))
+        {
+            return new DrawingIcon(assetPath);
+        }
+
+        var processPath = Environment.ProcessPath;
+        if (!string.IsNullOrWhiteSpace(processPath) && File.Exists(processPath))
+        {
+            var icon = DrawingIcon.ExtractAssociatedIcon(processPath);
+            if (icon is not null)
+            {
+                return icon;
+            }
+        }
+
+        return (DrawingIcon)DrawingSystemIcons.Application.Clone();
     }
 
     private static Forms.ToolStripMenuItem CreateMenuItem(string text, EventHandler onClick)

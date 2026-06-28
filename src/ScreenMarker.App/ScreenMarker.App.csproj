@@ -26,6 +26,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Assets\ScreenMarker.ico"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ScreenMarker.Core\ScreenMarker.Core.csproj" />
     <ProjectReference Include="..\ScreenMarker.Infrastructure\ScreenMarker.Infrastructure.csproj" />
     <ProjectReference Include="..\ScreenMarker.Rendering.Wpf\ScreenMarker.Rendering.Wpf.csproj" />
