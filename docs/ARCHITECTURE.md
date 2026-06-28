@@ -224,6 +224,16 @@ The latest user-driven refinement keeps the same project boundaries while improv
 - Hotkey registration now preserves successful native registrations when another shortcut is already owned by Windows or another app, and the settings panel reports unavailable shortcuts as warnings.
 - Escape closes the expanded settings panel before falling back to drawing/notebook exit, while shortcut-edit text boxes can still record Escape deliberately.
 
+## Post-Release Toolbar Layout And Hotkey Routing Refinement
+
+The latest toolbar and input refinement keeps the existing MVVM and rendering boundaries:
+
+- `MainWindow` binds the toolbar width explicitly and synchronizes the native window width when the embedded settings panel opens or closes, preventing a blank expanded region from remaining beside the toolbar.
+- Tool and action buttons are arranged in compact two-column groups with layout rounding and snapped pixels, while the quick color swatches stay in a three-column grid.
+- Global hotkeys are registered with `RegisterHotKey` against the WPF UI thread message queue by passing a null window handle, and `ComponentDispatcher.ThreadFilterMessage` routes queued `WM_HOTKEY` messages to `GlobalHotkeyService`.
+- The normal `HwndSource` hook remains in place for window-targeted messages, but interactive launches apply shortcuts through the thread target so `Alt+D`, `Alt+C`, and the other configured actions work while another application is foregrounded.
+- Tool activation uses the existing visible overlay windows without forcing a full retained-scene render when the overlays are already visible, reducing tool-switch latency for Arrow, Line, Rectangle, and Pen.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

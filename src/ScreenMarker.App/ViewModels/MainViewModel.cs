@@ -12,8 +12,8 @@ namespace ScreenMarker.App.ViewModels;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
-    private const double ToolbarWidth = 112;
-    private const double ExpandedSettingsWidth = 620;
+    public const double ToolbarWidthValue = 112;
+    public const double ExpandedSettingsWidthValue = 620;
 
     private readonly IOverlayDrawingController _drawingController;
     private bool _isSettingsPanelOpen;
@@ -94,9 +94,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    public double PanelWidth => ToolbarWidth + SettingsPanelWidth;
+    public double PanelWidth => ToolbarWidthValue + SettingsPanelWidth;
 
-    public double SettingsPanelWidth => IsSettingsPanelOpen ? ExpandedSettingsWidth : 0;
+    public double ToolbarWidth => ToolbarWidthValue;
+
+    public double SettingsPanelWidth => IsSettingsPanelOpen ? ExpandedSettingsWidthValue : 0;
 
     public string SettingsToolTip => IsSettingsPanelOpen ? "Close settings" : "Settings";
 

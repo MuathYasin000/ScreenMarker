@@ -1874,3 +1874,93 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Toolbar Alignment, Thread Hotkeys, and Tool-Switch Performance
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `4bc0bb7 Smooth drawing and embed settings panel`
+- User-reported issues:
+  - The shortcut panel looked crooked and badly arranged.
+  - Global shortcuts such as `Alt+D` for Pen and `Alt+C` for Clear were not working from the desktop or other foreground applications.
+  - Choosing Arrow and similar tools caused noticeable slowdown.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/Settings/SettingsViewModel.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/GlobalHotkeyServiceTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+
+### Implementation Summary
+
+- Reworked the toolbar-only layout into a narrow 112 px panel with explicit width binding, layout rounding, centered controls, and compact two-column tool/action groups.
+- Synchronized the native WPF window width whenever the embedded settings panel opens or closes, removing the blank expanded region that made the toolbar look crooked.
+- Registered interactive global shortcuts against the WPF UI thread message queue by passing a null `RegisterHotKey` window handle, then routed queued `WM_HOTKEY` messages through `ComponentDispatcher.ThreadFilterMessage`.
+- Kept the normal `HwndSource` hook in place for window-targeted messages, while allowing the settings/hotkey view model to treat a null handle as a valid thread-message target.
+- Reduced tool-switch work by avoiding full retained-scene rerenders when activating Pen, Line, Arrow, or Rectangle while overlay windows are already visible.
+- Avoided duplicate preview-clearing renders during Escape, notebook transitions, undo, redo, clear, and drawing-mode exit.
+- Restored the Redo tooltip shortcut label and updated README, architecture, testing, manual checklist, and progress documentation.
+- Added regression coverage for thread-message-queue hotkey registration and toolbar layout constraints.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `4bc0bb7 Smooth drawing and embed settings panel`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315` and `10.0.301`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, main-window, settings, hotkey, overlay, toolbar, tray, lifecycle, and test files.
+- Live visual capture of the rebuilt toolbar:
+  - Result: toolbar-only window measured 112 px wide by 720 px high, with no blank expanded settings area and balanced two-column tool/action groups.
+- Live global-hotkey smoke test from Chrome:
+  - Result: `Alt+D` activated ScreenMarker drawing overlays while Chrome was foregrounded.
+- `dotnet restore ScreenMarker.sln`
+  - Result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - First result after code edits: failed because a property-change pattern used `string.Empty` where the C# pattern required a constant pattern.
+  - Resolution: changed the pattern to match the empty property name with `""`.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result after fix: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Result: succeeded; 73 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - First and second results: restore/build/tests succeeded, but publish cleanup failed because a stale repository-local published `ScreenMarker.exe` was running from `artifacts/publish/win-x64` and locking `D3DCompiler_47_cor3.dll`.
+  - Resolution: inspected `Win32_Process` and `tasklist /m D3DCompiler_47_cor3.dll`, confirmed the process path was under this repository's publish artifact, stopped only that process, waited, and confirmed it did not respawn.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- Shortcut panel arrangement and crooked blank area: complete through explicit toolbar width binding, window-width synchronization, layout rounding, centered controls, and two-column button groups.
+- `Alt+D` Pen and `Alt+C` Clear global shortcuts: complete through thread-message-queue hotkey registration and message routing.
+- Tool-selection slowdown for Arrow and similar tools: improved by avoiding unnecessary full retained-scene renders on tool activation and preview cancellation.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

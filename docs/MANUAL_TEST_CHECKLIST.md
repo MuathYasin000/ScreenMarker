@@ -40,6 +40,7 @@ Use this checklist once the corresponding features exist. Record environment det
 
 - [ ] Side toolbar docks to the right edge of the primary screen.
 - [ ] Toolbar shows every tool and color without scrolling.
+- [ ] Toolbar-only mode is a narrow aligned panel with no blank expanded settings region.
 - [ ] Toolbar hide button removes the panel from the screen and leaves the app available from the notification area.
 - [ ] Toolbar remains clickable while an overlay drawing tool or notebook mode is active.
 - [ ] Tool icons activate the expected drawing modes.
@@ -78,6 +79,8 @@ Use this checklist once the corresponding features exist. Record environment det
 ## Shortcuts
 
 - [ ] Default shortcuts register.
+- [ ] `Alt+D` selects Pen while another application is foregrounded.
+- [ ] `Alt+C` clears drawings while another application is foregrounded.
 - [ ] Shortcut changes apply without restart.
 - [ ] Internal shortcut conflicts are rejected.
 - [ ] External registration failures are reported clearly without disabling shortcuts that registered successfully.

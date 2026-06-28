@@ -16,7 +16,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const double MinimumAllowedPointDistance = 0.75;
     private const double MaximumAllowedPointDistance = 12;
     private const double DefaultSmoothingStrength = 0.35;
-    private const double MaximumPreviewFrameRate = 90;
+    private const double MaximumPreviewFrameRate = 60;
 
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
@@ -97,12 +97,24 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     public void Show()
     {
+        Show(renderAll: true);
+    }
+
+    private void Show(bool renderAll)
+    {
         ThrowIfDisposed();
+        var hadWindows = _overlayCoordinator.OverlayCount > 0;
+        var hadHiddenWindows = _overlayCoordinator.Windows.Any(window => !window.IsVisible);
+
         _overlayCoordinator.ShowOverlays();
         AttachWindows();
         ApplyNotebookModeToWindows();
         ApplyWindowInteractivity();
-        RenderAll();
+
+        if (renderAll || !hadWindows || hadHiddenWindows)
+        {
+            RenderAll();
+        }
     }
 
     public void ActivateFreehand()
@@ -145,7 +157,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void EnterNotebookMode()
     {
         ThrowIfDisposed();
-        CancelActiveAction();
+        CancelActiveAction(renderAfterCancel: false);
         IsNotebookModeEnabled = true;
 
         if (ToolMode == OverlayToolMode.Idle)
@@ -159,7 +171,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void ExitNotebookMode()
     {
         ThrowIfDisposed();
-        CancelActiveAction();
+        CancelActiveAction(renderAfterCancel: false);
         IsNotebookModeEnabled = false;
         ToolMode = OverlayToolMode.Idle;
         ApplyNotebookModeToWindows();
@@ -170,7 +182,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void ExitDrawingMode()
     {
         ThrowIfDisposed();
-        CancelActiveAction();
+        CancelActiveAction(renderAfterCancel: false);
         IsNotebookModeEnabled = false;
         ToolMode = OverlayToolMode.Idle;
         ApplyNotebookModeToWindows();
@@ -181,9 +193,14 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void Clear()
     {
         ThrowIfDisposed();
-        CancelActiveAction();
+        var canceledPreview = CancelActiveAction(renderAfterCancel: false);
         if (_history.CurrentState.Elements.Count == 0)
         {
+            if (canceledPreview)
+            {
+                RenderAll();
+            }
+
             return;
         }
 
@@ -194,9 +211,9 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public bool Undo()
     {
         ThrowIfDisposed();
-        CancelActiveAction();
+        var canceledPreview = CancelActiveAction(renderAfterCancel: false);
         var changed = _history.Undo();
-        if (changed)
+        if (changed || canceledPreview)
         {
             RenderAll();
         }
@@ -207,9 +224,9 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public bool Redo()
     {
         ThrowIfDisposed();
-        CancelActiveAction();
+        var canceledPreview = CancelActiveAction(renderAfterCancel: false);
         var changed = _history.Redo();
-        if (changed)
+        if (changed || canceledPreview)
         {
             RenderAll();
         }
@@ -241,7 +258,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         ThrowIfDisposed();
         CancelActiveAction();
         ToolMode = mode;
-        Show();
+        Show(renderAll: false);
     }
 
     private void ApplyWindowInteractivity()
@@ -471,11 +488,22 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         RenderAll();
     }
 
-    private void CancelActiveAction()
+    private bool CancelActiveAction(bool renderAfterCancel = true)
     {
+        var hadActiveData = HasActiveAction
+            || _activePoints.Count > 0
+            || _shapeStart is not null
+            || _shapeCurrent is not null;
+
         ReleaseActiveCapture();
         ClearActiveData();
-        RenderAll();
+
+        if (hadActiveData && renderAfterCancel)
+        {
+            RenderAll();
+        }
+
+        return hadActiveData;
     }
 
     private void ReleaseActiveCapture()

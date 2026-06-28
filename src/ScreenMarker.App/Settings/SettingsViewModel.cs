@@ -32,6 +32,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private readonly ShortcutProfileService _shortcutProfileService;
     private readonly DispatcherTimer _saveTimer;
     private bool _isUpdating;
+    private bool _hasHotkeyMessageTarget;
     private IntPtr _hotkeyWindowHandle;
     private string _statusText = "Ready.";
     private bool _startWithWindows;
@@ -270,11 +271,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public void SetHotkeyWindowHandle(IntPtr handle)
     {
         _hotkeyWindowHandle = handle;
+        _hasHotkeyMessageTarget = true;
     }
 
     public HotkeyRegistrationResult ApplyCurrentShortcuts()
     {
-        if (_hotkeyWindowHandle == IntPtr.Zero || WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
+        if (!_hasHotkeyMessageTarget || WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
         {
             StatusText = "Shortcuts unavailable in this launch mode.";
             return HotkeyRegistrationResult.Success([], []);
@@ -392,7 +394,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private bool TryApplyHotkeys(AppSettings settings, out string warning)
     {
         warning = string.Empty;
-        if (_hotkeyWindowHandle == IntPtr.Zero || WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
+        if (!_hasHotkeyMessageTarget || WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
         {
             return true;
         }

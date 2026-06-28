@@ -299,6 +299,8 @@ The toolbar/input refinement adds tests for:
 - Embedded settings-panel layout checks that prevent the separate settings window/service from returning.
 - Active preview visual replacement, so pointer movement does not rebuild all finalized retained visuals.
 - Partial native-hotkey registration, so one OS-level shortcut conflict does not disable every registered shortcut.
+- Thread-message-queue hotkey registration, so a null `RegisterHotKey` window handle remains a supported target.
+- Toolbar layout checks that keep the toolbar at its bound width and keep the two-column tool/action groups in place.
 
 The verification run passed:
 
@@ -306,4 +308,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 72 passed, 0 failed, 0 skipped.
+Result: 73 passed, 0 failed, 0 skipped.

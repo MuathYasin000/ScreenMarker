@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly ApplicationLifecycleService _lifecycle;
     private readonly MainViewModel _viewModel;
     private HwndSource? _hwndSource;
+    private bool _isThreadMessageHooked;
 
     public MainWindow(
         MainViewModel viewModel,
@@ -43,9 +44,11 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
         _viewModel.MinimizePanelRequested += OnMinimizePanelRequested;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
         InitializeComponent();
         DataContext = viewModel;
+        ApplyPanelWidth();
     }
 
     protected override void OnContentRendered(EventArgs e)
@@ -64,16 +67,18 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
 
-        _hwndSource = (HwndSource?)PresentationSource.FromVisual(this);
+        var handle = new WindowInteropHelper(this).Handle;
+        _hwndSource = HwndSource.FromHwnd(handle);
         _hwndSource?.AddHook(WndProc);
+        ComponentDispatcher.ThreadFilterMessage += OnThreadFilterMessage;
+        _isThreadMessageHooked = true;
 
         if (WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
         {
             return;
         }
 
-        var handle = new WindowInteropHelper(this).Handle;
-        _viewModel.Settings.SetHotkeyWindowHandle(handle);
+        _viewModel.Settings.SetHotkeyWindowHandle(IntPtr.Zero);
         var result = _viewModel.Settings.ApplyCurrentShortcuts();
         if (!result.Succeeded)
         {
@@ -88,8 +93,15 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _hwndSource?.RemoveHook(WndProc);
+        if (_isThreadMessageHooked)
+        {
+            ComponentDispatcher.ThreadFilterMessage -= OnThreadFilterMessage;
+            _isThreadMessageHooked = false;
+        }
+
         _hotkeyService.HotkeyPressed -= OnHotkeyPressed;
         _viewModel.MinimizePanelRequested -= OnMinimizePanelRequested;
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _hotkeyService.UnregisterAll();
         base.OnClosed(e);
 
@@ -178,6 +190,14 @@ public partial class MainWindow : Window
         return IntPtr.Zero;
     }
 
+    private void OnThreadFilterMessage(ref MSG msg, ref bool handled)
+    {
+        if (_hotkeyService.TryHandleHotkeyMessage(msg.message, msg.wParam))
+        {
+            handled = true;
+        }
+    }
+
     private void OnHotkeyPressed(object? sender, HotkeyPressedEventArgs e)
     {
         switch (e.ActionId)
@@ -219,6 +239,14 @@ public partial class MainWindow : Window
         HidePanelToTray();
     }
 
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.PanelWidth) or nameof(MainViewModel.SettingsPanelWidth) or "")
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action)ApplyPanelWidthAndDock);
+        }
+    }
+
     private bool ShouldHideToTray()
     {
         return WpfApplication.Current.Properties["IsAutomatedSmokeTest"] is not true
@@ -237,6 +265,20 @@ public partial class MainWindow : Window
         var workArea = SystemParameters.WorkArea;
         Left = workArea.Right - ActualWidth;
         Top = workArea.Top + Math.Max(16, (workArea.Height - ActualHeight) / 2);
+    }
+
+    private void ApplyPanelWidth()
+    {
+        MinWidth = MainViewModel.ToolbarWidthValue;
+        MaxWidth = MainViewModel.ToolbarWidthValue + MainViewModel.ExpandedSettingsWidthValue;
+        Width = _viewModel.PanelWidth;
+    }
+
+    private void ApplyPanelWidthAndDock()
+    {
+        ApplyPanelWidth();
+        DockToSide();
+        KeepToolbarOnTop();
     }
 
     private void KeepToolbarDockedOnTop()
@@ -270,7 +312,6 @@ public partial class MainWindow : Window
     public void OpenSettingsPanel()
     {
         _viewModel.OpenSettingsPanel();
-        DockToSide();
-        KeepToolbarOnTop();
+        ApplyPanelWidthAndDock();
     }
 }

@@ -59,6 +59,21 @@ public sealed class GlobalHotkeyServiceTests
     }
 
     [Fact]
+    public void ApplyShortcuts_AllowsThreadMessageQueueTarget()
+    {
+        var native = new FakeHotkeyNativeMethods();
+        var service = new GlobalHotkeyService(native);
+
+        var result = service.ApplyShortcuts(IntPtr.Zero, new Dictionary<string, HotkeyGesture>
+        {
+            [ToolIds.Freehand] = HotkeyGesture.Parse("Alt+D"),
+        });
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(IntPtr.Zero, native.RegisteredWindowHandles.Single());
+    }
+
+    [Fact]
     public void TryHandleHotkeyMessage_RaisesActionEvent()
     {
         var native = new FakeHotkeyNativeMethods();
@@ -94,6 +109,8 @@ public sealed class GlobalHotkeyServiceTests
 
         public List<int> RegisteredIds { get; } = [];
 
+        public List<IntPtr> RegisteredWindowHandles { get; } = [];
+
         public List<int> UnregisteredIds { get; } = [];
 
         public bool RegisterHotKey(IntPtr windowHandle, int id, uint modifiers, uint virtualKey)
@@ -105,6 +122,7 @@ public sealed class GlobalHotkeyServiceTests
             }
 
             RegisteredIds.Add(id);
+            RegisteredWindowHandles.Add(windowHandle);
             return true;
         }
 

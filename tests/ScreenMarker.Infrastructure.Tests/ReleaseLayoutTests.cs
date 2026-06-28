@@ -55,6 +55,11 @@ public sealed class ReleaseLayoutTests
 
         Assert.DoesNotContain("<ScrollViewer", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("CollapsedPanel", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Width=\"110\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Margin=\"8\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("Width=\"{Binding ToolbarWidth}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<WrapPanel Grid.Row=\"1\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<WrapPanel Grid.Row=\"3\"", xaml, StringComparison.Ordinal);
         Assert.Contains("MinimizePanelCommand", xaml, StringComparison.Ordinal);
         Assert.Contains("Hide to tray", xaml, StringComparison.Ordinal);
         Assert.Contains("M9,8 L5,12 L9,16", xaml, StringComparison.Ordinal);
