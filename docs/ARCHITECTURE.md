@@ -253,6 +253,16 @@ The latest toolbar/input refinement keeps quick drawing changes in the docked pa
 - `MainViewModel` exposes four transient quick pen-thickness options, and `MainWindow` renders them as icon buttons whose visible stroke widths match the thickness they apply.
 - Quick thickness changes update the active drawing style immediately through `IOverlayDrawingController.SetDrawingThickness`; persisted startup thickness remains controlled by the settings panel.
 
+## Post-Release Stable Active Preview Refinement
+
+The latest lag fix keeps live drawing updates inside the retained WPF rendering model:
+
+- `OverlayVisualHost.RenderActivePreview` redraws preview content into a cached active `DrawingVisual` rather than removing one preview child and adding another during pointer movement.
+- `OverlayVisualHost.ClearActivePreview` detaches and clears the cached preview drawing when a preview is canceled or finalized, while finalized layers remain cached separately.
+- `WpfDrawingElementRenderer` exposes draw-into-existing-context preview methods so the controller can update the active preview without allocating a new preview visual each frame.
+- `OverlayDrawingController.RenderPreview` uses the in-place preview path for freehand, line, arrow, and rectangle previews.
+- Rendering tests verify that repeated active-preview updates keep the same visual child and stable child count.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:
@@ -276,7 +286,7 @@ The initial renderer will use WPF retained-mode vector rendering:
 - Click-through while idle.
 - Interactive pointer capture only while drawing.
 - Frozen `StreamGeometry` or equivalent immutable optimized geometry for finalized elements.
-- A separate active-preview visual updated during pointer movement.
+- A separate active-preview visual redrawn in place during pointer movement.
 - No continuous rendering loop while idle.
 
 Direct2D interop is not part of the initial architecture. It can be reconsidered only if profiling shows WPF retained-mode rendering cannot meet the performance targets.

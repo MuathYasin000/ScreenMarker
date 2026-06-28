@@ -305,6 +305,7 @@ The toolbar/input refinement adds tests for:
 - Retained-layer reuse checks so appending new drawings preserves unchanged finalized layers.
 - Toolbar quick-thickness layout checks that keep four stroke-width icon buttons wired to the active drawing style.
 - Preview frame-rate wiring checks that keep the default at 144 FPS and apply the persisted rendering setting at startup and after settings saves.
+- Stable active-preview checks that redraw preview content into the same retained visual without changing the visual child count on every frame.
 
 The verification run passed:
 
@@ -312,4 +313,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 77 passed, 0 failed, 0 skipped.
+Result: 78 passed, 0 failed, 0 skipped.

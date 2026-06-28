@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.History;
 using ScreenMarker.Rendering.Wpf.Diagnostics;
@@ -545,21 +544,32 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void RenderPreview(OverlayWindow window)
     {
-        var preview = ToolMode == OverlayToolMode.Freehand
-            ? _renderer.RenderStrokePreview(_activePoints, CurrentStyle, window.Left, window.Top)
-            : CreateShapePreview(window);
+        if (ToolMode == OverlayToolMode.Freehand)
+        {
+            window.VisualHost.RenderActivePreview(context =>
+                _renderer.DrawStrokePreview(context, _activePoints, CurrentStyle, window.Left, window.Top));
+            return;
+        }
 
-        window.VisualHost.SetActivePreview(preview);
+        var previewElement = CreateShapePreview();
+        if (previewElement is null)
+        {
+            window.VisualHost.ClearActivePreview();
+            return;
+        }
+
+        window.VisualHost.RenderActivePreview(context =>
+            _renderer.DrawShapePreview(context, previewElement, window.Left, window.Top));
     }
 
-    private DrawingVisual? CreateShapePreview(OverlayWindow window)
+    private IDrawingElement? CreateShapePreview()
     {
         if (_shapeStart is not { } start || _shapeCurrent is not { } current)
         {
             return null;
         }
 
-        return _renderer.RenderShapePreview(CreateShapeElement(Guid.Empty, start, current), window.Left, window.Top);
+        return CreateShapeElement(Guid.Empty, start, current);
     }
 
     private void RenderAll()

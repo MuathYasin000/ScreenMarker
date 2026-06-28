@@ -2140,3 +2140,82 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Stable Active Preview Rendering
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `335667f Add 144 FPS preview and thickness buttons`
+- User-reported issue:
+  - Drawing still felt laggy after the 144 FPS and high-load rendering passes.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/OverlayVisualHost.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayVisualHostTests.cs`
+
+### Implementation Summary
+
+- Added `OverlayVisualHost.RenderActivePreview`, which redraws live preview content into the same cached active `DrawingVisual` instead of replacing the preview child visual during every pointer-move render.
+- Added `OverlayVisualHost.ClearActivePreview` to detach and clear the cached preview visual when a preview is canceled or finalized.
+- Added draw-into-existing-context preview methods to `WpfDrawingElementRenderer` for freehand and shape previews.
+- Updated `OverlayDrawingController.RenderPreview` so freehand, line, arrow, and rectangle previews use the in-place retained-preview path.
+- Added an STA rendering regression test proving repeated active-preview updates reuse the same visual and keep the host child count stable.
+- Updated README, architecture, testing, manual checklist, and progress documentation.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `335667f Add 144 FPS preview and thickness buttons`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, rendering/input code, and relevant tests.
+- `rg -n "RenderPreview|SetActivePreview|RenderStrokePreview|RenderShapePreview|DrawingVisual|RenderOpen|SetDrawingElements|VisualCollection|CompositionTarget|FrameRate|activePreview" src tests -g '!bin/**' -g '!obj/**'`
+  - Result: identified active preview visual replacement as the remaining high-frequency drag-path churn.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after implementation: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result after implementation: succeeded; 78 passed, 0 failed, 0 skipped.
+- Repo-local `ScreenMarker.exe` cleanup command using `Get-CimInstance Win32_Process`
+  - Result: stopped one stale published process under this repository before release verification.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 78 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- Live preview lag from WPF child replacement: improved by redrawing into one retained active-preview visual instead of replacing the preview visual during pointer movement.
+- Freehand, line, arrow, and rectangle previews: complete through the in-place preview rendering path.
+- Finalized retained-layer caching: preserved.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

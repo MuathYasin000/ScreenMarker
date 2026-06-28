@@ -89,6 +89,37 @@ public sealed class OverlayVisualHostTests
         });
     }
 
+    [Fact]
+    public void RenderActivePreview_ReusesPreviewVisualInPlace()
+    {
+        RunOnStaThread(() =>
+        {
+            var host = new OverlayVisualHost();
+            var finalized = new DrawingVisual();
+            host.SetVisuals([finalized], activePreview: null);
+
+            var firstPreview = host.RenderActivePreview(context =>
+                context.DrawLine(new Pen(Brushes.Red, 2), new System.Windows.Point(0, 0), new System.Windows.Point(10, 10)));
+
+            Assert.Equal(2, VisualTreeHelper.GetChildrenCount(host));
+            Assert.Same(finalized, VisualTreeHelper.GetChild(host, 0));
+            Assert.Same(firstPreview, VisualTreeHelper.GetChild(host, 1));
+
+            var secondPreview = host.RenderActivePreview(context =>
+                context.DrawLine(new Pen(Brushes.Blue, 4), new System.Windows.Point(10, 0), new System.Windows.Point(20, 10)));
+
+            Assert.Same(firstPreview, secondPreview);
+            Assert.Equal(2, VisualTreeHelper.GetChildrenCount(host));
+            Assert.Same(finalized, VisualTreeHelper.GetChild(host, 0));
+            Assert.Same(secondPreview, VisualTreeHelper.GetChild(host, 1));
+
+            host.ClearActivePreview();
+
+            Assert.Equal(1, VisualTreeHelper.GetChildrenCount(host));
+            Assert.Same(finalized, VisualTreeHelper.GetChild(host, 0));
+        });
+    }
+
     private static IReadOnlyList<LineElement> CreateLineElements(int count, int startIndex = 0)
     {
         return Enumerable.Range(startIndex, count)

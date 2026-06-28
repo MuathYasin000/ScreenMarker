@@ -106,6 +106,40 @@ public sealed class OverlayVisualHost : FrameworkElement
         }
     }
 
+    public DrawingVisual RenderActivePreview(Action<DrawingContext> drawPreview)
+    {
+        ArgumentNullException.ThrowIfNull(drawPreview);
+
+        _activePreview ??= new DrawingVisual();
+
+        using (var context = _activePreview.RenderOpen())
+        {
+            drawPreview(context);
+        }
+
+        if (!_children.Contains(_activePreview))
+        {
+            _children.Add(_activePreview);
+        }
+
+        return _activePreview;
+    }
+
+    public void ClearActivePreview()
+    {
+        if (_activePreview is null)
+        {
+            return;
+        }
+
+        if (_children.Contains(_activePreview))
+        {
+            _children.Remove(_activePreview);
+        }
+
+        using var context = _activePreview.RenderOpen();
+    }
+
     private void RebuildChildren(DrawingVisual? activePreview)
     {
         _children.Clear();

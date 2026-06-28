@@ -74,9 +74,23 @@ public sealed class WpfDrawingElementRenderer
         return RenderPolyline(points, style, originX, originY);
     }
 
+    public void DrawStrokePreview(DrawingContext context, IReadOnlyList<CanvasPoint> points, DrawingStyle style, double originX, double originY)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(points);
+        ArgumentNullException.ThrowIfNull(style);
+
+        DrawPolyline(context, points, style, originX, originY);
+    }
+
     public DrawingVisual RenderShapePreview(IDrawingElement element, double originX, double originY)
     {
         return Render(element, originX, originY);
+    }
+
+    public void DrawShapePreview(DrawingContext context, IDrawingElement element, double originX, double originY)
+    {
+        Draw(context, element, originX, originY);
     }
 
     private DrawingVisual RenderPolyline(IReadOnlyList<CanvasPoint> points, DrawingStyle style, double originX, double originY)
