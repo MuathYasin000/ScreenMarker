@@ -21,12 +21,20 @@ public sealed record DrawingCanvasState
     {
         ArgumentNullException.ThrowIfNull(element);
 
-        if (Elements.Any(existing => existing.Id == element.Id))
+        var result = new IDrawingElement[Elements.Count + 1];
+        for (var i = 0; i < Elements.Count; i++)
         {
-            throw new InvalidOperationException($"A drawing element with id '{element.Id}' already exists.");
+            var existing = Elements[i];
+            if (existing.Id == element.Id)
+            {
+                throw new InvalidOperationException($"A drawing element with id '{element.Id}' already exists.");
+            }
+
+            result[i] = existing;
         }
 
-        return new DrawingCanvasState(Elements.Concat([element]));
+        result[^1] = element;
+        return new DrawingCanvasState(result);
     }
 
     public DrawingCanvasState Remove(Guid elementId)
@@ -43,10 +51,11 @@ public sealed record DrawingCanvasState
     {
         ArgumentNullException.ThrowIfNull(elements);
 
-        var result = Elements.ToList();
+        var result = new List<IDrawingElement>(Elements);
+        var ids = new HashSet<Guid>(Elements.Select(element => element.Id));
         foreach (var element in elements)
         {
-            if (result.Any(existing => existing.Id == element.Id))
+            if (!ids.Add(element.Id))
             {
                 continue;
             }

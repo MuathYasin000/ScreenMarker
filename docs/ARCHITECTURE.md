@@ -234,6 +234,16 @@ The latest toolbar and input refinement keeps the existing MVVM and rendering bo
 - The normal `HwndSource` hook remains in place for window-targeted messages, but interactive launches apply shortcuts through the thread target so `Alt+D`, `Alt+C`, and the other configured actions work while another application is foregrounded.
 - Tool activation uses the existing visible overlay windows without forcing a full retained-scene render when the overlays are already visible, reducing tool-switch latency for Arrow, Line, Rectangle, and Pen.
 
+## Post-Release High-Load Rendering Refinement
+
+The latest performance refinement intentionally spends more memory to keep drawing smooth as annotations accumulate:
+
+- `OverlayVisualHost` batches finalized drawing elements into cached retained `DrawingVisual` layers of 256 elements instead of keeping one WPF child visual per annotation.
+- Unchanged finalized layers are reused when new drawings are appended, so finalizing another stroke does not recreate every existing geometry.
+- `WpfDrawingElementRenderer` caches frozen pens and brushes by style and draws freehand `StreamGeometry` segments with a streaming loop, avoiding a full point-array allocation on every preview frame.
+- `DrawingCanvasState` appends and imports elements with direct array/list construction and hash-based duplicate checks, reducing avoidable high-load history overhead while preserving immutable state snapshots.
+- Large-scene tests cover 5,000 finalized drawing elements and verify that they collapse into a small number of retained visual layers.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

@@ -1964,3 +1964,87 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - High-Load Drawing Smoothness and Retained Layer Caching
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `bb535d0 Fix toolbar layout and global hotkeys`
+- User-reported issues:
+  - Drawing and the app still felt laggy when drawing a lot.
+  - More RAM usage was acceptable if it made drawing smoother.
+  - The app sometimes crashed under high load.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.Core/History/DrawingCanvasState.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/OverlayVisualHost.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayVisualHostTests.cs`
+
+### Implementation Summary
+
+- Added retained finalized-layer caching in `OverlayVisualHost`. Finalized annotations are now grouped into cached `DrawingVisual` layers of 256 elements rather than one WPF child visual per annotation.
+- Reused unchanged finalized layers when new drawings are appended, so finalizing another stroke no longer recreates all existing retained visuals.
+- Changed `OverlayDrawingController.RenderAll` to pass drawing elements directly into the visual host's retained-layer path.
+- Added frozen pen/brush caching in `WpfDrawingElementRenderer`, intentionally spending more memory to reduce repeated WPF resource allocation while drawing.
+- Reworked freehand `StreamGeometry` creation to use `LineTo` in a streaming loop instead of allocating a full `Point[]` on each preview render.
+- Optimized `DrawingCanvasState.Add` and `AddRange` with direct array/list construction and hash-based duplicate tracking to reduce high-load history overhead.
+- Added rendering regression tests that verify 5,000 finalized elements collapse into retained visual layers, that unchanged layers are reused after appending, and that active previews remain above batched finalized layers.
+- Updated README, architecture, testing, manual checklist, and progress documentation.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -8`
+  - Result: latest commit was `bb535d0 Fix toolbar layout and global hotkeys`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315` and `10.0.301`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, rendering/input/overlay/history code, and relevant tests.
+- `rg -n "class OverlayDrawingController|class OverlayVisualHost|class WpfDrawingElementRenderer|FreehandStrokeProcessor|CommandHistory|DrawingCanvasState|RenderAll|SetActivePreview|DrawingVisual|StreamGeometry|OutOfMemory|Exception|diagnostic|5000|large" src tests docs -g '!bin/**' -g '!obj/**'`
+  - Result: identified retained visual hosting, full-scene rendering, preview geometry, history state, and existing large-scene diagnostics as the relevant high-load areas.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after code/test edits: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result after code/test edits: succeeded; 76 passed, 0 failed, 0 skipped.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 76 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- Smoother drawing under large retained scenes: improved by batching thousands of finalized elements into a small number of retained visual layers and reusing unchanged layers.
+- Lower high-load crash risk: improved by reducing WPF visual-child count, avoiding repeated preview point-array allocations, and caching frozen rendering resources.
+- More RAM allowed for smoothness: implemented through retained layer, pen, and brush caches.
+- Automated regression coverage: complete, including 5,000 finalized element visual batching.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

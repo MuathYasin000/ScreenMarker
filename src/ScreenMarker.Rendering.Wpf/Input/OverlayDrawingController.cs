@@ -544,10 +544,10 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void RenderAll()
     {
+        var elements = CurrentState.Elements;
         foreach (var window in _overlayCoordinator.Windows)
         {
-            var visuals = CurrentState.Elements.Select(element => _renderer.Render(element, window.Left, window.Top));
-            window.VisualHost.SetVisuals(visuals, activePreview: null);
+            window.VisualHost.SetDrawingElements(elements, _renderer, window.Left, window.Top, activePreview: null);
         }
     }
 

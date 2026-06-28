@@ -301,6 +301,8 @@ The toolbar/input refinement adds tests for:
 - Partial native-hotkey registration, so one OS-level shortcut conflict does not disable every registered shortcut.
 - Thread-message-queue hotkey registration, so a null `RegisterHotKey` window handle remains a supported target.
 - Toolbar layout checks that keep the toolbar at its bound width and keep the two-column tool/action groups in place.
+- Large-scene visual batching checks that render 5,000 finalized elements into retained layers instead of thousands of WPF child visuals.
+- Retained-layer reuse checks so appending new drawings preserves unchanged finalized layers.
 
 The verification run passed:
 
@@ -308,4 +310,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 73 passed, 0 failed, 0 skipped.
+Result: 76 passed, 0 failed, 0 skipped.

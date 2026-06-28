@@ -1,12 +1,20 @@
 using System.Windows;
 using System.Windows.Media;
+using ScreenMarker.Core.Drawing;
 
 namespace ScreenMarker.Rendering.Wpf.Rendering;
 
 public sealed class OverlayVisualHost : FrameworkElement
 {
+    public const int ElementsPerFinalizedLayer = 256;
+
     private readonly VisualCollection _children;
+    private readonly List<DrawingVisual> _finalizedLayers = [];
+    private readonly Dictionary<int, CachedLayer> _layerCache = [];
     private DrawingVisual? _activePreview;
+    private double _cacheOriginX;
+    private double _cacheOriginY;
+    private bool _hasCacheOrigin;
 
     public OverlayVisualHost()
     {
@@ -20,6 +28,9 @@ public sealed class OverlayVisualHost : FrameworkElement
     {
         ArgumentNullException.ThrowIfNull(finalizedVisuals);
 
+        _layerCache.Clear();
+        _finalizedLayers.Clear();
+        _hasCacheOrigin = false;
         _children.Clear();
         _activePreview = null;
 
@@ -31,9 +42,58 @@ public sealed class OverlayVisualHost : FrameworkElement
         SetActivePreview(activePreview);
     }
 
+    public void SetDrawingElements(
+        IReadOnlyList<IDrawingElement> elements,
+        WpfDrawingElementRenderer renderer,
+        double originX,
+        double originY,
+        DrawingVisual? activePreview)
+    {
+        ArgumentNullException.ThrowIfNull(elements);
+        ArgumentNullException.ThrowIfNull(renderer);
+
+        if (!_hasCacheOrigin || !AreClose(_cacheOriginX, originX) || !AreClose(_cacheOriginY, originY))
+        {
+            _layerCache.Clear();
+            _cacheOriginX = originX;
+            _cacheOriginY = originY;
+            _hasCacheOrigin = true;
+        }
+
+        _finalizedLayers.Clear();
+        var layerCount = (elements.Count + ElementsPerFinalizedLayer - 1) / ElementsPerFinalizedLayer;
+
+        for (var layerIndex = 0; layerIndex < layerCount; layerIndex++)
+        {
+            var startIndex = layerIndex * ElementsPerFinalizedLayer;
+            var count = Math.Min(ElementsPerFinalizedLayer, elements.Count - startIndex);
+            var elementIds = CreateLayerElementIds(elements, startIndex, count);
+
+            if (!_layerCache.TryGetValue(layerIndex, out var layer) || !layer.Matches(elementIds))
+            {
+                layer = new CachedLayer(elementIds, renderer.RenderBatch(elements, startIndex, count, originX, originY));
+                _layerCache[layerIndex] = layer;
+            }
+
+            _finalizedLayers.Add(layer.Visual);
+        }
+
+        foreach (var layerIndex in _layerCache.Keys.Where(index => index >= layerCount).ToArray())
+        {
+            _layerCache.Remove(layerIndex);
+        }
+
+        RebuildChildren(activePreview);
+    }
+
     public void SetActivePreview(DrawingVisual? activePreview)
     {
-        if (_activePreview is not null)
+        if (ReferenceEquals(_activePreview, activePreview))
+        {
+            return;
+        }
+
+        if (_activePreview is not null && _children.Contains(_activePreview))
         {
             _children.Remove(_activePreview);
         }
@@ -46,8 +106,55 @@ public sealed class OverlayVisualHost : FrameworkElement
         }
     }
 
+    private void RebuildChildren(DrawingVisual? activePreview)
+    {
+        _children.Clear();
+        _activePreview = null;
+
+        foreach (var layer in _finalizedLayers)
+        {
+            _children.Add(layer);
+        }
+
+        SetActivePreview(activePreview);
+    }
+
+    private static Guid[] CreateLayerElementIds(IReadOnlyList<IDrawingElement> elements, int startIndex, int count)
+    {
+        var elementIds = new Guid[count];
+        for (var i = 0; i < count; i++)
+        {
+            elementIds[i] = elements[startIndex + i].Id;
+        }
+
+        return elementIds;
+    }
+
+    private static bool AreClose(double left, double right)
+    {
+        return Math.Abs(left - right) < 0.0001;
+    }
+
     protected override Visual GetVisualChild(int index)
     {
         return _children[index];
+    }
+
+    private sealed class CachedLayer
+    {
+        public CachedLayer(Guid[] elementIds, DrawingVisual visual)
+        {
+            ElementIds = elementIds;
+            Visual = visual;
+        }
+
+        private Guid[] ElementIds { get; }
+
+        public DrawingVisual Visual { get; }
+
+        public bool Matches(Guid[] elementIds)
+        {
+            return ElementIds.AsSpan().SequenceEqual(elementIds);
+        }
     }
 }

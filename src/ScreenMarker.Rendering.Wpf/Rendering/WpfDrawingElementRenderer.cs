@@ -6,18 +6,64 @@ namespace ScreenMarker.Rendering.Wpf.Rendering;
 
 public sealed class WpfDrawingElementRenderer
 {
+    private readonly object _resourceCacheLock = new();
+    private readonly Dictionary<PenCacheKey, Pen> _penCache = [];
+    private readonly Dictionary<BrushCacheKey, Brush> _brushCache = [];
+
     public DrawingVisual Render(IDrawingElement element, double originX, double originY)
     {
         ArgumentNullException.ThrowIfNull(element);
 
-        return element switch
+        var visual = new DrawingVisual();
+        using var context = visual.RenderOpen();
+        Draw(context, element, originX, originY);
+        return visual;
+    }
+
+    public DrawingVisual RenderBatch(IReadOnlyList<IDrawingElement> elements, int startIndex, int count, double originX, double originY)
+    {
+        ArgumentNullException.ThrowIfNull(elements);
+
+        if (startIndex < 0 || startIndex > elements.Count)
         {
-            FreehandStrokeElement stroke => RenderStroke(stroke, originX, originY),
-            LineElement line => RenderLine(line.Start, line.End, line.Style, originX, originY),
-            ArrowElement arrow => RenderArrow(arrow.Start, arrow.End, arrow.Style, originX, originY),
-            RectangleElement rectangle => RenderRectangle(rectangle.Rectangle, rectangle.Style, rectangle.Fill, originX, originY),
-            _ => new DrawingVisual(),
-        };
+            throw new ArgumentOutOfRangeException(nameof(startIndex), startIndex, "Start index must be inside the element list.");
+        }
+
+        if (count < 0 || startIndex + count > elements.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count), count, "Count must fit inside the element list.");
+        }
+
+        var visual = new DrawingVisual();
+        using var context = visual.RenderOpen();
+        for (var i = startIndex; i < startIndex + count; i++)
+        {
+            Draw(context, elements[i], originX, originY);
+        }
+
+        return visual;
+    }
+
+    public void Draw(DrawingContext context, IDrawingElement element, double originX, double originY)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(element);
+
+        switch (element)
+        {
+            case FreehandStrokeElement stroke:
+                DrawPolyline(context, stroke.Points, stroke.Style, originX, originY);
+                break;
+            case LineElement line:
+                DrawLine(context, line.Start, line.End, line.Style, originX, originY);
+                break;
+            case ArrowElement arrow:
+                DrawArrow(context, arrow.Start, arrow.End, arrow.Style, originX, originY);
+                break;
+            case RectangleElement rectangle:
+                DrawRectangle(context, rectangle.Rectangle, rectangle.Style, rectangle.Fill, originX, originY);
+                break;
+        }
     }
 
     public DrawingVisual RenderStrokePreview(IReadOnlyList<CanvasPoint> points, DrawingStyle style, double originX, double originY)
@@ -33,44 +79,38 @@ public sealed class WpfDrawingElementRenderer
         return Render(element, originX, originY);
     }
 
-    private static DrawingVisual RenderStroke(FreehandStrokeElement stroke, double originX, double originY)
-    {
-        return RenderPolyline(stroke.Points, stroke.Style, originX, originY);
-    }
-
-    private static DrawingVisual RenderPolyline(IReadOnlyList<CanvasPoint> points, DrawingStyle style, double originX, double originY)
+    private DrawingVisual RenderPolyline(IReadOnlyList<CanvasPoint> points, DrawingStyle style, double originX, double originY)
     {
         var visual = new DrawingVisual();
+
+        using var context = visual.RenderOpen();
+        DrawPolyline(context, points, style, originX, originY);
+        return visual;
+    }
+
+    private void DrawPolyline(DrawingContext context, IReadOnlyList<CanvasPoint> points, DrawingStyle style, double originX, double originY)
+    {
         if (points.Count == 0)
         {
-            return visual;
+            return;
         }
 
         var geometry = CreateGeometry(points, originX, originY);
         var pen = CreatePen(style, roundCaps: true);
-
-        using var context = visual.RenderOpen();
         context.DrawGeometry(null, pen, geometry);
-        return visual;
     }
 
-    private static DrawingVisual RenderLine(CanvasPoint start, CanvasPoint end, DrawingStyle style, double originX, double originY)
+    private void DrawLine(DrawingContext context, CanvasPoint start, CanvasPoint end, DrawingStyle style, double originX, double originY)
     {
-        var visual = new DrawingVisual();
         var pen = CreatePen(style, roundCaps: true);
-
-        using var context = visual.RenderOpen();
         context.DrawLine(pen, ToPoint(start, originX, originY), ToPoint(end, originX, originY));
-        return visual;
     }
 
-    private static DrawingVisual RenderArrow(CanvasPoint start, CanvasPoint end, DrawingStyle style, double originX, double originY)
+    private void DrawArrow(DrawingContext context, CanvasPoint start, CanvasPoint end, DrawingStyle style, double originX, double originY)
     {
-        var visual = new DrawingVisual();
         var pen = CreatePen(style, roundCaps: true);
         var arrowhead = ArrowheadGeometryCalculator.Calculate(start, end, style.Thickness);
 
-        using var context = visual.RenderOpen();
         context.DrawLine(pen, ToPoint(start, originX, originY), ToPoint(end, originX, originY));
 
         if (arrowhead.IsRenderable)
@@ -78,28 +118,17 @@ public sealed class WpfDrawingElementRenderer
             context.DrawLine(pen, ToPoint(arrowhead.Tip, originX, originY), ToPoint(arrowhead.LeftWing, originX, originY));
             context.DrawLine(pen, ToPoint(arrowhead.Tip, originX, originY), ToPoint(arrowhead.RightWing, originX, originY));
         }
-
-        return visual;
     }
 
-    private static DrawingVisual RenderRectangle(CanvasRect rectangle, DrawingStyle style, ColorRgba? fill, double originX, double originY)
+    private void DrawRectangle(DrawingContext context, CanvasRect rectangle, DrawingStyle style, ColorRgba? fill, double originX, double originY)
     {
-        var visual = new DrawingVisual();
         var pen = CreatePen(style, roundCaps: false);
-        Brush? fillBrush = null;
+        var fillBrush = fill is { } fillColor ? CreateBrush(fillColor, style.Opacity) : null;
 
-        if (fill is { } fillColor)
-        {
-            fillBrush = new SolidColorBrush(ToWpfColor(fillColor, style.Opacity));
-            fillBrush.Freeze();
-        }
-
-        using var context = visual.RenderOpen();
         context.DrawRectangle(
             fillBrush,
             pen,
             new Rect(rectangle.X - originX, rectangle.Y - originY, rectangle.Width, rectangle.Height));
-        return visual;
     }
 
     private static StreamGeometry CreateGeometry(IReadOnlyList<CanvasPoint> points, double originX, double originY)
@@ -113,7 +142,10 @@ public sealed class WpfDrawingElementRenderer
 
             if (points.Count > 1)
             {
-                context.PolyLineTo(points.Skip(1).Select(point => ToPoint(point, originX, originY)).ToArray(), isStroked: true, isSmoothJoin: true);
+                for (var i = 1; i < points.Count; i++)
+                {
+                    context.LineTo(ToPoint(points[i], originX, originY), isStroked: true, isSmoothJoin: true);
+                }
             }
         }
 
@@ -121,19 +153,61 @@ public sealed class WpfDrawingElementRenderer
         return geometry;
     }
 
-    private static Pen CreatePen(DrawingStyle style, bool roundCaps)
+    private Pen CreatePen(DrawingStyle style, bool roundCaps)
     {
-        var brush = new SolidColorBrush(ToWpfColor(style.Color, style.Opacity));
-        brush.Freeze();
+        var key = new PenCacheKey(style.Color, style.Thickness, style.Opacity, roundCaps);
+        lock (_resourceCacheLock)
+        {
+            if (_penCache.TryGetValue(key, out var cached))
+            {
+                return cached;
+            }
+        }
 
-        var pen = new Pen(brush, style.Thickness)
+        var pen = new Pen(CreateBrush(style.Color, style.Opacity), style.Thickness)
         {
             StartLineCap = roundCaps ? PenLineCap.Round : PenLineCap.Square,
             EndLineCap = roundCaps ? PenLineCap.Round : PenLineCap.Square,
             LineJoin = PenLineJoin.Round,
         };
         pen.Freeze();
-        return pen;
+
+        lock (_resourceCacheLock)
+        {
+            if (_penCache.TryGetValue(key, out var cached))
+            {
+                return cached;
+            }
+
+            _penCache[key] = pen;
+            return pen;
+        }
+    }
+
+    private Brush CreateBrush(ColorRgba color, double opacity)
+    {
+        var key = new BrushCacheKey(color, opacity);
+        lock (_resourceCacheLock)
+        {
+            if (_brushCache.TryGetValue(key, out var cached))
+            {
+                return cached;
+            }
+        }
+
+        var brush = new SolidColorBrush(ToWpfColor(color, opacity));
+        brush.Freeze();
+
+        lock (_resourceCacheLock)
+        {
+            if (_brushCache.TryGetValue(key, out var cached))
+            {
+                return cached;
+            }
+
+            _brushCache[key] = brush;
+            return brush;
+        }
     }
 
     private static Point ToPoint(CanvasPoint point, double originX, double originY)
@@ -146,4 +220,8 @@ public sealed class WpfDrawingElementRenderer
         var alpha = (byte)Math.Clamp(color.A * opacity, 0, 255);
         return Color.FromArgb(alpha, color.R, color.G, color.B);
     }
+
+    private readonly record struct PenCacheKey(ColorRgba Color, double Thickness, double Opacity, bool RoundCaps);
+
+    private readonly record struct BrushCacheKey(ColorRgba Color, double Opacity);
 }

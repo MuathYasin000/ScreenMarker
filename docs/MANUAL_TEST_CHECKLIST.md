@@ -134,6 +134,7 @@ Use this checklist once the corresponding features exist. Record environment det
 
 - [ ] Long-session drawing remains responsive.
 - [ ] Freehand preview remains smooth after many finalized strokes.
+- [ ] Finalizing new strokes remains responsive after thousands of existing annotations.
 - [ ] CPU approaches zero when idle.
 - [ ] Memory remains bounded with configured history limits.
 - [ ] Large scenes with at least 5,000 simple objects remain responsive.
