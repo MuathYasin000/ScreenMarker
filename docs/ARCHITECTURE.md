@@ -263,6 +263,16 @@ The latest lag fix keeps live drawing updates inside the retained WPF rendering 
 - `OverlayDrawingController.RenderPreview` uses the in-place preview path for freehand, line, arrow, and rectangle previews.
 - Rendering tests verify that repeated active-preview updates keep the same visual child and stable child count.
 
+## Post-Release Chunked Freehand Preview Refinement
+
+The latest pen-lag fix keeps long in-progress strokes from becoming progressively more expensive while dragging:
+
+- `OverlayDrawingController` commits stable freehand preview points into retained 128-point preview chunks and keeps a 32-point live tail for high-frequency redraws.
+- `OverlayVisualHost.AppendActivePreviewChunk` inserts retained freehand preview chunks below the live tail preview and clears them with the rest of the active preview.
+- `WpfDrawingElementRenderer` can render or draw bounded stroke-preview segments, so the controller no longer needs to rebuild geometry for every point in a long active stroke on each frame.
+- Style changes during an active stroke clear committed preview chunks and restart the chunked preview from the current drawing style.
+- Tests guard preview chunk ordering, cleanup, and the controller wiring that keeps the freehand preview chunked.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:
@@ -286,7 +296,7 @@ The initial renderer will use WPF retained-mode vector rendering:
 - Click-through while idle.
 - Interactive pointer capture only while drawing.
 - Frozen `StreamGeometry` or equivalent immutable optimized geometry for finalized elements.
-- A separate active-preview visual redrawn in place during pointer movement.
+- A separate active-preview visual redrawn in place during pointer movement, with long freehand previews split into retained chunks plus a short live tail.
 - No continuous rendering loop while idle.
 
 Direct2D interop is not part of the initial architecture. It can be reconsidered only if profiling shows WPF retained-mode rendering cannot meet the performance targets.

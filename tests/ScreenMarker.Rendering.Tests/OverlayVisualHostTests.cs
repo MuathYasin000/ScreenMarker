@@ -120,6 +120,36 @@ public sealed class OverlayVisualHostTests
         });
     }
 
+    [Fact]
+    public void AppendActivePreviewChunk_KeepsTailPreviewLastAndClearRemovesChunks()
+    {
+        RunOnStaThread(() =>
+        {
+            var host = new OverlayVisualHost();
+            var finalized = new DrawingVisual();
+            var firstChunk = new DrawingVisual();
+            var secondChunk = new DrawingVisual();
+            host.SetVisuals([finalized], activePreview: null);
+
+            var tailPreview = host.RenderActivePreview(context =>
+                context.DrawLine(new Pen(Brushes.Red, 2), new System.Windows.Point(0, 0), new System.Windows.Point(10, 10)));
+
+            host.AppendActivePreviewChunk(firstChunk);
+            host.AppendActivePreviewChunk(secondChunk);
+
+            Assert.Equal(4, VisualTreeHelper.GetChildrenCount(host));
+            Assert.Same(finalized, VisualTreeHelper.GetChild(host, 0));
+            Assert.Same(firstChunk, VisualTreeHelper.GetChild(host, 1));
+            Assert.Same(secondChunk, VisualTreeHelper.GetChild(host, 2));
+            Assert.Same(tailPreview, VisualTreeHelper.GetChild(host, 3));
+
+            host.ClearActivePreview();
+
+            Assert.Equal(1, VisualTreeHelper.GetChildrenCount(host));
+            Assert.Same(finalized, VisualTreeHelper.GetChild(host, 0));
+        });
+    }
+
     private static IReadOnlyList<LineElement> CreateLineElements(int count, int startIndex = 0)
     {
         return Enumerable.Range(startIndex, count)

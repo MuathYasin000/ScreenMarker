@@ -136,6 +136,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Long-session drawing remains responsive.
 - [ ] Freehand preview remains smooth after many finalized strokes.
 - [ ] Long freehand drags remain smooth and do not visibly stutter as preview points accumulate.
+- [ ] A single continuous pen stroke remains responsive after several hundred preview points.
 - [ ] Finalizing new strokes remains responsive after thousands of existing annotations.
 - [ ] CPU approaches zero when idle.
 - [ ] Memory remains bounded with configured history limits.

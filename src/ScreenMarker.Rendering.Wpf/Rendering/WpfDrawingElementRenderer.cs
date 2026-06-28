@@ -83,6 +83,39 @@ public sealed class WpfDrawingElementRenderer
         DrawPolyline(context, points, style, originX, originY);
     }
 
+    public DrawingVisual RenderStrokePreviewSegment(
+        IReadOnlyList<CanvasPoint> points,
+        int startIndex,
+        int count,
+        DrawingStyle style,
+        double originX,
+        double originY)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        ArgumentNullException.ThrowIfNull(style);
+
+        var visual = new DrawingVisual();
+        using var context = visual.RenderOpen();
+        DrawStrokePreviewSegment(context, points, startIndex, count, style, originX, originY);
+        return visual;
+    }
+
+    public void DrawStrokePreviewSegment(
+        DrawingContext context,
+        IReadOnlyList<CanvasPoint> points,
+        int startIndex,
+        int count,
+        DrawingStyle style,
+        double originX,
+        double originY)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(points);
+        ArgumentNullException.ThrowIfNull(style);
+
+        DrawPolyline(context, points, startIndex, count, style, originX, originY);
+    }
+
     public DrawingVisual RenderShapePreview(IDrawingElement element, double originX, double originY)
     {
         return Render(element, originX, originY);
@@ -104,12 +137,26 @@ public sealed class WpfDrawingElementRenderer
 
     private void DrawPolyline(DrawingContext context, IReadOnlyList<CanvasPoint> points, DrawingStyle style, double originX, double originY)
     {
-        if (points.Count == 0)
+        DrawPolyline(context, points, startIndex: 0, points.Count, style, originX, originY);
+    }
+
+    private void DrawPolyline(
+        DrawingContext context,
+        IReadOnlyList<CanvasPoint> points,
+        int startIndex,
+        int count,
+        DrawingStyle style,
+        double originX,
+        double originY)
+    {
+        ValidatePointRange(points, startIndex, count);
+
+        if (count == 0)
         {
             return;
         }
 
-        var geometry = CreateGeometry(points, originX, originY);
+        var geometry = CreateGeometry(points, startIndex, count, originX, originY);
         var pen = CreatePen(style, roundCaps: true);
         context.DrawGeometry(null, pen, geometry);
     }
@@ -145,18 +192,19 @@ public sealed class WpfDrawingElementRenderer
             new Rect(rectangle.X - originX, rectangle.Y - originY, rectangle.Width, rectangle.Height));
     }
 
-    private static StreamGeometry CreateGeometry(IReadOnlyList<CanvasPoint> points, double originX, double originY)
+    private static StreamGeometry CreateGeometry(IReadOnlyList<CanvasPoint> points, int startIndex, int count, double originX, double originY)
     {
         var geometry = new StreamGeometry();
 
         using (var context = geometry.Open())
         {
-            var first = ToPoint(points[0], originX, originY);
+            var first = ToPoint(points[startIndex], originX, originY);
             context.BeginFigure(first, isFilled: false, isClosed: false);
 
-            if (points.Count > 1)
+            if (count > 1)
             {
-                for (var i = 1; i < points.Count; i++)
+                var endIndex = startIndex + count;
+                for (var i = startIndex + 1; i < endIndex; i++)
                 {
                     context.LineTo(ToPoint(points[i], originX, originY), isStroked: true, isSmoothJoin: true);
                 }
@@ -165,6 +213,19 @@ public sealed class WpfDrawingElementRenderer
 
         geometry.Freeze();
         return geometry;
+    }
+
+    private static void ValidatePointRange(IReadOnlyList<CanvasPoint> points, int startIndex, int count)
+    {
+        if (startIndex < 0 || startIndex > points.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startIndex), startIndex, "Start index must be inside the point list.");
+        }
+
+        if (count < 0 || startIndex + count > points.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count), count, "Count must fit inside the point list.");
+        }
     }
 
     private Pen CreatePen(DrawingStyle style, bool roundCaps)

@@ -109,6 +109,23 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("ConfigurePreviewFrameRate(settings.Rendering.ActiveFrameRateLimit)", settings, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void FreehandPreview_UsesChunkedTailRendering()
+    {
+        var root = FindRepositoryRoot();
+        var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
+        var renderer = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs"));
+        var host = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Rendering/OverlayVisualHost.cs"));
+
+        Assert.Contains("FreehandPreviewChunkPointCount = 128", controller, StringComparison.Ordinal);
+        Assert.Contains("FreehandPreviewTailPointCount = 32", controller, StringComparison.Ordinal);
+        Assert.Contains("CommitFreehandPreviewChunks(window)", controller, StringComparison.Ordinal);
+        Assert.Contains("AppendActivePreviewChunk(chunk)", controller, StringComparison.Ordinal);
+        Assert.Contains("DrawStrokePreviewSegment", controller, StringComparison.Ordinal);
+        Assert.Contains("RenderStrokePreviewSegment", renderer, StringComparison.Ordinal);
+        Assert.Contains("AppendActivePreviewChunk", host, StringComparison.Ordinal);
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

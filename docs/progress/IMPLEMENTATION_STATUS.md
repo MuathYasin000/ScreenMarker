@@ -2219,3 +2219,85 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Chunked Freehand Pen Preview
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `f6ad575 Reuse active preview visual for smoother drawing`
+- User-reported issue:
+  - Pen drawing still felt laggy while moving the mouse during a live stroke.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/OverlayVisualHost.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayVisualHostTests.cs`
+
+### Implementation Summary
+
+- Changed live freehand preview from whole-stroke redraws to chunked retained preview rendering.
+- `OverlayDrawingController` now commits stable freehand preview points into 128-point retained preview chunks and redraws only a 32-point live tail while dragging.
+- `OverlayVisualHost.AppendActivePreviewChunk` keeps committed preview chunks below the live tail preview, and `ClearActivePreview` removes both chunks and tail preview content.
+- `WpfDrawingElementRenderer` can render and draw bounded stroke-preview segments with range validation.
+- Active style changes during a live stroke clear committed preview chunks so color/thickness changes do not leave stale preview visuals.
+- Active preview chunks are explicitly cleared whenever active action data is cleared.
+- Added rendering and source-level regression coverage for preview chunk ordering, cleanup, and controller chunked-tail wiring.
+- Updated README, architecture, testing, manual checklist, and progress documentation.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `f6ad575 Reuse active preview visual for smoother drawing`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, rendering/input code, and relevant tests.
+- `rg -n "RenderPreview|AddPreviewPoint|FinalizeActiveStroke|ClearActiveData|RenderActivePreview|ClearActivePreview|DrawStrokePreview|RenderStrokePreview|CreateGeometry|DrawPolyline|VisualChildrenCount|SetDrawingElements|SetVisuals|SetActivePreview" src/ScreenMarker.Rendering.Wpf tests/ScreenMarker.Rendering.Tests -g '!bin/**' -g '!obj/**'`
+  - Result: identified whole-stroke freehand preview geometry creation as the remaining high-frequency pen-drag cost.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after implementation: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result after implementation: succeeded; 80 passed, 0 failed, 0 skipped.
+- Repo-local `ScreenMarker.exe` cleanup command using `Get-CimInstance Win32_Process`
+  - Result: stopped one stale published process under this repository before release verification.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 80 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- Pen movement lag during long live strokes: improved by bounding per-frame pen preview redraws to a short live tail instead of the entire active stroke.
+- Finalized drawing behavior, undo/redo, and retained finalized-layer caching: preserved.
+- Active preview native/WPF resource cleanup: complete through chunk and tail clearing on cancel/finalize/tool changes.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

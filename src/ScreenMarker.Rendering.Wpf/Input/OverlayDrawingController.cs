@@ -18,6 +18,8 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const int DefaultPreviewFrameRate = 144;
     private const int MinimumPreviewFrameRate = 15;
     private const int MaximumPreviewFrameRate = 240;
+    private const int FreehandPreviewChunkPointCount = 128;
+    private const int FreehandPreviewTailPointCount = 32;
 
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
@@ -30,6 +32,8 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private CanvasPoint? _shapeStart;
     private CanvasPoint? _shapeCurrent;
     private TimeSpan _lastPreviewRender = TimeSpan.Zero;
+    private int _activePreviewChunkStartIndex;
+    private DrawingStyle _activePreviewStyle = DrawingStyle.Default;
     private double _minimumPointDistance = DefaultMinimumPointDistance;
     private bool _smoothingEnabled = true;
     private double _smoothingStrength = DefaultSmoothingStrength;
@@ -349,6 +353,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         {
             _activeWindow = null;
             _activePoints.Clear();
+            _activePreviewChunkStartIndex = 0;
             _shapeStart = null;
             _shapeCurrent = null;
         }
@@ -387,6 +392,9 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         _shapeStart = point;
         _shapeCurrent = point;
         _lastPreviewRender = TimeSpan.Zero;
+        _activePreviewChunkStartIndex = 0;
+        _activePreviewStyle = CurrentStyle;
+        window.VisualHost.ClearActivePreview();
         window.CaptureMouse();
         e.Handled = true;
     }
@@ -535,8 +543,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void ClearActiveData()
     {
+        _activeWindow?.VisualHost.ClearActivePreview();
         _activeWindow = null;
         _activePoints.Clear();
+        _activePreviewChunkStartIndex = 0;
+        _activePreviewStyle = CurrentStyle;
         _shapeStart = null;
         _shapeCurrent = null;
         _lastPreviewRender = TimeSpan.Zero;
@@ -546,8 +557,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         if (ToolMode == OverlayToolMode.Freehand)
         {
-            window.VisualHost.RenderActivePreview(context =>
-                _renderer.DrawStrokePreview(context, _activePoints, CurrentStyle, window.Left, window.Top));
+            RenderFreehandPreview(window);
             return;
         }
 
@@ -560,6 +570,53 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
         window.VisualHost.RenderActivePreview(context =>
             _renderer.DrawShapePreview(context, previewElement, window.Left, window.Top));
+    }
+
+    private void RenderFreehandPreview(OverlayWindow window)
+    {
+        if (_activePoints.Count == 0)
+        {
+            window.VisualHost.ClearActivePreview();
+            return;
+        }
+
+        if (_activePreviewStyle != CurrentStyle)
+        {
+            window.VisualHost.ClearActivePreview();
+            _activePreviewChunkStartIndex = 0;
+            _activePreviewStyle = CurrentStyle;
+        }
+
+        CommitFreehandPreviewChunks(window);
+
+        var tailStartIndex = Math.Min(_activePreviewChunkStartIndex, Math.Max(0, _activePoints.Count - 1));
+        var tailCount = _activePoints.Count - tailStartIndex;
+        window.VisualHost.RenderActivePreview(context =>
+            _renderer.DrawStrokePreviewSegment(
+                context,
+                _activePoints,
+                tailStartIndex,
+                tailCount,
+                _activePreviewStyle,
+                window.Left,
+                window.Top));
+    }
+
+    private void CommitFreehandPreviewChunks(OverlayWindow window)
+    {
+        while (_activePoints.Count - _activePreviewChunkStartIndex > FreehandPreviewChunkPointCount + FreehandPreviewTailPointCount)
+        {
+            var chunk = _renderer.RenderStrokePreviewSegment(
+                _activePoints,
+                _activePreviewChunkStartIndex,
+                FreehandPreviewChunkPointCount + 1,
+                _activePreviewStyle,
+                window.Left,
+                window.Top);
+
+            window.VisualHost.AppendActivePreviewChunk(chunk);
+            _activePreviewChunkStartIndex += FreehandPreviewChunkPointCount;
+        }
     }
 
     private IDrawingElement? CreateShapePreview()

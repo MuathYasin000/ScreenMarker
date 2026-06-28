@@ -10,6 +10,7 @@ public sealed class OverlayVisualHost : FrameworkElement
 
     private readonly VisualCollection _children;
     private readonly List<DrawingVisual> _finalizedLayers = [];
+    private readonly List<DrawingVisual> _activePreviewChunks = [];
     private readonly Dictionary<int, CachedLayer> _layerCache = [];
     private DrawingVisual? _activePreview;
     private double _cacheOriginX;
@@ -30,6 +31,7 @@ public sealed class OverlayVisualHost : FrameworkElement
 
         _layerCache.Clear();
         _finalizedLayers.Clear();
+        _activePreviewChunks.Clear();
         _hasCacheOrigin = false;
         _children.Clear();
         _activePreview = null;
@@ -125,8 +127,35 @@ public sealed class OverlayVisualHost : FrameworkElement
         return _activePreview;
     }
 
+    public void AppendActivePreviewChunk(DrawingVisual chunk)
+    {
+        ArgumentNullException.ThrowIfNull(chunk);
+
+        _activePreviewChunks.Add(chunk);
+
+        if (_activePreview is not null && _children.Contains(_activePreview))
+        {
+            _children.Remove(_activePreview);
+            _children.Add(chunk);
+            _children.Add(_activePreview);
+            return;
+        }
+
+        _children.Add(chunk);
+    }
+
     public void ClearActivePreview()
     {
+        foreach (var chunk in _activePreviewChunks)
+        {
+            if (_children.Contains(chunk))
+            {
+                _children.Remove(chunk);
+            }
+        }
+
+        _activePreviewChunks.Clear();
+
         if (_activePreview is null)
         {
             return;
@@ -143,6 +172,7 @@ public sealed class OverlayVisualHost : FrameworkElement
     private void RebuildChildren(DrawingVisual? activePreview)
     {
         _children.Clear();
+        _activePreviewChunks.Clear();
         _activePreview = null;
 
         foreach (var layer in _finalizedLayers)
