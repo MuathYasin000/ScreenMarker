@@ -244,6 +244,15 @@ The latest performance refinement intentionally spends more memory to keep drawi
 - `DrawingCanvasState` appends and imports elements with direct array/list construction and hash-based duplicate checks, reducing avoidable high-load history overhead while preserving immutable state snapshots.
 - Large-scene tests cover 5,000 finalized drawing elements and verify that they collapse into a small number of retained visual layers.
 
+## Post-Release Preview Rate And Thickness Controls
+
+The latest toolbar/input refinement keeps quick drawing changes in the docked panel:
+
+- `OverlayDrawingController` uses a configured active preview frame-rate limit with a 144 FPS default and clamps accepted runtime values to the validated 15-240 FPS range.
+- App startup and settings saves apply `Rendering.ActiveFrameRateLimit` to the drawing controller, so the runtime preview limiter matches the persisted setting.
+- `MainViewModel` exposes four transient quick pen-thickness options, and `MainWindow` renders them as icon buttons whose visible stroke widths match the thickness they apply.
+- Quick thickness changes update the active drawing style immediately through `IOverlayDrawingController.SetDrawingThickness`; persisted startup thickness remains controlled by the settings panel.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

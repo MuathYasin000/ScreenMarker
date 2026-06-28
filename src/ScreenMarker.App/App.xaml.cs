@@ -73,6 +73,7 @@ public partial class App : System.Windows.Application
                 appSettings.Drawing.MinimumPointDistance,
                 appSettings.Drawing.SmoothingEnabled,
                 appSettings.Drawing.SmoothingStrength);
+            drawingController.ConfigurePreviewFrameRate(appSettings.Rendering.ActiveFrameRateLimit);
 
             if (appSettings.Rendering.DiagnosticsEnabled)
             {

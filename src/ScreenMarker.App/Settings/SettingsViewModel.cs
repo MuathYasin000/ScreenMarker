@@ -427,6 +427,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             settings.Drawing.MinimumPointDistance,
             settings.Drawing.SmoothingEnabled,
             settings.Drawing.SmoothingStrength);
+        _drawingController.ConfigurePreviewFrameRate(settings.Rendering.ActiveFrameRateLimit);
         _startupRegistrationService.Apply(settings.Behavior.StartWithWindows, GetCurrentExecutablePath());
     }
 

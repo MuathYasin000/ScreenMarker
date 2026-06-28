@@ -16,7 +16,9 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const double MinimumAllowedPointDistance = 0.75;
     private const double MaximumAllowedPointDistance = 12;
     private const double DefaultSmoothingStrength = 0.35;
-    private const double MaximumPreviewFrameRate = 60;
+    private const int DefaultPreviewFrameRate = 144;
+    private const int MinimumPreviewFrameRate = 15;
+    private const int MaximumPreviewFrameRate = 240;
 
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
@@ -32,6 +34,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private double _minimumPointDistance = DefaultMinimumPointDistance;
     private bool _smoothingEnabled = true;
     private double _smoothingStrength = DefaultSmoothingStrength;
+    private int _previewFrameRate = DefaultPreviewFrameRate;
     private bool _disposed;
 
     public OverlayDrawingController(
@@ -71,10 +74,27 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             : Math.Clamp(smoothingStrength, 0, 0.85);
     }
 
+    public void ConfigurePreviewFrameRate(int activeFrameRateLimit)
+    {
+        ThrowIfDisposed();
+        _previewFrameRate = Math.Clamp(activeFrameRateLimit, MinimumPreviewFrameRate, MaximumPreviewFrameRate);
+    }
+
     public void SetDrawingColor(ColorRgba color)
     {
         ThrowIfDisposed();
         CurrentStyle = CurrentStyle with { Color = color };
+    }
+
+    public void SetDrawingThickness(double thickness)
+    {
+        ThrowIfDisposed();
+        if (thickness <= 0 || double.IsNaN(thickness) || double.IsInfinity(thickness))
+        {
+            throw new ArgumentOutOfRangeException(nameof(thickness), thickness, "Drawing thickness must be a finite positive value.");
+        }
+
+        CurrentStyle = CurrentStyle with { Thickness = thickness };
     }
 
     public bool TrySetPaletteColor(int shortcutNumber)
@@ -573,7 +593,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private bool ShouldRenderPreview()
     {
         var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        var minimumFrameInterval = TimeSpan.FromSeconds(1 / MaximumPreviewFrameRate);
+        var minimumFrameInterval = TimeSpan.FromSeconds(1.0 / _previewFrameRate);
 
         if (_lastPreviewRender != TimeSpan.Zero && now - _lastPreviewRender < minimumFrameInterval)
         {

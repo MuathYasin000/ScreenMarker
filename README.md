@@ -125,10 +125,12 @@ Toolbar and shortcuts:
 - The toolbar hide button removes the panel from the screen and keeps the app running in the notification area.
 - The side toolbar remains usable while a drawing tool is active.
 - Tool buttons expose Pen, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.
+- Four quick pen-thickness buttons show their stroke width directly in the icon and update the active drawing thickness.
 - Default global tool shortcuts include `Alt+D` Pen, `Alt+S` Line, `Alt+A` Arrow, `Alt+X` Rectangle, `Alt+V` Notebook, `Alt+C` Clear, `Alt+F` Undo, and `Alt+Z` Redo.
 - Number keys `1` through `9` select the quick colors while drawing or while the toolbar has focus.
 - `Escape` exits drawing/notebook mode immediately.
 - Active drawing/notebook mode acts as an input shield: the transparent overlay receives pointer input for drawing instead of letting clicks pass through to apps underneath. Desktop drawing does not require notebook mode, and video or other running content continues to play.
+- Active drawing previews use the configured active frame-rate limit, which defaults to 144 FPS.
 - The mouse cursor changes by active tool: pen/notebook, line/arrow aim cursor, and rectangle drag cursor.
 
 Portable publishing:

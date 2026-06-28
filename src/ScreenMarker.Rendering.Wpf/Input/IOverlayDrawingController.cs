@@ -18,7 +18,11 @@ public interface IOverlayDrawingController : IDisposable
 
     void ConfigureFreehandInput(double minimumPointDistance, bool smoothingEnabled, double smoothingStrength);
 
+    void ConfigurePreviewFrameRate(int activeFrameRateLimit);
+
     void SetDrawingColor(ColorRgba color);
+
+    void SetDrawingThickness(double thickness);
 
     bool TrySetPaletteColor(int shortcutNumber);
 

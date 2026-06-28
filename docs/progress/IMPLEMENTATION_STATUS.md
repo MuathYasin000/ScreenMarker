@@ -2048,3 +2048,95 @@ Status: Complete.
 - Automated regression coverage: complete, including 5,000 finalized element visual batching.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - 144 FPS Preview and Quick Thickness Buttons
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `0c20fd5 Improve high-load drawing performance`
+- User-requested changes:
+  - Make drawing preview run at 144 frames per second.
+  - Add four pen-thickness shortcut buttons to the side panel.
+  - Each thickness button should have an icon that visually represents its thickness.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/App.xaml.cs`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/Settings/SettingsViewModel.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.App/ViewModels/ThicknessPaletteItem.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `tests/ScreenMarker.Core.Tests/AppSettingsValidatorTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+
+### Implementation Summary
+
+- Replaced the hardcoded 60 FPS preview limiter with a configured active preview frame-rate limit. The default is 144 FPS and runtime values are clamped to the validated 15-240 FPS range.
+- Applied `Rendering.ActiveFrameRateLimit` during app startup and after settings saves, so the drawing controller now follows the persisted rendering setting.
+- Added `SetDrawingThickness` to `IOverlayDrawingController` and implemented validated active-style thickness changes in `OverlayDrawingController`.
+- Added four quick thickness options to `MainViewModel`: Fine 2 px, Normal 4 px, Bold 8 px, and Heavy 14 px.
+- Added `ThicknessPaletteItem` and a 2x2 toolbar `ItemsControl` whose button icons draw a line with `StrokeThickness="{Binding Thickness}"`, so the icon itself shows the selected stroke weight.
+- Kept quick thickness transient like quick color: it updates the active drawing style immediately, while persisted startup thickness remains controlled by the settings panel.
+- Updated toolbar layout tests for the new thickness button group and added preview-frame-rate wiring checks.
+- Updated README, architecture, testing, manual checklist, and progress documentation.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `0c20fd5 Improve high-load drawing performance`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `dotnet --list-sdks`
+  - Result: `9.0.315` and `10.0.301`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, main-window XAML, main view model, settings view model, app startup, drawing controller, rendering settings, and relevant tests.
+- `rg -n "MaximumPreviewFrameRate|activeFrameRate|FrameRate|Thickness|PenThickness|CurrentStyle|SetDrawing|ColorPalette|ToolbarWidth|ToolButtonStyle|WrapPanel Grid.Row" src tests docs README.md`
+  - Result: identified the hardcoded 60 FPS preview limiter, the existing 144 FPS default setting, the startup/settings runtime paths, and the toolbar/color quick-control pattern.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after implementation: succeeded with 0 warnings and 0 errors.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - First result: failed because the toolbar layout regression test still expected the old action `WrapPanel` on grid row 3.
+  - Resolution: updated the test to expect the new thickness `ItemsControl` on row 3 and the action `WrapPanel` on row 4.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Result after test fix: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 77 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- 144 FPS drawing preview: complete through the configured preview frame-rate limiter and default 144 FPS rendering setting.
+- Four pen-thickness shortcut buttons on the panel: complete through the 2x2 thickness button group.
+- Thickness icons visually represent their stroke width: complete through bound line `StrokeThickness` icons.
+- MVVM and project boundaries preserved: complete through `MainViewModel`, `ThicknessPaletteItem`, and `IOverlayDrawingController` changes.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

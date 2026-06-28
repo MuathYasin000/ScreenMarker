@@ -146,6 +146,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
@@ -270,7 +271,7 @@
                     </WrapPanel>
 
                     <ItemsControl Grid.Row="2"
-                                  Margin="0,10,0,8"
+                                  Margin="0,10,0,6"
                                   HorizontalAlignment="Center"
                                   ItemsSource="{Binding ColorPalette}">
                         <ItemsControl.ItemsPanel>
@@ -289,7 +290,36 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <WrapPanel Grid.Row="3"
+                    <ItemsControl Grid.Row="3"
+                                  Margin="0,0,0,8"
+                                  HorizontalAlignment="Center"
+                                  ItemsSource="{Binding ThicknessPalette}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Width="96" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource ToolButtonStyle}"
+                                        Command="{Binding DataContext.ThicknessCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip="{Binding ToolTip}">
+                                    <Viewbox Width="28" Height="22">
+                                        <Canvas Width="28" Height="22">
+                                            <Line X1="4" Y1="11" X2="24" Y2="11"
+                                                  Stroke="#F5F7FA"
+                                                  StrokeThickness="{Binding Thickness}"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <WrapPanel Grid.Row="4"
                                Width="96"
                                HorizontalAlignment="Center">
                         <Button Style="{StaticResource ToolButtonStyle}"
@@ -340,7 +370,7 @@
                         </Button>
                     </WrapPanel>
 
-                    <Button Grid.Row="5"
+                    <Button Grid.Row="6"
                             Style="{StaticResource ToolButtonStyle}"
                             HorizontalAlignment="Center"
                             Command="{Binding ExitDrawingCommand}"

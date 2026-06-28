@@ -303,6 +303,8 @@ The toolbar/input refinement adds tests for:
 - Toolbar layout checks that keep the toolbar at its bound width and keep the two-column tool/action groups in place.
 - Large-scene visual batching checks that render 5,000 finalized elements into retained layers instead of thousands of WPF child visuals.
 - Retained-layer reuse checks so appending new drawings preserves unchanged finalized layers.
+- Toolbar quick-thickness layout checks that keep four stroke-width icon buttons wired to the active drawing style.
+- Preview frame-rate wiring checks that keep the default at 144 FPS and apply the persisted rendering setting at startup and after settings saves.
 
 The verification run passed:
 
@@ -310,4 +312,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 76 passed, 0 failed, 0 skipped.
+Result: 77 passed, 0 failed, 0 skipped.

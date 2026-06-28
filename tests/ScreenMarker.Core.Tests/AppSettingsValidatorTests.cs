@@ -15,6 +15,7 @@ public sealed class AppSettingsValidatorTests
         Assert.True(validation.IsValid, string.Join(Environment.NewLine, validation.Errors));
         Assert.Equal("Alt+D", settings.KeyboardShortcuts[ToolIds.Freehand].ToString());
         Assert.Equal("Escape", settings.KeyboardShortcuts[ToolIds.ExitDrawingMode].ToString());
+        Assert.Equal(144, settings.Rendering.ActiveFrameRateLimit);
     }
 
     [Fact]

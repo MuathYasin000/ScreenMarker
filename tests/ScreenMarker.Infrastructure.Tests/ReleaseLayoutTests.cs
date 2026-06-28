@@ -59,7 +59,11 @@ public sealed class ReleaseLayoutTests
         Assert.DoesNotContain("Margin=\"8\"", xaml, StringComparison.Ordinal);
         Assert.Contains("Width=\"{Binding ToolbarWidth}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("<WrapPanel Grid.Row=\"1\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("<WrapPanel Grid.Row=\"3\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<ItemsControl Grid.Row=\"3\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<WrapPanel Grid.Row=\"4\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{Binding ThicknessPalette}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ThicknessCommand", xaml, StringComparison.Ordinal);
+        Assert.Contains("StrokeThickness=\"{Binding Thickness}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("MinimizePanelCommand", xaml, StringComparison.Ordinal);
         Assert.Contains("Hide to tray", xaml, StringComparison.Ordinal);
         Assert.Contains("M9,8 L5,12 L9,16", xaml, StringComparison.Ordinal);
@@ -90,6 +94,19 @@ public sealed class ReleaseLayoutTests
         Assert.DoesNotContain("SettingsWindow", host, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsWindow.xaml")));
         Assert.False(File.Exists(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsWindowService.cs")));
+    }
+
+    [Fact]
+    public void DrawingPreview_UsesConfigured144FrameRateDefault()
+    {
+        var root = FindRepositoryRoot();
+        var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
+        var startup = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/App.xaml.cs"));
+        var settings = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsViewModel.cs"));
+
+        Assert.Contains("DefaultPreviewFrameRate = 144", controller, StringComparison.Ordinal);
+        Assert.Contains("ConfigurePreviewFrameRate(appSettings.Rendering.ActiveFrameRateLimit)", startup, StringComparison.Ordinal);
+        Assert.Contains("ConfigurePreviewFrameRate(settings.Rendering.ActiveFrameRateLimit)", settings, StringComparison.Ordinal);
     }
 
     private static string FindRepositoryRoot()

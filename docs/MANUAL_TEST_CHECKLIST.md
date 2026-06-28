@@ -46,6 +46,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Tool icons activate the expected drawing modes.
 - [ ] Undo and redo icons render as centered mirrored curved arrows.
 - [ ] Color swatches update the active drawing color.
+- [ ] Four pen-thickness buttons update the active drawing thickness and their icons visibly match their thickness.
 - [ ] Number keys `1` through `9` update the active drawing color while drawing.
 
 ## Drawing Tools
