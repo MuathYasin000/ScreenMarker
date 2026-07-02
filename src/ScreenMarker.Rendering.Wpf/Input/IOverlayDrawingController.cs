@@ -24,6 +24,8 @@ public interface IOverlayDrawingController : IDisposable
 
     void SetDrawingThickness(double thickness);
 
+    double AdjustDrawingThicknessByWheelDelta(int wheelDelta);
+
     bool TrySetPaletteColor(int shortcutNumber);
 
     OverlayDrawingDiagnostics CaptureDiagnostics();

@@ -293,6 +293,15 @@ The latest input refinement makes first key presses and first pointer clicks cou
 - `OverlayDrawingController` renders the first freehand preview immediately on mouse down instead of waiting for pointer movement.
 - `WpfDrawingElementRenderer` renders one-point freehand strokes as visible round dots, so a single click creates a mark.
 
+## Post-Release Mouse Wheel Thickness Refinement
+
+The latest toolbar/input refinement makes pen thickness adjustable from the mouse wheel:
+
+- `IOverlayDrawingController.AdjustDrawingThicknessByWheelDelta` centralizes mouse-wheel thickness changes and clamps them to the validated 1-96 px drawing range.
+- `OverlayDrawingController` subscribes and unsubscribes overlay `MouseWheel` events with the rest of the overlay input handlers, so wheel-up/wheel-down changes work directly over the transparent drawing surface.
+- Active freehand and shape previews redraw immediately after a wheel thickness change, while eraser drags keep their fixed hit radius.
+- `MainWindow.OnPreviewMouseWheel` routes wheel changes from the docked toolbar to `MainViewModel.AdjustThicknessFromMouseWheel`, and limits toolbar handling to the toolbar column when settings are expanded.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

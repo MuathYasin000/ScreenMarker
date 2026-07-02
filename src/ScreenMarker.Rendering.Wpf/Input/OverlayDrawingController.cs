@@ -20,6 +20,9 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const int MaximumPreviewFrameRate = 240;
     private const int FreehandPreviewChunkPointCount = 128;
     private const int FreehandPreviewTailPointCount = 32;
+    private const double MinimumDrawingThickness = 1;
+    private const double MaximumDrawingThickness = 96;
+    private const double MouseWheelThicknessStep = 1;
     private const double EraserRadius = 12;
 
     private readonly IOverlayCoordinator _overlayCoordinator;
@@ -100,6 +103,24 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         }
 
         CurrentStyle = CurrentStyle with { Thickness = thickness };
+    }
+
+    public double AdjustDrawingThicknessByWheelDelta(int wheelDelta)
+    {
+        ThrowIfDisposed();
+        if (wheelDelta == 0)
+        {
+            return CurrentStyle.Thickness;
+        }
+
+        var wheelSteps = Math.Max(1, Math.Abs((double)wheelDelta) / Mouse.MouseWheelDeltaForOneLine);
+        var thicknessDelta = Math.Sign(wheelDelta) * wheelSteps * MouseWheelThicknessStep;
+        var nextThickness = Math.Clamp(
+            CurrentStyle.Thickness + thicknessDelta,
+            MinimumDrawingThickness,
+            MaximumDrawingThickness);
+        CurrentStyle = CurrentStyle with { Thickness = nextThickness };
+        return nextThickness;
     }
 
     public bool TrySetPaletteColor(int shortcutNumber)
@@ -343,6 +364,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             window.MouseLeftButtonDown += OnMouseLeftButtonDown;
             window.MouseMove += OnMouseMove;
             window.MouseLeftButtonUp += OnMouseLeftButtonUp;
+            window.MouseWheel += OnMouseWheel;
             window.KeyDown += OnKeyDown;
             window.Closed += OnWindowClosed;
         }
@@ -378,6 +400,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         window.MouseLeftButtonDown -= OnMouseLeftButtonDown;
         window.MouseMove -= OnMouseMove;
         window.MouseLeftButtonUp -= OnMouseLeftButtonUp;
+        window.MouseWheel -= OnMouseWheel;
         window.KeyDown -= OnKeyDown;
         window.Closed -= OnWindowClosed;
     }
@@ -481,6 +504,23 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         else
         {
             FinalizeActiveShape();
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_disposed || sender is not OverlayWindow)
+        {
+            return;
+        }
+
+        AdjustDrawingThicknessByWheelDelta(e.Delta);
+        if (_activeWindow is not null && ToolMode != OverlayToolMode.Eraser)
+        {
+            _lastPreviewRender = TimeSpan.Zero;
+            RenderPreview(_activeWindow);
         }
 
         e.Handled = true;

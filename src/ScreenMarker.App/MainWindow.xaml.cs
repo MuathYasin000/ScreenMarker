@@ -15,6 +15,7 @@ using ScreenMarker.Rendering.Wpf.Input;
 using WpfApplication = System.Windows.Application;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfMouseButtonEventArgs = System.Windows.Input.MouseButtonEventArgs;
+using WpfMouseWheelEventArgs = System.Windows.Input.MouseWheelEventArgs;
 using WpfMessageBox = System.Windows.MessageBox;
 
 namespace ScreenMarker.App;
@@ -150,6 +151,18 @@ public partial class MainWindow : Window
     {
         base.OnPreviewMouseUp(e);
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+    }
+
+    protected override void OnPreviewMouseWheel(WpfMouseWheelEventArgs e)
+    {
+        if (IsPointerOverToolbar(e) && _viewModel.AdjustThicknessFromMouseWheel(e.Delta))
+        {
+            e.Handled = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+            return;
+        }
+
+        base.OnPreviewMouseWheel(e);
     }
 
     protected override void OnPreviewKeyDown(WpfKeyEventArgs e)
@@ -483,6 +496,17 @@ public partial class MainWindow : Window
 
         Hide();
         WindowState = WindowState.Normal;
+    }
+
+    private bool IsPointerOverToolbar(WpfMouseWheelEventArgs e)
+    {
+        if (ActualWidth <= 0)
+        {
+            return true;
+        }
+
+        var point = e.GetPosition(this);
+        return point.X >= ActualWidth - _viewModel.ToolbarWidth;
     }
 
     public void OpenSettingsPanel()

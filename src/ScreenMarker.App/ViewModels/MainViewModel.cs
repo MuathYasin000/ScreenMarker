@@ -185,6 +185,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
         return SelectColor(shortcutNumber);
     }
 
+    public bool AdjustThicknessFromMouseWheel(int wheelDelta)
+    {
+        if (wheelDelta == 0)
+        {
+            return false;
+        }
+
+        SelectedThickness = _drawingController.AdjustDrawingThicknessByWheelDelta(wheelDelta);
+        return true;
+    }
+
     private void ActivatePen()
     {
         _drawingController.ActivateFreehand();

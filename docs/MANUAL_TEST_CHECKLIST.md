@@ -48,6 +48,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Undo and redo icons render as centered mirrored curved arrows.
 - [ ] Color swatches update the active drawing color.
 - [ ] Four pen-thickness buttons update the active drawing thickness and their icons visibly match their thickness.
+- [ ] Mouse wheel up increases pen thickness and mouse wheel down decreases pen thickness from the toolbar and active overlay.
 - [ ] Number keys `1` through `9` update the active drawing color while drawing.
 - [ ] Number keys update color on the first press after using toolbar buttons.
 

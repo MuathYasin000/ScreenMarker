@@ -145,6 +145,28 @@ public sealed class ReleaseLayoutTests
     }
 
     [Fact]
+    public void MouseWheel_AdjustsPenThicknessFromToolbarAndOverlay()
+    {
+        var root = FindRepositoryRoot();
+        var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml.cs"));
+        var viewModel = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/ViewModels/MainViewModel.cs"));
+        var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
+        var controllerInterface = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs"));
+
+        Assert.Contains("AdjustDrawingThicknessByWheelDelta", controllerInterface, StringComparison.Ordinal);
+        Assert.Contains("MinimumDrawingThickness = 1", controller, StringComparison.Ordinal);
+        Assert.Contains("MaximumDrawingThickness = 96", controller, StringComparison.Ordinal);
+        Assert.Contains("MouseWheelThicknessStep = 1", controller, StringComparison.Ordinal);
+        Assert.Contains("Mouse.MouseWheelDeltaForOneLine", controller, StringComparison.Ordinal);
+        Assert.Contains("window.MouseWheel += OnMouseWheel", controller, StringComparison.Ordinal);
+        Assert.Contains("window.MouseWheel -= OnMouseWheel", controller, StringComparison.Ordinal);
+        Assert.Contains("RenderPreview(_activeWindow)", controller, StringComparison.Ordinal);
+        Assert.Contains("AdjustThicknessFromMouseWheel", viewModel, StringComparison.Ordinal);
+        Assert.Contains("OnPreviewMouseWheel", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("IsPointerOverToolbar(e)", mainWindow, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EraserTool_IsRegisteredAndRoutedToController()
     {
         var root = FindRepositoryRoot();

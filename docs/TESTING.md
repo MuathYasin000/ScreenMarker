@@ -309,6 +309,7 @@ The toolbar/input refinement adds tests for:
 - Chunked freehand-preview checks that keep retained preview chunks below the live tail and prevent the controller from returning to whole-stroke redraws on every pen frame.
 - Eraser checks for geometry hit testing, undoable removal with order restoration, toolbar button wiring, and controller routing.
 - Input-sensitivity checks for local shortcut fallback wiring, non-focusable toolbar buttons, immediate first freehand preview, and visible one-point pen dots.
+- Mouse-wheel thickness checks for controller clamp behavior plus toolbar and overlay event routing.
 
 The verification run passed:
 
@@ -316,4 +317,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 89 passed, 0 failed, 0 skipped.
+Result: 91 passed, 0 failed, 0 skipped.

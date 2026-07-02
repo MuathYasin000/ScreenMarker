@@ -2409,3 +2409,94 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Mouse Wheel Pen Thickness
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `1419073 Add eraser tool and improve input sensitivity`
+- .NET SDK: `10.0.301`
+- User-requested change:
+  - Change pen thickness with the mouse wheel up/down.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayDrawingControllerTests.cs`
+
+### Implementation Summary
+
+- Added `IOverlayDrawingController.AdjustDrawingThicknessByWheelDelta` and implemented shared mouse-wheel thickness adjustment in `OverlayDrawingController`.
+- Wheel up increases the active drawing thickness and wheel down decreases it, clamped to the validated 1-96 px drawing range.
+- Overlay windows now subscribe and unsubscribe `MouseWheel` alongside the other overlay input events, so active drawing overlays can change thickness directly while drawing over the screen.
+- Active freehand and shape previews redraw immediately after wheel thickness changes; eraser drags keep their fixed hit radius.
+- The docked toolbar handles `OnPreviewMouseWheel` through `MainViewModel.AdjustThicknessFromMouseWheel` and only claims wheel input over the toolbar column when settings are expanded.
+- Added automated coverage for controller clamp behavior and source-level routing through the toolbar and overlay.
+- Updated README, architecture notes, testing docs, manual checklist, and implementation status.
+
+### Commands Executed
+
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, relevant toolbar/view-model/controller code, and relevant tests.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `1419073 Add eraser tool and improve input sensitivity`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `rg -n "Thickness|Minimum|Maximum|DrawingStyle|SelectedThickness|SetDrawingThickness|ThicknessPalette" src tests docs README.md -g '!bin/**' -g '!obj/**'`
+  - Result: identified the existing thickness validation, settings, toolbar, and controller integration points.
+- `dotnet build ScreenMarker.sln -c Release`
+  - First intermediate result: failed with `CS0104` because `MouseEventArgs` was ambiguous between WPF and Windows Forms in `MainWindow.xaml.cs`.
+  - Resolution: changed the helper signature to use the existing WPF mouse-wheel event alias.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after fix: succeeded with 0 warnings and 0 errors.
+- `git diff --check`
+  - Intermediate result: no whitespace errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result: succeeded; 91 passed, 0 failed, 0 skipped.
+- Repo-local `ScreenMarker.exe` cleanup command using `Get-CimInstance Win32_Process`
+  - Result: stopped one stale published process under this repository before release verification.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 91 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- Mouse wheel up increases active pen thickness: complete for the overlay and toolbar.
+- Mouse wheel down decreases active pen thickness: complete for the overlay and toolbar.
+- Thickness stays within documented bounds: complete through 1-96 px clamping.
+- Active previews update immediately after wheel thickness changes: complete for freehand and shape tools.
+- Expanded settings panel does not lose wheel behavior to toolbar routing: complete by limiting toolbar wheel handling to the toolbar column.
+- MVVM and project boundaries preserved: complete through `MainViewModel` and `IOverlayDrawingController`.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

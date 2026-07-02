@@ -126,6 +126,7 @@ Toolbar and shortcuts:
 - The side toolbar remains usable while a drawing tool is active.
 - Tool buttons expose Pen, Eraser, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.
 - Four quick pen-thickness buttons show their stroke width directly in the icon and update the active drawing thickness.
+- Mouse wheel up/down adjusts the active pen thickness while drawing on the overlay or while the toolbar has focus.
 - Default global tool shortcuts include `Alt+D` Pen, `Alt+S` Line, `Alt+A` Arrow, `Alt+X` Rectangle, `Alt+V` Notebook, `Alt+C` Clear, `Alt+F` Undo, and `Alt+Z` Redo.
 - Number keys `1` through `9` select the quick colors while drawing or while the toolbar has focus.
 - `Escape` closes expanded settings and exits drawing/notebook mode in one press, except while editing a shortcut capture field.
