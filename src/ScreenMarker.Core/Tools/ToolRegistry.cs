@@ -16,6 +16,7 @@ public sealed class ToolRegistry
         return new ToolRegistry(
         [
             new ToolDefinition(ToolIds.Freehand, "Freehand Draw", CreatesDrawingElement: true),
+            new ToolDefinition(ToolIds.Eraser, "Eraser", CreatesDrawingElement: false),
             new ToolDefinition(ToolIds.Line, "Straight Line", CreatesDrawingElement: true),
             new ToolDefinition(ToolIds.Arrow, "Arrow", CreatesDrawingElement: true),
             new ToolDefinition(ToolIds.Rectangle, "Rectangle", CreatesDrawingElement: true),

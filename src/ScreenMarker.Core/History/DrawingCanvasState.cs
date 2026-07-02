@@ -39,7 +39,20 @@ public sealed record DrawingCanvasState
 
     public DrawingCanvasState Remove(Guid elementId)
     {
-        return new DrawingCanvasState(Elements.Where(element => element.Id != elementId));
+        return RemoveRange([elementId]);
+    }
+
+    public DrawingCanvasState RemoveRange(IEnumerable<Guid> elementIds)
+    {
+        ArgumentNullException.ThrowIfNull(elementIds);
+
+        var ids = elementIds.ToHashSet();
+        if (ids.Count == 0)
+        {
+            return this;
+        }
+
+        return new DrawingCanvasState(Elements.Where(element => !ids.Contains(element.Id)));
     }
 
     public DrawingCanvasState Clear()

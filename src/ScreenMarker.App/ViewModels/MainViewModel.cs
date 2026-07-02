@@ -53,6 +53,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ]);
 
         PenCommand = new RelayCommand(ActivatePen);
+        EraserCommand = new RelayCommand(() => _drawingController.ActivateEraser());
         LineCommand = new RelayCommand(() => _drawingController.ActivateLine());
         ArrowCommand = new RelayCommand(() => _drawingController.ActivateArrow());
         RectangleCommand = new RelayCommand(() => _drawingController.ActivateRectangle());
@@ -145,6 +146,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     public RelayCommand PenCommand { get; }
+
+    public RelayCommand EraserCommand { get; }
 
     public RelayCommand LineCommand { get; }
 

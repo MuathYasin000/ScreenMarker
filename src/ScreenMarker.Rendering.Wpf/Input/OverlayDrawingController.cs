@@ -20,6 +20,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const int MaximumPreviewFrameRate = 240;
     private const int FreehandPreviewChunkPointCount = 128;
     private const int FreehandPreviewTailPointCount = 32;
+    private const double EraserRadius = 12;
 
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
@@ -27,6 +28,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private readonly FreehandStrokeProcessor _strokeProcessor = new();
     private readonly HashSet<OverlayWindow> _attachedWindows = [];
     private readonly List<CanvasPoint> _activePoints = [];
+    private readonly HashSet<Guid> _activeEraseElementIds = [];
     private readonly CommandHistory _history = new(maximumUndoActions: 200);
     private OverlayWindow? _activeWindow;
     private CanvasPoint? _shapeStart;
@@ -144,6 +146,12 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         ThrowIfDisposed();
         ActivateTool(OverlayToolMode.Freehand);
+    }
+
+    public void ActivateEraser()
+    {
+        ThrowIfDisposed();
+        ActivateTool(OverlayToolMode.Eraser);
     }
 
     public void ActivateLine()
@@ -353,6 +361,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         {
             _activeWindow = null;
             _activePoints.Clear();
+            _activeEraseElementIds.Clear();
             _activePreviewChunkStartIndex = 0;
             _shapeStart = null;
             _shapeCurrent = null;
@@ -386,6 +395,14 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         }
 
         var point = ToVirtualPoint(window, e.GetPosition(window));
+
+        if (ToolMode == OverlayToolMode.Eraser)
+        {
+            BeginErase(window, point);
+            e.Handled = true;
+            return;
+        }
+
         _activeWindow = window;
         _activePoints.Clear();
         _activePoints.Add(point);
@@ -396,6 +413,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         _activePreviewStyle = CurrentStyle;
         window.VisualHost.ClearActivePreview();
         window.CaptureMouse();
+        if (ToolMode == OverlayToolMode.Freehand)
+        {
+            RenderPreview(window);
+        }
+
         e.Handled = true;
     }
 
@@ -414,12 +436,16 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         var point = ToVirtualPoint(_activeWindow, e.GetPosition(_activeWindow));
         _shapeCurrent = point;
 
-        if (ToolMode == OverlayToolMode.Freehand)
+        if (ToolMode == OverlayToolMode.Eraser)
+        {
+            EraseAtPoint(point);
+        }
+        else if (ToolMode == OverlayToolMode.Freehand)
         {
             AddPreviewPoint(point);
         }
 
-        if (ShouldRenderPreview())
+        if (ToolMode != OverlayToolMode.Eraser && ShouldRenderPreview())
         {
             RenderPreview(_activeWindow);
         }
@@ -442,7 +468,12 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         var point = ToVirtualPoint(_activeWindow, e.GetPosition(_activeWindow));
         _shapeCurrent = point;
 
-        if (ToolMode == OverlayToolMode.Freehand)
+        if (ToolMode == OverlayToolMode.Eraser)
+        {
+            EraseAtPoint(point);
+            FinalizeActiveErase();
+        }
+        else if (ToolMode == OverlayToolMode.Freehand)
         {
             AddPreviewPoint(point, force: true);
             FinalizeActiveStroke();
@@ -475,6 +506,53 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     }
 
     private bool HasActiveAction => _activeWindow is not null;
+
+    private void BeginErase(OverlayWindow window, CanvasPoint point)
+    {
+        _activeWindow = window;
+        _activePoints.Clear();
+        _activeEraseElementIds.Clear();
+        _shapeStart = null;
+        _shapeCurrent = null;
+        _lastPreviewRender = TimeSpan.Zero;
+        window.VisualHost.ClearActivePreview();
+        window.CaptureMouse();
+        EraseAtPoint(point);
+    }
+
+    private void EraseAtPoint(CanvasPoint point)
+    {
+        var newlyErased = CurrentState.Elements
+            .Where(element => !_activeEraseElementIds.Contains(element.Id))
+            .Where(element => DrawingElementHitTester.HitTest(element, point, EraserRadius))
+            .Select(element => element.Id)
+            .ToArray();
+
+        if (newlyErased.Length == 0)
+        {
+            return;
+        }
+
+        foreach (var elementId in newlyErased)
+        {
+            _activeEraseElementIds.Add(elementId);
+        }
+
+        RenderAll(_activeEraseElementIds);
+    }
+
+    private void FinalizeActiveErase()
+    {
+        ReleaseActiveCapture();
+
+        if (_activeEraseElementIds.Count > 0)
+        {
+            _history.Execute(RemoveDrawingElementsCommand.FromElementIds(CurrentState, _activeEraseElementIds));
+        }
+
+        ClearActiveData();
+        RenderAll();
+    }
 
     private void FinalizeActiveStroke()
     {
@@ -519,6 +597,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         var hadActiveData = HasActiveAction
             || _activePoints.Count > 0
+            || _activeEraseElementIds.Count > 0
             || _shapeStart is not null
             || _shapeCurrent is not null;
 
@@ -546,6 +625,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         _activeWindow?.VisualHost.ClearActivePreview();
         _activeWindow = null;
         _activePoints.Clear();
+        _activeEraseElementIds.Clear();
         _activePreviewChunkStartIndex = 0;
         _activePreviewStyle = CurrentStyle;
         _shapeStart = null;
@@ -629,9 +709,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         return CreateShapeElement(Guid.Empty, start, current);
     }
 
-    private void RenderAll()
+    private void RenderAll(IReadOnlySet<Guid>? excludedElementIds = null)
     {
-        var elements = CurrentState.Elements;
+        var elements = excludedElementIds is { Count: > 0 }
+            ? CurrentState.Elements.Where(element => !excludedElementIds.Contains(element.Id)).ToArray()
+            : CurrentState.Elements;
         foreach (var window in _overlayCoordinator.Windows)
         {
             window.VisualHost.SetDrawingElements(elements, _renderer, window.Left, window.Top, activePreview: null);
@@ -692,6 +774,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         return ToolMode switch
         {
             OverlayToolMode.Freehand => Cursors.Pen,
+            OverlayToolMode.Eraser => Cursors.Cross,
             OverlayToolMode.Line => Cursors.Cross,
             OverlayToolMode.Arrow => Cursors.UpArrow,
             OverlayToolMode.Rectangle => Cursors.SizeNWSE,

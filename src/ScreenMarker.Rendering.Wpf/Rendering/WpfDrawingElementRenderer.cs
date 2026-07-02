@@ -156,8 +156,15 @@ public sealed class WpfDrawingElementRenderer
             return;
         }
 
-        var geometry = CreateGeometry(points, startIndex, count, originX, originY);
         var pen = CreatePen(style, roundCaps: true);
+        if (count == 1)
+        {
+            var point = ToPoint(points[startIndex], originX, originY);
+            context.DrawEllipse(pen.Brush, null, point, style.Thickness / 2, style.Thickness / 2);
+            return;
+        }
+
+        var geometry = CreateGeometry(points, startIndex, count, originX, originY);
         context.DrawGeometry(null, pen, geometry);
     }
 

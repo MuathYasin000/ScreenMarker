@@ -29,6 +29,7 @@
             <Setter Property="Margin" Value="0,2" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Background" Value="#2F343B" />
             <Setter Property="BorderBrush" Value="#47515E" />
             <Setter Property="BorderThickness" Value="1" />
@@ -69,6 +70,7 @@
             <Setter Property="Margin" Value="2" />
             <Setter Property="BorderBrush" Value="#DDE6EE" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -187,6 +189,26 @@
                                     <Path Data="M14,8 L18,12"
                                           Stroke="#20242A"
                                           StrokeThickness="2" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <Button Style="{StaticResource ToolButtonStyle}"
+                                Command="{Binding EraserCommand}"
+                                ToolTip="Eraser">
+                            <Viewbox Width="24" Height="24">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M5,15 L13,7 C14.2,5.8 16,5.8 17.2,7 L20,9.8 C21.2,11 21.2,12.8 20,14 L13,21 L8,21 Z"
+                                          Fill="#F5F7FA" />
+                                    <Path Data="M9,12 L15,18"
+                                          Stroke="#20242A"
+                                          StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                    <Path Data="M4,21 L15,21"
+                                          Stroke="#F5F7FA"
+                                          StrokeThickness="2.4"
+                                          StrokeStartLineCap="Round" />
                                 </Canvas>
                             </Viewbox>
                         </Button>

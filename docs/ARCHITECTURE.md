@@ -273,6 +273,26 @@ The latest pen-lag fix keeps long in-progress strokes from becoming progressivel
 - Style changes during an active stroke clear committed preview chunks and restart the chunked preview from the current drawing style.
 - Tests guard preview chunk ordering, cleanup, and the controller wiring that keeps the freehand preview chunked.
 
+## Post-Release Eraser Tool Refinement
+
+The latest toolbar/input refinement adds an undoable eraser tool:
+
+- `ToolIds.Eraser`, `ToolRegistry`, `OverlayToolMode.Eraser`, `IOverlayDrawingController.ActivateEraser`, and `MainViewModel.EraserCommand` expose the tool through existing MVVM and settings/shortcut infrastructure.
+- `MainWindow` adds an icon-only eraser button beside the pen button; custom shortcut routing can activate it when the user assigns an eraser shortcut in settings.
+- `DrawingElementHitTester` performs geometry-aware eraser hit testing for freehand strokes, lines, arrows, and rectangle edges while staying in `ScreenMarker.Core`.
+- `RemoveDrawingElementsCommand` removes one or more touched elements as one undoable command and restores erased elements to their original order on undo.
+- `OverlayDrawingController` hides newly erased elements immediately during a drag and commits the batched removal when the mouse is released.
+
+## Post-Release Input Sensitivity Refinement
+
+The latest input refinement makes first key presses and first pointer clicks count more consistently:
+
+- `MainWindow` handles local WPF key messages as a fallback for configured shortcuts when ScreenMarker itself has focus, while the existing native `RegisterHotKey` path remains responsible when other applications are foregrounded.
+- Escape handling closes the expanded settings panel and exits drawing/notebook mode in the same key press, while shortcut-capture text boxes can still record Escape deliberately.
+- Toolbar buttons and color swatches are non-focusable, reducing focus churn after mouse clicks.
+- `OverlayDrawingController` renders the first freehand preview immediately on mouse down instead of waiting for pointer movement.
+- `WpfDrawingElementRenderer` renders one-point freehand strokes as visible round dots, so a single click creates a mark.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:
@@ -283,6 +303,7 @@ The domain model will define immutable or effectively immutable finalized drawin
 - `RectangleElement`
 
 Each element will carry a stable identifier, geometry data, color, thickness, opacity, bounds, and creation metadata where useful. Rendering behavior stays outside domain storage.
+Erased elements are removed through command history rather than mutating rendered WPF visuals directly.
 
 Tool support should be registry-based so future tools can be added without scattering monolithic switches across the application.
 
@@ -297,6 +318,7 @@ The initial renderer will use WPF retained-mode vector rendering:
 - Interactive pointer capture only while drawing.
 - Frozen `StreamGeometry` or equivalent immutable optimized geometry for finalized elements.
 - A separate active-preview visual redrawn in place during pointer movement, with long freehand previews split into retained chunks plus a short live tail.
+- One-point freehand strokes rendered as dots.
 - No continuous rendering loop while idle.
 
 Direct2D interop is not part of the initial architecture. It can be reconsidered only if profiling shows WPF retained-mode rendering cannot meet the performance targets.

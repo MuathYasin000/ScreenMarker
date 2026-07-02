@@ -62,6 +62,9 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("<ItemsControl Grid.Row=\"3\"", xaml, StringComparison.Ordinal);
         Assert.Contains("<WrapPanel Grid.Row=\"4\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding ThicknessPalette}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("EraserCommand", xaml, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"Eraser\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"Focusable\" Value=\"False\" />", xaml, StringComparison.Ordinal);
         Assert.Contains("ThicknessCommand", xaml, StringComparison.Ordinal);
         Assert.Contains("StrokeThickness=\"{Binding Thickness}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("MinimizePanelCommand", xaml, StringComparison.Ordinal);
@@ -124,6 +127,38 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("DrawStrokePreviewSegment", controller, StringComparison.Ordinal);
         Assert.Contains("RenderStrokePreviewSegment", renderer, StringComparison.Ordinal);
         Assert.Contains("AppendActivePreviewChunk", host, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InputSensitivity_UsesLocalShortcutFallbackAndSinglePointDots()
+    {
+        var root = FindRepositoryRoot();
+        var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml.cs"));
+        var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
+        var renderer = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs"));
+
+        Assert.Contains("TryHandleLocalKeyboardMessage", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("TryFindActionForGesture", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("_drawingController.ExitDrawingMode();", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("RenderPreview(window)", controller, StringComparison.Ordinal);
+        Assert.Contains("DrawEllipse", renderer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EraserTool_IsRegisteredAndRoutedToController()
+    {
+        var root = FindRepositoryRoot();
+        var toolIds = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Core/Tools/ToolIds.cs"));
+        var registry = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Core/Tools/ToolRegistry.cs"));
+        var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
+        var viewModel = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/ViewModels/MainViewModel.cs"));
+        var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml.cs"));
+
+        Assert.Contains("Eraser = \"eraser\"", toolIds, StringComparison.Ordinal);
+        Assert.Contains("ToolIds.Eraser", registry, StringComparison.Ordinal);
+        Assert.Contains("ActivateEraser", controller, StringComparison.Ordinal);
+        Assert.Contains("EraserCommand", viewModel, StringComparison.Ordinal);
+        Assert.Contains("case ToolIds.Eraser", mainWindow, StringComparison.Ordinal);
     }
 
     private static string FindRepositoryRoot()

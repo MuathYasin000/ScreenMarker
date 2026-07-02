@@ -32,6 +32,8 @@ public interface IOverlayDrawingController : IDisposable
 
     void ActivateFreehand();
 
+    void ActivateEraser();
+
     void ActivateLine();
 
     void ActivateArrow();

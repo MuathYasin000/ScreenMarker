@@ -2301,3 +2301,111 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Eraser Tool And Input Sensitivity
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `dd0d7df Chunk freehand preview for smoother pen drawing`
+- User-requested changes:
+  - Add an eraser button.
+  - Make actions more sensitive so Escape, `Alt+C`, color keys, and a single pen click count the first time.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/ViewModels/MainViewModel.cs`
+- `src/ScreenMarker.Core/Drawing/CanvasRect.cs`
+- `src/ScreenMarker.Core/Drawing/DrawingElementHitTester.cs`
+- `src/ScreenMarker.Core/History/DrawingCanvasState.cs`
+- `src/ScreenMarker.Core/History/RemoveDrawingElementsCommand.cs`
+- `src/ScreenMarker.Core/Tools/ToolIds.cs`
+- `src/ScreenMarker.Core/Tools/ToolRegistry.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayToolMode.cs`
+- `src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs`
+- `tests/ScreenMarker.Core.Tests/CanvasRectTests.cs`
+- `tests/ScreenMarker.Core.Tests/CommandHistoryTests.cs`
+- `tests/ScreenMarker.Core.Tests/DrawingElementHitTesterTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/WpfDrawingElementRendererTests.cs`
+
+### Implementation Summary
+
+- Added an Eraser toolbar button with an icon beside the Pen tool.
+- Added `ToolIds.Eraser`, `OverlayToolMode.Eraser`, `IOverlayDrawingController.ActivateEraser`, and `MainViewModel.EraserCommand`.
+- Added `DrawingElementHitTester` for geometry-aware hit testing of freehand strokes, lines, arrows, and rectangle edges.
+- Added `RemoveDrawingElementsCommand` so one eraser drag removes all touched elements as one undoable action and restores original drawing order on undo.
+- Updated `OverlayDrawingController` so eraser drags hide touched elements immediately and commit the erase on mouse-up.
+- Made single-click pen marks visible by rendering one-point freehand strokes as dots.
+- Rendered the first freehand preview immediately on mouse-down so the user does not need to move the pointer before seeing the mark.
+- Added local WPF keyboard fallback handling for configured shortcuts while ScreenMarker has focus, complementing the existing native global-hotkey path for other foreground applications.
+- Changed Escape handling so one press closes expanded settings and exits drawing/notebook mode, except while a shortcut-capture field is intentionally recording Escape.
+- Made toolbar buttons and color swatches non-focusable to reduce keyboard focus churn after clicks.
+- Updated README, architecture, testing, manual checklist, and progress documentation.
+
+### Commands Executed
+
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `dd0d7df Chunk freehand preview for smoother pen drawing`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, toolbar/view-model/controller/history/drawing code, and relevant tests.
+- `rg -n "OverlayToolMode|ActivateFreehand|ActivateLine|ActivateArrow|ActivateRectangle|ToolCommand|PenCommand|LineCommand|RectangleCommand|ClearCommand|UndoCommand|Tool buttons|ToolButton|DrawingCanvasState|IDrawingCommand|ClearCanvasCommand|AddDrawingElementCommand|Remove|Elements" src tests docs README.md -g '!bin/**' -g '!obj/**'`
+  - Result: identified the toolbar, tool registry, controller, drawing-state, and command-history integration points.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after eraser implementation: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result after eraser implementation: succeeded; 87 passed, 0 failed, 0 skipped.
+- `rg -n "OnHotkeyPressed|OnKeyDown|KeyDown|TrySelectColorShortcut|Escape|Clear\\(|CancelActiveAction|OnMouseLeftButtonDown|OnMouseLeftButtonUp|FinalizeActiveStroke|Freehand|WM_HOTKEY|ComponentDispatcher|ThreadFilterMessage|ColorCommand|TrySetPaletteColor" src tests -g '!bin/**' -g '!obj/**'`
+  - Result: identified Escape/key fallback, color-key handling, global-hotkey routing, and one-click freehand rendering as the sensitivity paths.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after sensitivity implementation: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result after sensitivity implementation: succeeded; 89 passed, 0 failed, 0 skipped.
+- Repo-local `ScreenMarker.exe` cleanup command using `Get-CimInstance Win32_Process`
+  - Result: stopped one stale published process under this repository before release verification.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 89 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- Eraser button: complete through the toolbar icon button and MVVM command.
+- Eraser behavior: complete through geometry-aware hit testing, immediate visual removal during drag, and one undoable erase action per drag.
+- Escape sensitivity: improved so one press closes settings and exits drawing/notebook mode.
+- `Alt+C` and configured shortcut sensitivity: improved through local WPF shortcut fallback while preserving native global hotkeys.
+- Color shortcut sensitivity: improved by non-focusable toolbar controls and local key fallback.
+- Single-click drawing: complete through immediate freehand preview on mouse-down and one-point dot rendering.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

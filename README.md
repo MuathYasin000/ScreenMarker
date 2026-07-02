@@ -4,9 +4,9 @@ ScreenMarker is planned as a Windows 11 screen-annotation application that runs 
 
 ## Current Status
 
-This repository is at Phase 12: packaging and release. The app can show transparent overlays, draw freehand strokes, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from the docked side panel, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, cleanly detach overlay input resources during shutdown, and publish a self-contained portable `win-x64` executable with release verification.
+This repository is at Phase 12: packaging and release. The app can show transparent overlays, draw freehand strokes, erase existing annotations, drag lines/arrows/rectangles with live previews, undo/redo, clear drawings, register configurable global shortcuts on interactive launch, toggle an opaque ruled-paper notebook background across all overlay monitors, run from the notification area, launch minimized, enforce a single instance, synchronize per-user Windows startup registration from settings, edit persisted settings from the docked side panel, log lightweight startup diagnostics when enabled, refresh overlays after display changes and system resume, cleanly detach overlay input resources during shutdown, and publish a self-contained portable `win-x64` executable with release verification.
 
-All planned implementation phases are complete. The main control surface is a fixed, non-scrollable docked side toolbar with icon buttons for tools and quick color swatches arranged in compact two-column groups. Its settings button expands an integrated settings panel instead of opening a separate window. Its hide button removes the panel from the screen and leaves ScreenMarker available from the notification area. Selecting a drawing tool activates a transparent input shield so annotations can be drawn directly over the desktop and normal applications without entering notebook mode, while the toolbar stays accessible above the overlay. Global shortcuts are registered on the UI thread message queue so configured actions such as `Alt+D` for Pen and `Alt+C` for Clear work even when another application is foregrounded. High-load drawing favors smoothness over minimum memory use by caching frozen pens/brushes, batching finalized annotations into retained visual layers, and chunking in-progress pen previews so only a short live tail redraws while dragging. Installer generation is wired through WiX and is skipped with a prerequisite report on machines where the `wix` command is not installed.
+All planned implementation phases are complete. The main control surface is a fixed, non-scrollable docked side toolbar with icon buttons for tools and quick color swatches arranged in compact two-column groups. Its settings button expands an integrated settings panel instead of opening a separate window. Its hide button removes the panel from the screen and leaves ScreenMarker available from the notification area. Selecting a drawing tool activates a transparent input shield so annotations can be drawn directly over the desktop and normal applications without entering notebook mode, while the toolbar stays accessible above the overlay. Global shortcuts are registered on the UI thread message queue so configured actions such as `Alt+D` for Pen and `Alt+C` for Clear work even when another application is foregrounded, with a local WPF key fallback when ScreenMarker itself has focus. High-load drawing favors smoothness over minimum memory use by caching frozen pens/brushes, batching finalized annotations into retained visual layers, and chunking in-progress pen previews so only a short live tail redraws while dragging. Installer generation is wired through WiX and is skipped with a prerequisite report on machines where the `wix` command is not installed.
 
 ## Repository Discovery Snapshot
 
@@ -124,14 +124,16 @@ Toolbar and shortcuts:
 - The Settings button expands the side panel with General, Drawing, Shortcuts, and System settings.
 - The toolbar hide button removes the panel from the screen and keeps the app running in the notification area.
 - The side toolbar remains usable while a drawing tool is active.
-- Tool buttons expose Pen, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.
+- Tool buttons expose Pen, Eraser, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.
 - Four quick pen-thickness buttons show their stroke width directly in the icon and update the active drawing thickness.
 - Default global tool shortcuts include `Alt+D` Pen, `Alt+S` Line, `Alt+A` Arrow, `Alt+X` Rectangle, `Alt+V` Notebook, `Alt+C` Clear, `Alt+F` Undo, and `Alt+Z` Redo.
 - Number keys `1` through `9` select the quick colors while drawing or while the toolbar has focus.
-- `Escape` exits drawing/notebook mode immediately.
+- `Escape` closes expanded settings and exits drawing/notebook mode in one press, except while editing a shortcut capture field.
 - Active drawing/notebook mode acts as an input shield: the transparent overlay receives pointer input for drawing instead of letting clicks pass through to apps underneath. Desktop drawing does not require notebook mode, and video or other running content continues to play.
 - Active drawing previews use the configured active frame-rate limit, which defaults to 144 FPS. Freehand pen previews commit older points into retained preview chunks and redraw only a short live tail while dragging.
-- The mouse cursor changes by active tool: pen/notebook, line/arrow aim cursor, and rectangle drag cursor.
+- A single pen click creates a visible dot without requiring pointer movement.
+- The eraser tool removes touched annotations directly on the overlay; one drag is committed as one undoable erase action.
+- The mouse cursor changes by active tool: pen/notebook, eraser/line aim cursor, arrow aim cursor, and rectangle drag cursor.
 
 Portable publishing:
 

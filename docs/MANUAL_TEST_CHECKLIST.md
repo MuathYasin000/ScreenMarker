@@ -44,18 +44,22 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Toolbar hide button removes the panel from the screen and leaves the app available from the notification area.
 - [ ] Toolbar remains clickable while an overlay drawing tool or notebook mode is active.
 - [ ] Tool icons activate the expected drawing modes.
+- [ ] Eraser icon activates eraser mode.
 - [ ] Undo and redo icons render as centered mirrored curved arrows.
 - [ ] Color swatches update the active drawing color.
 - [ ] Four pen-thickness buttons update the active drawing thickness and their icons visibly match their thickness.
 - [ ] Number keys `1` through `9` update the active drawing color while drawing.
+- [ ] Number keys update color on the first press after using toolbar buttons.
 
 ## Drawing Tools
 
 - [ ] Freehand pen draws smoothly with mouse.
+- [ ] A single pen click creates a visible dot without needing pointer movement.
 - [ ] Freehand pen draws with stylus where available.
 - [ ] Line tool previews and finalizes.
 - [ ] Arrow tool previews and finalizes.
 - [ ] Rectangle tool previews and finalizes when dragged in every direction.
+- [ ] Eraser removes touched pen, line, arrow, and rectangle annotations.
 - [ ] Tool switching through shortcuts is responsive.
 - [ ] Canceled previews do not enter history.
 
@@ -72,6 +76,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Each line is one undoable action.
 - [ ] Each arrow is one undoable action.
 - [ ] Each rectangle is one undoable action.
+- [ ] One eraser drag is one undoable action.
 - [ ] Redo restores the most recently undone action.
 - [ ] A new action after undo clears redo.
 - [ ] Clear removes drawings immediately.
@@ -82,10 +87,12 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Default shortcuts register.
 - [ ] `Alt+D` selects Pen while another application is foregrounded.
 - [ ] `Alt+C` clears drawings while another application is foregrounded.
+- [ ] `Alt+C` clears on the first press after drawing, erasing, or using the toolbar.
 - [ ] Shortcut changes apply without restart.
 - [ ] Internal shortcut conflicts are rejected.
 - [ ] External registration failures are reported clearly without disabling shortcuts that registered successfully.
 - [ ] Escape works while overlay drawing is active.
+- [ ] Escape closes expanded settings and exits drawing/notebook mode in one press.
 - [ ] Unrelated keyboard input is not swallowed.
 
 ## Settings

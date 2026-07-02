@@ -307,6 +307,8 @@ The toolbar/input refinement adds tests for:
 - Preview frame-rate wiring checks that keep the default at 144 FPS and apply the persisted rendering setting at startup and after settings saves.
 - Stable active-preview checks that redraw preview content into the same retained visual without changing the visual child count on every frame.
 - Chunked freehand-preview checks that keep retained preview chunks below the live tail and prevent the controller from returning to whole-stroke redraws on every pen frame.
+- Eraser checks for geometry hit testing, undoable removal with order restoration, toolbar button wiring, and controller routing.
+- Input-sensitivity checks for local shortcut fallback wiring, non-focusable toolbar buttons, immediate first freehand preview, and visible one-point pen dots.
 
 The verification run passed:
 
@@ -314,4 +316,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 80 passed, 0 failed, 0 skipped.
+Result: 89 passed, 0 failed, 0 skipped.

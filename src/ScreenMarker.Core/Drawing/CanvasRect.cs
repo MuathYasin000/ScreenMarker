@@ -69,6 +69,35 @@ public readonly record struct CanvasRect(double X, double Y, double Width, doubl
         return new CanvasRect(X - amount, Y - amount, Width + (amount * 2), Height + (amount * 2));
     }
 
+    public bool Contains(CanvasPoint point)
+    {
+        var normalized = Normalize();
+        if (normalized.IsEmpty)
+        {
+            return false;
+        }
+
+        return point.X >= normalized.Left
+            && point.X <= normalized.Right
+            && point.Y >= normalized.Top
+            && point.Y <= normalized.Bottom;
+    }
+
+    public bool Intersects(CanvasRect other)
+    {
+        var first = Normalize();
+        var second = other.Normalize();
+        if (first.IsEmpty || second.IsEmpty)
+        {
+            return false;
+        }
+
+        return first.Left <= second.Right
+            && first.Right >= second.Left
+            && first.Top <= second.Bottom
+            && first.Bottom >= second.Top;
+    }
+
     public CanvasRect Union(CanvasRect other)
     {
         if (IsEmpty)

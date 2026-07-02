@@ -102,6 +102,30 @@ public sealed class CommandHistoryTests
         Assert.Equal([first.Id, second.Id], history.CurrentState.Elements.Select(element => element.Id));
     }
 
+    [Fact]
+    public void RemoveDrawingElements_IsUndoableAndRestoresOriginalOrder()
+    {
+        var history = new CommandHistory(maximumUndoActions: 10);
+        var first = CreateLine();
+        var second = CreateLine();
+        var third = CreateLine();
+        history.Execute(new AddDrawingElementCommand(first));
+        history.Execute(new AddDrawingElementCommand(second));
+        history.Execute(new AddDrawingElementCommand(third));
+
+        history.Execute(RemoveDrawingElementsCommand.FromElementIds(history.CurrentState, [second.Id]));
+
+        Assert.Equal([first.Id, third.Id], history.CurrentState.Elements.Select(element => element.Id));
+
+        history.Undo();
+
+        Assert.Equal([first.Id, second.Id, third.Id], history.CurrentState.Elements.Select(element => element.Id));
+
+        history.Redo();
+
+        Assert.Equal([first.Id, third.Id], history.CurrentState.Elements.Select(element => element.Id));
+    }
+
     private static LineElement CreateLine()
     {
         return new LineElement(
