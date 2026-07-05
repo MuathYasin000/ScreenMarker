@@ -20,7 +20,10 @@ public sealed class ReleaseLayoutTests
             "installer/ScreenMarker.wxs",
             "installer/README.md",
             "src/ScreenMarker.App/Assets/ScreenMarker.ico",
+            "src/ScreenMarker.Rendering.Wpf/Assets/Arrow.cur",
             "src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur",
+            "src/ScreenMarker.Rendering.Wpf/Assets/Line.cur",
+            "src/ScreenMarker.Rendering.Wpf/Assets/Rectangle.cur",
         };
 
         foreach (var relativePath in requiredFiles)
@@ -73,22 +76,40 @@ public sealed class ReleaseLayoutTests
     }
 
     [Fact]
-    public void EraserCursor_IsEmbeddedAndUsesEraserHotspot()
+    public void ToolCursors_AreEmbeddedAndUseExpectedHotspots()
     {
         var root = FindRepositoryRoot();
-        var cursorPath = Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur");
-        var cursorBytes = File.ReadAllBytes(cursorPath);
+        var expectedCursors = new Dictionary<string, (ushort HotspotX, ushort HotspotY)>
+        {
+            ["Arrow.cur"] = (4, 26),
+            ["Eraser.cur"] = (5, 25),
+            ["Line.cur"] = (5, 26),
+            ["Rectangle.cur"] = (7, 24),
+        };
         var project = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/ScreenMarker.Rendering.Wpf.csproj"));
         var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
 
-        Assert.Equal(0, ReadUInt16(cursorBytes, offset: 0));
-        Assert.Equal(2, ReadUInt16(cursorBytes, offset: 2));
-        Assert.Equal(1, ReadUInt16(cursorBytes, offset: 4));
-        Assert.Equal(5, ReadUInt16(cursorBytes, offset: 10));
-        Assert.Equal(25, ReadUInt16(cursorBytes, offset: 12));
-        Assert.Contains("EmbeddedResource Include=\"Assets\\Eraser.cur\"", project, StringComparison.Ordinal);
+        foreach (var (fileName, hotspot) in expectedCursors)
+        {
+            var cursorPath = Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Assets", fileName);
+            var cursorBytes = File.ReadAllBytes(cursorPath);
+
+            Assert.Equal(0, ReadUInt16(cursorBytes, offset: 0));
+            Assert.Equal(2, ReadUInt16(cursorBytes, offset: 2));
+            Assert.Equal(1, ReadUInt16(cursorBytes, offset: 4));
+            Assert.Equal(hotspot.HotspotX, ReadUInt16(cursorBytes, offset: 10));
+            Assert.Equal(hotspot.HotspotY, ReadUInt16(cursorBytes, offset: 12));
+        }
+
+        Assert.Contains("EmbeddedResource Include=\"Assets\\*.cur\"", project, StringComparison.Ordinal);
         Assert.Contains("EraserCursorResourceName", controller, StringComparison.Ordinal);
-        Assert.Contains("OverlayToolMode.Eraser => CreateEraserCursor()", controller, StringComparison.Ordinal);
+        Assert.Contains("LineCursorResourceName", controller, StringComparison.Ordinal);
+        Assert.Contains("ArrowCursorResourceName", controller, StringComparison.Ordinal);
+        Assert.Contains("RectangleCursorResourceName", controller, StringComparison.Ordinal);
+        Assert.Contains("OverlayToolMode.Eraser => EraserCursor.Value", controller, StringComparison.Ordinal);
+        Assert.Contains("OverlayToolMode.Line => LineCursor.Value", controller, StringComparison.Ordinal);
+        Assert.Contains("OverlayToolMode.Arrow => ArrowCursor.Value", controller, StringComparison.Ordinal);
+        Assert.Contains("OverlayToolMode.Rectangle => RectangleCursor.Value", controller, StringComparison.Ordinal);
     }
 
     [Fact]

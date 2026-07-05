@@ -311,6 +311,7 @@ The toolbar/input refinement adds tests for:
 - Input-sensitivity checks for local shortcut fallback wiring, non-focusable toolbar buttons, immediate first freehand preview, and visible one-point pen dots.
 - Mouse-wheel thickness checks for controller clamp behavior plus toolbar and overlay event routing.
 - Eraser shortcut and cursor checks for the `Alt+E` default, safe settings migration, global hotkey registration, embedded cursor loading, and icon/cursor release asset layout.
+- Visual asset checks for the multi-size drawing-tool caddy app icon and colorful custom eraser, line, arrow, and rectangle/shape cursors.
 
 The verification run passed:
 

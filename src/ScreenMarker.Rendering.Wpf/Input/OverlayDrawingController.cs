@@ -26,6 +26,14 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const double MouseWheelThicknessStep = 1;
     private const double EraserRadius = 12;
     private const string EraserCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Eraser.cur";
+    private const string LineCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Line.cur";
+    private const string ArrowCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Arrow.cur";
+    private const string RectangleCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Rectangle.cur";
+
+    private static readonly Lazy<Cursor> EraserCursor = new(() => LoadCursorResource(EraserCursorResourceName, Cursors.Cross));
+    private static readonly Lazy<Cursor> LineCursor = new(() => LoadCursorResource(LineCursorResourceName, Cursors.Cross));
+    private static readonly Lazy<Cursor> ArrowCursor = new(() => LoadCursorResource(ArrowCursorResourceName, Cursors.UpArrow));
+    private static readonly Lazy<Cursor> RectangleCursor = new(() => LoadCursorResource(RectangleCursorResourceName, Cursors.SizeNWSE));
 
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
@@ -816,29 +824,33 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         return ToolMode switch
         {
             OverlayToolMode.Freehand => Cursors.Pen,
-            OverlayToolMode.Eraser => CreateEraserCursor(),
-            OverlayToolMode.Line => Cursors.Cross,
-            OverlayToolMode.Arrow => Cursors.UpArrow,
-            OverlayToolMode.Rectangle => Cursors.SizeNWSE,
+            OverlayToolMode.Eraser => EraserCursor.Value,
+            OverlayToolMode.Line => LineCursor.Value,
+            OverlayToolMode.Arrow => ArrowCursor.Value,
+            OverlayToolMode.Rectangle => RectangleCursor.Value,
             _ when IsNotebookModeEnabled => Cursors.Pen,
             _ => Cursors.Arrow,
         };
     }
 
-    private static Cursor CreateEraserCursor()
+    private static Cursor LoadCursorResource(string resourceName, Cursor fallback)
     {
         try
         {
-            using var stream = typeof(OverlayDrawingController).Assembly.GetManifestResourceStream(EraserCursorResourceName);
-            return stream is null ? Cursors.Cross : new Cursor(stream);
+            using var stream = typeof(OverlayDrawingController).Assembly.GetManifestResourceStream(resourceName);
+            return stream is null ? fallback : new Cursor(stream);
         }
         catch (IOException)
         {
-            return Cursors.Cross;
+            return fallback;
         }
         catch (NotSupportedException)
         {
-            return Cursors.Cross;
+            return fallback;
+        }
+        catch (ArgumentException)
+        {
+            return fallback;
         }
     }
 

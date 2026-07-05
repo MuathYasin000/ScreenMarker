@@ -31,15 +31,25 @@ public sealed class OverlayDrawingControllerTests
     }
 
     [Fact]
-    public void EraserCursorResource_CanLoadAsWpfCursor()
+    public void ToolCursorResources_CanLoadAsWpfCursors()
     {
         RunOnStaThread(() =>
         {
-            using var stream = typeof(OverlayDrawingController).Assembly.GetManifestResourceStream(
-                "ScreenMarker.Rendering.Wpf.Assets.Eraser.cur");
+            var resourceNames = new[]
+            {
+                "ScreenMarker.Rendering.Wpf.Assets.Arrow.cur",
+                "ScreenMarker.Rendering.Wpf.Assets.Eraser.cur",
+                "ScreenMarker.Rendering.Wpf.Assets.Line.cur",
+                "ScreenMarker.Rendering.Wpf.Assets.Rectangle.cur",
+            };
 
-            Assert.NotNull(stream);
-            Assert.NotNull(new Cursor(stream));
+            foreach (var resourceName in resourceNames)
+            {
+                using var stream = typeof(OverlayDrawingController).Assembly.GetManifestResourceStream(resourceName);
+
+                Assert.NotNull(stream);
+                Assert.NotNull(new Cursor(stream));
+            }
         });
     }
 

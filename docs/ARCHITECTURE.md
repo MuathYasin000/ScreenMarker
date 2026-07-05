@@ -308,7 +308,16 @@ The latest eraser-focused refinement keeps shortcut, cursor, and release assets 
 
 - `AppSettings.CreateDefaultShortcuts` assigns `Alt+E` to `ToolIds.Eraser`, and `SettingsMigrationService` backfills missing default shortcuts into older settings files when the default gesture is not already claimed.
 - `OverlayDrawingController` loads an embedded `Assets/Eraser.cur` resource for eraser mode instead of reusing the generic crosshair cursor; the cursor falls back to the crosshair if the resource cannot be loaded.
-- The committed `ScreenMarker.ico` application icon is a multi-size smiley-bin icon and remains the single source for the executable icon and development tray icon.
+- The committed `ScreenMarker.ico` application icon remains the single source for the executable icon and development tray icon.
+
+## Post-Release Visual Asset Polish
+
+The latest visual refinement makes the tool identity more polished without changing drawing behavior:
+
+- `ScreenMarker.ico` is now a multi-size professional drawing-tool caddy icon with pens, brush/marker details, a pen-nib emblem, and colored drawing strokes instead of a trash-can-like silhouette.
+- `OverlayDrawingController` routes eraser, line, arrow, and rectangle modes through embedded `.cur` resources with stock WPF cursor fallbacks.
+- `ScreenMarker.Rendering.Wpf` embeds all cursor assets under `Assets/*.cur`, so cursor resources stay packaged with the rendering assembly.
+- `Eraser.cur`, `Line.cur`, `Arrow.cur`, and `Rectangle.cur` use colorful tool-specific artwork and explicit hotspots for precise overlay drawing.
 
 ## Drawing Model
 

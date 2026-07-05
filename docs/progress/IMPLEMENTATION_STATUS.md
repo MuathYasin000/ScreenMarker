@@ -2612,3 +2612,111 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Professional Icon And Colorful Tool Cursors
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `96608e5 Add eraser shortcut cursor and smiley bin icon`
+- .NET SDK: `10.0.301`
+- User-requested changes:
+  - Replace the executable icon because the prior icon looked like a trash can.
+  - Make the new icon a detailed, professional drawing-themed bin/caddy.
+  - Make the eraser cursor more colorful.
+  - Make the line, arrow, and shape cursor icons more colorful and polished.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/RELEASE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/Assets/ScreenMarker.ico`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Arrow.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Line.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Rectangle.cur`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/ScreenMarker.Rendering.Wpf.csproj`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayDrawingControllerTests.cs`
+
+### Implementation Summary
+
+- Replaced `ScreenMarker.ico` with a multi-size professional drawing-tool caddy icon containing pens, brush/marker details, a pen-nib emblem, and colorful drawing strokes instead of a trash-can-like silhouette.
+- Regenerated `Eraser.cur` with a brighter, more colorful eraser design.
+- Added new embedded `Line.cur`, `Arrow.cur`, and `Rectangle.cur` tool cursors; the rectangle cursor includes a small colorful shape/triangle accent for the requested shape-tool feel.
+- Updated `ScreenMarker.Rendering.Wpf.csproj` to embed all cursor files under `Assets/*.cur`.
+- Refactored `OverlayDrawingController` cursor loading through cached `Lazy<Cursor>` resources with stock WPF fallbacks for eraser, line, arrow, and rectangle modes.
+- Added release-layout coverage for all cursor files, hotspots, wildcard embedding, and source routing.
+- Updated WPF rendering tests so all four cursor resources must load as WPF cursors.
+- Updated README, architecture, release, testing, manual checklist, and implementation status documentation.
+
+### Commands Executed
+
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, testing/manual/release docs, current cursor/icon code, project files, and relevant tests.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `96608e5 Add eraser shortcut cursor and smiley bin icon`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `python --version`
+  - Result: `Python 3.13.14`.
+- Dependency-free Python asset generation script for icon and cursors
+  - Result: wrote `ScreenMarker.ico`, `Eraser.cur`, `Line.cur`, `Arrow.cur`, `Rectangle.cur`, and ignored preview PNGs under `artifacts/logs/`.
+- `view_image` preview inspection
+  - Result: inspected the generated icon and cursor preview PNGs; refined the app icon to remove the old smiley/trash-can-like read and use a professional drawing-tool caddy design.
+- `Add-Type -AssemblyName System.Drawing` icon load check
+  - Result: `System.Drawing.Icon` loaded `ScreenMarker.ico`.
+- Cursor header check with `ReadAllBytes`
+  - Result: all four `.cur` files reported cursor type `2`, count `1`, and expected hotspots: Arrow `4,26`, Eraser `5,25`, Line `5,26`, Rectangle `7,24`.
+- `rg -n "smiley-bin|trash|EraserCursorResource|CreateEraserCursor|Assets\\Eraser.cur|OverlayToolMode.Line => Cursors|OverlayToolMode.Arrow => Cursors|OverlayToolMode.Rectangle => Cursors" README.md docs src tests -g '!bin/**' -g '!obj/**'`
+  - Result: identified the historical status entry and confirmed current cursor modes no longer route through stock cursor switches.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result: succeeded with 0 warnings and 0 errors.
+- `git diff --check`
+  - Intermediate result: no whitespace errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result: succeeded; 96 passed, 0 failed, 0 skipped.
+- Repo-local `ScreenMarker.exe` cleanup command using `Get-CimInstance Win32_Process`
+  - Result: stopped one stale published process under this repository before release verification.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 96 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- EXE icon no longer looks like a trash can: complete through the new drawing-tool caddy icon.
+- EXE icon is detailed and professional: complete through the multi-size caddy/tool/stroke composition.
+- Eraser cursor is more colorful: complete through regenerated `Eraser.cur`.
+- Line cursor is more colorful and polished: complete through new `Line.cur` and routing.
+- Arrow cursor is more colorful and polished: complete through new `Arrow.cur` and routing.
+- Shape/rectangle cursor is more colorful and polished: complete through new `Rectangle.cur` and routing.
+- Cursor hotspots remain precise: complete through release-layout hotspot coverage.
+- Native/resource cleanup boundaries preserved: complete; no new hooks, timers, hotkeys, windows, or disposable native resources were introduced.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

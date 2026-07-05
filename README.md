@@ -134,7 +134,7 @@ Toolbar and shortcuts:
 - Active drawing previews use the configured active frame-rate limit, which defaults to 144 FPS. Freehand pen previews commit older points into retained preview chunks and redraw only a short live tail while dragging.
 - A single pen click creates a visible dot without requiring pointer movement.
 - The eraser tool removes touched annotations directly on the overlay; one drag is committed as one undoable erase action.
-- The mouse cursor changes by active tool: pen/notebook, eraser cursor, line aim cursor, arrow aim cursor, and rectangle drag cursor.
+- The mouse cursor changes by active tool: pen/notebook, colorful eraser cursor, colorful line cursor, colorful arrow cursor, and colorful rectangle/shape cursor.
 
 Portable publishing:
 
