@@ -1,3 +1,6 @@
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System.Windows.Input;
 using ScreenMarker.Rendering.Wpf.Input;
 using ScreenMarker.Rendering.Wpf.Notebook;
 using ScreenMarker.Rendering.Wpf.Overlay;
@@ -27,12 +30,50 @@ public sealed class OverlayDrawingControllerTests
         Assert.Equal(96, maximum);
     }
 
+    [Fact]
+    public void EraserCursorResource_CanLoadAsWpfCursor()
+    {
+        RunOnStaThread(() =>
+        {
+            using var stream = typeof(OverlayDrawingController).Assembly.GetManifestResourceStream(
+                "ScreenMarker.Rendering.Wpf.Assets.Eraser.cur");
+
+            Assert.NotNull(stream);
+            Assert.NotNull(new Cursor(stream));
+        });
+    }
+
     private static OverlayDrawingController CreateController()
     {
         return new OverlayDrawingController(
             new EmptyOverlayCoordinator(),
             new WpfDrawingElementRenderer(),
             NotebookThemeRegistry.CreateDefault());
+    }
+
+    private static void RunOnStaThread(Action action)
+    {
+        Exception? exception = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                exception = ex;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (exception is not null)
+        {
+            ExceptionDispatchInfo.Capture(exception).Throw();
+        }
     }
 
     private sealed class EmptyOverlayCoordinator : IOverlayCoordinator

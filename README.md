@@ -127,14 +127,14 @@ Toolbar and shortcuts:
 - Tool buttons expose Pen, Eraser, Line, Arrow, Rectangle, Notebook, Undo, Redo, Clear, Settings, and Exit.
 - Four quick pen-thickness buttons show their stroke width directly in the icon and update the active drawing thickness.
 - Mouse wheel up/down adjusts the active pen thickness while drawing on the overlay or while the toolbar has focus.
-- Default global tool shortcuts include `Alt+D` Pen, `Alt+S` Line, `Alt+A` Arrow, `Alt+X` Rectangle, `Alt+V` Notebook, `Alt+C` Clear, `Alt+F` Undo, and `Alt+Z` Redo.
+- Default global tool shortcuts include `Alt+D` Pen, `Alt+E` Eraser, `Alt+S` Line, `Alt+A` Arrow, `Alt+X` Rectangle, `Alt+V` Notebook, `Alt+C` Clear, `Alt+F` Undo, and `Alt+Z` Redo.
 - Number keys `1` through `9` select the quick colors while drawing or while the toolbar has focus.
 - `Escape` closes expanded settings and exits drawing/notebook mode in one press, except while editing a shortcut capture field.
 - Active drawing/notebook mode acts as an input shield: the transparent overlay receives pointer input for drawing instead of letting clicks pass through to apps underneath. Desktop drawing does not require notebook mode, and video or other running content continues to play.
 - Active drawing previews use the configured active frame-rate limit, which defaults to 144 FPS. Freehand pen previews commit older points into retained preview chunks and redraw only a short live tail while dragging.
 - A single pen click creates a visible dot without requiring pointer movement.
 - The eraser tool removes touched annotations directly on the overlay; one drag is committed as one undoable erase action.
-- The mouse cursor changes by active tool: pen/notebook, eraser/line aim cursor, arrow aim cursor, and rectangle drag cursor.
+- The mouse cursor changes by active tool: pen/notebook, eraser cursor, line aim cursor, arrow aim cursor, and rectangle drag cursor.
 
 Portable publishing:
 

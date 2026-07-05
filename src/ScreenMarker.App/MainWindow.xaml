@@ -195,7 +195,7 @@
 
                         <Button Style="{StaticResource ToolButtonStyle}"
                                 Command="{Binding EraserCommand}"
-                                ToolTip="Eraser">
+                                ToolTip="Eraser (Alt+E)">
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="M5,15 L13,7 C14.2,5.8 16,5.8 17.2,7 L20,9.8 C21.2,11 21.2,12.8 20,14 L13,21 L8,21 Z"

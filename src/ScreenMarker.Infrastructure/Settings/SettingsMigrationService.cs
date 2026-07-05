@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ScreenMarker.Core.Hotkeys;
 using ScreenMarker.Core.Settings;
 
 namespace ScreenMarker.Infrastructure.Settings;
@@ -32,6 +33,32 @@ public sealed class SettingsMigrationService
         var settings = node.Deserialize<AppSettings>(_jsonOptions)
             ?? throw new JsonException("Settings JSON did not produce a settings object.");
 
-        return settings with { SchemaVersion = AppSettings.CurrentSchemaVersion };
+        return settings with
+        {
+            SchemaVersion = AppSettings.CurrentSchemaVersion,
+            KeyboardShortcuts = MergeMissingDefaultShortcuts(settings.KeyboardShortcuts),
+        };
+    }
+
+    private static Dictionary<string, HotkeyGesture> MergeMissingDefaultShortcuts(
+        IReadOnlyDictionary<string, HotkeyGesture>? shortcuts)
+    {
+        var normalized = shortcuts is null
+            ? new Dictionary<string, HotkeyGesture>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, HotkeyGesture>(shortcuts, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (actionId, defaultGesture) in AppSettings.CreateDefaultShortcuts())
+        {
+            if (normalized.ContainsKey(actionId)
+                || defaultGesture == HotkeyGesture.None
+                || normalized.Values.Contains(defaultGesture))
+            {
+                continue;
+            }
+
+            normalized[actionId] = defaultGesture;
+        }
+
+        return normalized;
     }
 }

@@ -38,6 +38,8 @@ Release verification confirms the executable exists, metadata is present, settin
 ./scripts/verify-release.ps1
 ```
 
+The executable icon is the committed multi-size smiley-bin icon at `src/ScreenMarker.App/Assets/ScreenMarker.ico`. The development tray icon loads the same asset from build output, while single-file portable builds fall back to the executable associated icon.
+
 ## Installer Strategy
 
 Phase 0 and Phase 12 did not find WiX, Inno Setup, or NSIS command-line tools in PATH.

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using ScreenMarker.Core.Application;
+using ScreenMarker.Core.Hotkeys;
 using ScreenMarker.Core.Settings;
+using ScreenMarker.Core.Tools;
 using ScreenMarker.Infrastructure.Settings;
 using ScreenMarker.Infrastructure.Storage;
 
@@ -55,6 +57,47 @@ public sealed class JsonSettingsStoreTests
 
         Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
         Assert.Equal(5, settings.Appearance.PenThickness);
+    }
+
+    [Fact]
+    public void Migration_AddsMissingEraserShortcutWhenUnclaimed()
+    {
+        var options = SettingsJsonOptions.Create();
+        var migration = new SettingsMigrationService(options);
+        var legacySettings = AppSettings.CreateDefault() with
+        {
+            KeyboardShortcuts = new Dictionary<string, HotkeyGesture>(StringComparer.OrdinalIgnoreCase)
+            {
+                [ToolIds.Freehand] = HotkeyGesture.Parse("Alt+D"),
+                [ToolIds.Line] = HotkeyGesture.Parse("Alt+S"),
+            },
+        };
+        var json = JsonSerializer.Serialize(legacySettings, options);
+
+        var settings = migration.DeserializeAndMigrate(json);
+
+        Assert.Equal("Alt+E", settings.KeyboardShortcuts[ToolIds.Eraser].ToString());
+    }
+
+    [Fact]
+    public void Migration_DoesNotAddEraserShortcutWhenAltEIsAlreadyClaimed()
+    {
+        var options = SettingsJsonOptions.Create();
+        var migration = new SettingsMigrationService(options);
+        var legacySettings = AppSettings.CreateDefault() with
+        {
+            KeyboardShortcuts = new Dictionary<string, HotkeyGesture>(StringComparer.OrdinalIgnoreCase)
+            {
+                [ToolIds.Freehand] = HotkeyGesture.Parse("Alt+D"),
+                [ToolIds.Line] = HotkeyGesture.Parse("Alt+E"),
+            },
+        };
+        var json = JsonSerializer.Serialize(legacySettings, options);
+
+        var settings = migration.DeserializeAndMigrate(json);
+
+        Assert.False(settings.KeyboardShortcuts.ContainsKey(ToolIds.Eraser));
+        Assert.Equal("Alt+E", settings.KeyboardShortcuts[ToolIds.Line].ToString());
     }
 
     private static JsonSettingsStore CreateStore(string root)

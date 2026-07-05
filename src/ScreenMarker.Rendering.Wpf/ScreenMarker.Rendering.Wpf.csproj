@@ -7,4 +7,8 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <ProjectReference Include="..\ScreenMarker.Core\ScreenMarker.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Eraser.cur" />
+  </ItemGroup>
 </Project>

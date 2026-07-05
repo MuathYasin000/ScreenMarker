@@ -33,7 +33,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Active drawing overlay blocks accidental clicks into underlying applications while drawing.
 - [ ] Video or animation underneath continues while drawing overlay receives input.
 - [ ] Escape exits drawing and notebook mode and returns input to Windows.
-- [ ] Mouse cursor changes to match active tool mode.
+- [ ] Mouse cursor changes to match active tool mode, including the custom eraser cursor for Eraser.
 - [ ] Protected content and elevated windows are documented as restricted where applicable.
 
 ## Toolbar
@@ -87,6 +87,7 @@ Use this checklist once the corresponding features exist. Record environment det
 
 - [ ] Default shortcuts register.
 - [ ] `Alt+D` selects Pen while another application is foregrounded.
+- [ ] `Alt+E` selects Eraser while another application is foregrounded.
 - [ ] `Alt+C` clears drawings while another application is foregrounded.
 - [ ] `Alt+C` clears on the first press after drawing, erasing, or using the toolbar.
 - [ ] Shortcut changes apply without restart.
@@ -116,7 +117,7 @@ Use this checklist once the corresponding features exist. Record environment det
 ## Tray
 
 - [ ] Tray icon appears exactly once.
-- [ ] Tray icon uses the ScreenMarker app icon.
+- [ ] Tray icon uses the smiley-bin ScreenMarker app icon.
 - [ ] Left-click restores the control window.
 - [ ] Double-click resumes freehand drawing.
 - [ ] Resume Drawing works from the context menu.
@@ -130,6 +131,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Release build succeeds.
 - [ ] Automated tests pass.
 - [ ] Portable publish succeeds.
+- [ ] Published executable uses the smiley-bin ScreenMarker app icon.
 - [ ] Published executable launches without relying on development output.
 - [ ] Release verification script succeeds.
 - [ ] Installer generation succeeds where WiX tooling is available.

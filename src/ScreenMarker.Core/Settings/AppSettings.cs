@@ -34,6 +34,7 @@ public sealed record AppSettings
         return new Dictionary<string, HotkeyGesture>(StringComparer.OrdinalIgnoreCase)
         {
             [ToolIds.Freehand] = HotkeyGesture.Parse("Alt+D"),
+            [ToolIds.Eraser] = HotkeyGesture.Parse("Alt+E"),
             [ToolIds.Line] = HotkeyGesture.Parse("Alt+S"),
             [ToolIds.Arrow] = HotkeyGesture.Parse("Alt+A"),
             [ToolIds.Rectangle] = HotkeyGesture.Parse("Alt+X"),

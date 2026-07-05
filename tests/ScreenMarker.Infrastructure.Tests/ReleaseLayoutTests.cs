@@ -20,6 +20,7 @@ public sealed class ReleaseLayoutTests
             "installer/ScreenMarker.wxs",
             "installer/README.md",
             "src/ScreenMarker.App/Assets/ScreenMarker.ico",
+            "src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur",
         };
 
         foreach (var relativePath in requiredFiles)
@@ -48,6 +49,49 @@ public sealed class ReleaseLayoutTests
     }
 
     [Fact]
+    public void AppIcon_IsLoadableMultiSizeIcon()
+    {
+        var root = FindRepositoryRoot();
+        var iconPath = Path.Combine(root, "src/ScreenMarker.App/Assets/ScreenMarker.ico");
+        var bytes = File.ReadAllBytes(iconPath);
+        var count = ReadUInt16(bytes, offset: 4);
+        var sizes = Enumerable.Range(0, count)
+            .Select(index =>
+            {
+                var size = bytes[6 + (index * 16)];
+                return size == 0 ? 256 : size;
+            })
+            .ToArray();
+
+        Assert.Equal(0, ReadUInt16(bytes, offset: 0));
+        Assert.Equal(1, ReadUInt16(bytes, offset: 2));
+        Assert.True(count >= 5);
+        Assert.Contains(16, sizes);
+        Assert.Contains(32, sizes);
+        Assert.Contains(48, sizes);
+        Assert.Contains(256, sizes);
+    }
+
+    [Fact]
+    public void EraserCursor_IsEmbeddedAndUsesEraserHotspot()
+    {
+        var root = FindRepositoryRoot();
+        var cursorPath = Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur");
+        var cursorBytes = File.ReadAllBytes(cursorPath);
+        var project = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/ScreenMarker.Rendering.Wpf.csproj"));
+        var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
+
+        Assert.Equal(0, ReadUInt16(cursorBytes, offset: 0));
+        Assert.Equal(2, ReadUInt16(cursorBytes, offset: 2));
+        Assert.Equal(1, ReadUInt16(cursorBytes, offset: 4));
+        Assert.Equal(5, ReadUInt16(cursorBytes, offset: 10));
+        Assert.Equal(25, ReadUInt16(cursorBytes, offset: 12));
+        Assert.Contains("EmbeddedResource Include=\"Assets\\Eraser.cur\"", project, StringComparison.Ordinal);
+        Assert.Contains("EraserCursorResourceName", controller, StringComparison.Ordinal);
+        Assert.Contains("OverlayToolMode.Eraser => CreateEraserCursor()", controller, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ToolbarLayout_IsExpandedNonScrollableAndMinimizesToTray()
     {
         var root = FindRepositoryRoot();
@@ -63,7 +107,7 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("<WrapPanel Grid.Row=\"4\"", xaml, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding ThicknessPalette}\"", xaml, StringComparison.Ordinal);
         Assert.Contains("EraserCommand", xaml, StringComparison.Ordinal);
-        Assert.Contains("ToolTip=\"Eraser\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"Eraser (Alt+E)\"", xaml, StringComparison.Ordinal);
         Assert.Contains("<Setter Property=\"Focusable\" Value=\"False\" />", xaml, StringComparison.Ordinal);
         Assert.Contains("ThicknessCommand", xaml, StringComparison.Ordinal);
         Assert.Contains("StrokeThickness=\"{Binding Thickness}\"", xaml, StringComparison.Ordinal);
@@ -197,5 +241,10 @@ public sealed class ReleaseLayoutTests
         }
 
         throw new InvalidOperationException("Unable to locate repository root from test output path.");
+    }
+
+    private static ushort ReadUInt16(byte[] bytes, int offset)
+    {
+        return BitConverter.ToUInt16(bytes, offset);
     }
 }

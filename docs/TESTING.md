@@ -310,6 +310,7 @@ The toolbar/input refinement adds tests for:
 - Eraser checks for geometry hit testing, undoable removal with order restoration, toolbar button wiring, and controller routing.
 - Input-sensitivity checks for local shortcut fallback wiring, non-focusable toolbar buttons, immediate first freehand preview, and visible one-point pen dots.
 - Mouse-wheel thickness checks for controller clamp behavior plus toolbar and overlay event routing.
+- Eraser shortcut and cursor checks for the `Alt+E` default, safe settings migration, global hotkey registration, embedded cursor loading, and icon/cursor release asset layout.
 
 The verification run passed:
 
@@ -317,4 +318,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 91 passed, 0 failed, 0 skipped.
+Result: 96 passed, 0 failed, 0 skipped.

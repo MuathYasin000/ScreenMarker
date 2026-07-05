@@ -54,6 +54,7 @@ public sealed class GlobalHotkeyServiceTests
         var result = service.ApplyShortcuts(new IntPtr(123), AppSettings.CreateDefaultShortcuts());
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Failures.Select(failure => failure.Message)));
+        Assert.Contains(ToolIds.Eraser, result.RegisteredActionIds);
         Assert.Contains(ToolIds.ExitDrawingMode, result.LocalOnlyActionIds);
         Assert.DoesNotContain(ToolIds.ExitDrawingMode, result.RegisteredActionIds);
     }

@@ -302,6 +302,14 @@ The latest toolbar/input refinement makes pen thickness adjustable from the mous
 - Active freehand and shape previews redraw immediately after a wheel thickness change, while eraser drags keep their fixed hit radius.
 - `MainWindow.OnPreviewMouseWheel` routes wheel changes from the docked toolbar to `MainViewModel.AdjustThicknessFromMouseWheel`, and limits toolbar handling to the toolbar column when settings are expanded.
 
+## Post-Release Eraser Shortcut Cursor And Icon Refinement
+
+The latest eraser-focused refinement keeps shortcut, cursor, and release assets aligned:
+
+- `AppSettings.CreateDefaultShortcuts` assigns `Alt+E` to `ToolIds.Eraser`, and `SettingsMigrationService` backfills missing default shortcuts into older settings files when the default gesture is not already claimed.
+- `OverlayDrawingController` loads an embedded `Assets/Eraser.cur` resource for eraser mode instead of reusing the generic crosshair cursor; the cursor falls back to the crosshair if the resource cannot be loaded.
+- The committed `ScreenMarker.ico` application icon is a multi-size smiley-bin icon and remains the single source for the executable icon and development tray icon.
+
 ## Drawing Model
 
 The domain model will define immutable or effectively immutable finalized drawing elements:

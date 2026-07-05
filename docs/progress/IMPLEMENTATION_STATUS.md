@@ -2500,3 +2500,115 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Eraser Shortcut Cursor And Smiley Bin Icon
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `420bba6 Add mouse wheel pen thickness adjustment`
+- .NET SDK: `10.0.301`
+- User-requested changes:
+  - Fix the `Alt+E` eraser keyboard shortcut.
+  - Change the executable icon to a smiley bin.
+  - Change the mouse cursor to an eraser when the eraser tool is active.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/RELEASE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/Assets/ScreenMarker.ico`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.Core/Settings/AppSettings.cs`
+- `src/ScreenMarker.Infrastructure/Settings/SettingsMigrationService.cs`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/ScreenMarker.Rendering.Wpf.csproj`
+- `tests/ScreenMarker.Core.Tests/AppSettingsValidatorTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/GlobalHotkeyServiceTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/JsonSettingsStoreTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayDrawingControllerTests.cs`
+
+### Implementation Summary
+
+- Added `ToolIds.Eraser` to `AppSettings.CreateDefaultShortcuts` with `Alt+E`.
+- Updated `SettingsMigrationService` to merge missing default shortcuts into older settings files when the default gesture is not already claimed, so existing installs can receive the eraser shortcut without overwriting a custom `Alt+E` assignment.
+- Updated the eraser toolbar tooltip to show `Eraser (Alt+E)`.
+- Added a custom embedded `Assets/Eraser.cur` cursor resource to `ScreenMarker.Rendering.Wpf`.
+- Updated `OverlayDrawingController` so eraser mode loads the embedded eraser cursor, with a crosshair fallback if the resource cannot be loaded.
+- Replaced `Assets/ScreenMarker.ico` with a generated multi-size smiley-bin icon used by the executable and development tray icon.
+- Added automated tests for the `Alt+E` default, migration backfill/conflict behavior, global registration, icon and cursor asset layout, and WPF cursor loading.
+- Updated README, architecture, release, testing, manual checklist, and implementation status documentation.
+
+### Commands Executed
+
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, release/testing/manual docs, shortcut/settings code, overlay cursor code, app project/tray icon code, and relevant tests.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `420bba6 Add mouse wheel pen thickness adjustment`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `rg -n "Eraser|Alt\\+E|Alt\\+D|KeyboardShortcuts|HotkeyGesture|HotkeyKey|ToolIds|Cursor|\\.ico|\\.cur|ApplicationIcon|ScreenMarker.ico|CopyToOutputDirectory|Shortcut" src tests docs README.md installer scripts -g '!bin/**' -g '!obj/**'`
+  - Result: identified missing eraser default shortcut, app icon wiring, tray icon loading, and cursor routing.
+- `python --version`
+  - Result: `Python 3.13.14`.
+- `python -c "import PIL; print(PIL.__version__)"`
+  - Result: failed because Pillow is not installed; generated icon/cursor with a dependency-free Python raster script instead.
+- Dependency-free Python asset generation script
+  - Result: wrote `src/ScreenMarker.App/Assets/ScreenMarker.ico` and `src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur`.
+- `Add-Type -AssemblyName System.Drawing` icon load check
+  - Result: `System.Drawing.Icon` loaded `ScreenMarker.ico`.
+- Cursor header check with `ReadAllBytes`
+  - Result: cursor type `2`, count `1`, hotspot `5,25`.
+- `dotnet build ScreenMarker.sln -c Release`
+  - First intermediate result: failed with `CS0246` because `IOException` required an explicit `System.IO` import in `OverlayDrawingController.cs`.
+  - Resolution: added the import.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result after fix: succeeded with 0 warnings and 0 errors.
+- `git diff --check`
+  - Intermediate result: no whitespace errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result: succeeded; 96 passed, 0 failed, 0 skipped.
+- Repo-local `ScreenMarker.exe` cleanup command using `Get-CimInstance Win32_Process`
+  - Result: stopped one stale published process under this repository before release verification.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 96 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- `Alt+E` eraser shortcut works by default: complete through default settings and global-hotkey registration coverage.
+- Existing settings that predate the eraser shortcut receive `Alt+E` when unclaimed: complete through settings migration.
+- Existing custom `Alt+E` assignments are not overwritten: complete through migration conflict coverage.
+- EXE icon changed to a smiley bin: complete through the replaced committed multi-size `.ico` asset and release verification publish.
+- Tray icon remains wired to the application icon: preserved through the existing tray icon path and release layout coverage.
+- Eraser mouse cursor changes to an eraser icon: complete through embedded cursor resource loading and eraser-mode cursor routing.
+- Native/resource cleanup boundaries preserved: complete; no new hooks, hotkeys, timers, or disposable native resources were introduced.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.

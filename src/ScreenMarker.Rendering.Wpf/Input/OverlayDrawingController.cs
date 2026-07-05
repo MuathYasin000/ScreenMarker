@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using ScreenMarker.Core.Drawing;
@@ -24,6 +25,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const double MaximumDrawingThickness = 96;
     private const double MouseWheelThicknessStep = 1;
     private const double EraserRadius = 12;
+    private const string EraserCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Eraser.cur";
 
     private readonly IOverlayCoordinator _overlayCoordinator;
     private readonly WpfDrawingElementRenderer _renderer;
@@ -814,13 +816,30 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         return ToolMode switch
         {
             OverlayToolMode.Freehand => Cursors.Pen,
-            OverlayToolMode.Eraser => Cursors.Cross,
+            OverlayToolMode.Eraser => CreateEraserCursor(),
             OverlayToolMode.Line => Cursors.Cross,
             OverlayToolMode.Arrow => Cursors.UpArrow,
             OverlayToolMode.Rectangle => Cursors.SizeNWSE,
             _ when IsNotebookModeEnabled => Cursors.Pen,
             _ => Cursors.Arrow,
         };
+    }
+
+    private static Cursor CreateEraserCursor()
+    {
+        try
+        {
+            using var stream = typeof(OverlayDrawingController).Assembly.GetManifestResourceStream(EraserCursorResourceName);
+            return stream is null ? Cursors.Cross : new Cursor(stream);
+        }
+        catch (IOException)
+        {
+            return Cursors.Cross;
+        }
+        catch (NotSupportedException)
+        {
+            return Cursors.Cross;
+        }
     }
 
     private void ThrowIfDisposed()
