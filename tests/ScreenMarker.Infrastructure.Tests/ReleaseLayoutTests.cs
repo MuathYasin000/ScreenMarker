@@ -23,6 +23,7 @@ public sealed class ReleaseLayoutTests
             "src/ScreenMarker.Rendering.Wpf/Assets/Arrow.cur",
             "src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur",
             "src/ScreenMarker.Rendering.Wpf/Assets/Line.cur",
+            "src/ScreenMarker.Rendering.Wpf/Assets/Pen.cur",
             "src/ScreenMarker.Rendering.Wpf/Assets/Rectangle.cur",
         };
 
@@ -81,9 +82,10 @@ public sealed class ReleaseLayoutTests
         var root = FindRepositoryRoot();
         var expectedCursors = new Dictionary<string, (ushort HotspotX, ushort HotspotY)>
         {
-            ["Arrow.cur"] = (4, 26),
+            ["Arrow.cur"] = (6, 25),
             ["Eraser.cur"] = (5, 25),
             ["Line.cur"] = (5, 26),
+            ["Pen.cur"] = (5, 27),
             ["Rectangle.cur"] = (7, 24),
         };
         var project = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/ScreenMarker.Rendering.Wpf.csproj"));
@@ -102,14 +104,17 @@ public sealed class ReleaseLayoutTests
         }
 
         Assert.Contains("EmbeddedResource Include=\"Assets\\*.cur\"", project, StringComparison.Ordinal);
+        Assert.Contains("PenCursorResourceName", controller, StringComparison.Ordinal);
         Assert.Contains("EraserCursorResourceName", controller, StringComparison.Ordinal);
         Assert.Contains("LineCursorResourceName", controller, StringComparison.Ordinal);
         Assert.Contains("ArrowCursorResourceName", controller, StringComparison.Ordinal);
         Assert.Contains("RectangleCursorResourceName", controller, StringComparison.Ordinal);
+        Assert.Contains("OverlayToolMode.Freehand => PenCursor.Value", controller, StringComparison.Ordinal);
         Assert.Contains("OverlayToolMode.Eraser => EraserCursor.Value", controller, StringComparison.Ordinal);
         Assert.Contains("OverlayToolMode.Line => LineCursor.Value", controller, StringComparison.Ordinal);
         Assert.Contains("OverlayToolMode.Arrow => ArrowCursor.Value", controller, StringComparison.Ordinal);
         Assert.Contains("OverlayToolMode.Rectangle => RectangleCursor.Value", controller, StringComparison.Ordinal);
+        Assert.Contains("_ when IsNotebookModeEnabled => PenCursor.Value", controller, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -136,6 +141,28 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("Hide to tray", xaml, StringComparison.Ordinal);
         Assert.Contains("M9,8 L5,12 L9,16", xaml, StringComparison.Ordinal);
         Assert.Contains("M15,8 L19,12 L15,16", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void VisualTheme_UsesVibrantToolbarAndSettingsResources()
+    {
+        var root = FindRepositoryRoot();
+        var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml"));
+        var settingsPanel = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsPanel.xaml"));
+
+        Assert.Contains("ShellBackgroundBrush", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("ToolbarRailBrush", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("AccentRibbonBrush", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("ToolButtonHoverBrush", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("#22D3EE", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("#FB7185", mainWindow, StringComparison.Ordinal);
+        Assert.DoesNotContain("Background=\"#20242A\"", mainWindow, StringComparison.Ordinal);
+
+        Assert.Contains("SettingsSectionBrush", settingsPanel, StringComparison.Ordinal);
+        Assert.Contains("SettingsButtonHoverBrush", settingsPanel, StringComparison.Ordinal);
+        Assert.Contains("TargetType=\"TabControl\"", settingsPanel, StringComparison.Ordinal);
+        Assert.Contains("TargetType=\"GroupBox\"", settingsPanel, StringComparison.Ordinal);
+        Assert.Contains("TextElement.Foreground=\"#F8FAFC\"", settingsPanel, StringComparison.Ordinal);
     }
 
     [Fact]

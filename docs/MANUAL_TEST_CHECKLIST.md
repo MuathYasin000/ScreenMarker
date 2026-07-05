@@ -33,12 +33,13 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Active drawing overlay blocks accidental clicks into underlying applications while drawing.
 - [ ] Video or animation underneath continues while drawing overlay receives input.
 - [ ] Escape exits drawing and notebook mode and returns input to Windows.
-- [ ] Mouse cursor changes to match active tool mode, including colorful custom cursors for Eraser, Line, Arrow, and Rectangle/shape tools.
+- [ ] Mouse cursor changes to match active tool mode, including colorful custom cursors for Pen/notebook, Eraser, Line, Arrow, and Rectangle/shape tools.
 - [ ] Protected content and elevated windows are documented as restricted where applicable.
 
 ## Toolbar
 
 - [ ] Side toolbar docks to the right edge of the primary screen.
+- [ ] Toolbar and expanded settings panel use the vibrant themed background and colorful tool icons.
 - [ ] Toolbar shows every tool and color without scrolling.
 - [ ] Toolbar-only mode is a narrow aligned panel with no blank expanded settings region.
 - [ ] Toolbar hide button removes the panel from the screen and leaves the app available from the notification area.

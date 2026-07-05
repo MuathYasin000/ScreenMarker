@@ -22,6 +22,37 @@
         AllowsTransparency="True">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F8FAFC" />
+        <SolidColorBrush x:Key="ToolButtonBorderBrush" Color="#47647A" />
+        <SolidColorBrush x:Key="ToolButtonHoverBrush" Color="#295B6D" />
+        <SolidColorBrush x:Key="ToolButtonPressedBrush" Color="#0F766E" />
+        <SolidColorBrush x:Key="ColorButtonBorderBrush" Color="#F8FAFC" />
+        <LinearGradientBrush x:Key="ShellBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#2A1840" Offset="0" />
+            <GradientStop Color="#12324A" Offset="0.45" />
+            <GradientStop Color="#183B2D" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="SettingsPanelBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#211734" Offset="0" />
+            <GradientStop Color="#112A42" Offset="0.52" />
+            <GradientStop Color="#132F29" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="ToolbarRailBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#2B2040" Offset="0" />
+            <GradientStop Color="#12364A" Offset="0.5" />
+            <GradientStop Color="#1E3328" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="ToolButtonBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#304057" Offset="0" />
+            <GradientStop Color="#243049" Offset="0.55" />
+            <GradientStop Color="#203A34" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="AccentRibbonBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FB7185" Offset="0" />
+            <GradientStop Color="#FACC15" Offset="0.36" />
+            <GradientStop Color="#22D3EE" Offset="0.68" />
+            <GradientStop Color="#34D399" Offset="1" />
+        </LinearGradientBrush>
 
         <Style x:Key="ToolButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="44" />
@@ -30,10 +61,10 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="Background" Value="#2F343B" />
-            <Setter Property="BorderBrush" Value="#47515E" />
+            <Setter Property="Background" Value="{StaticResource ToolButtonBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ToolButtonBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="#F5F7FA" />
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -47,10 +78,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#3B4653" />
+                                <Setter Property="Background" Value="{StaticResource ToolButtonHoverBrush}" />
+                                <Setter Property="BorderBrush" Value="#5EEAD4" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#1F6F78" />
+                                <Setter Property="Background" Value="{StaticResource ToolButtonPressedBrush}" />
+                                <Setter Property="BorderBrush" Value="#FACC15" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -68,7 +101,7 @@
             <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="24" />
             <Setter Property="Margin" Value="2" />
-            <Setter Property="BorderBrush" Value="#DDE6EE" />
+            <Setter Property="BorderBrush" Value="{StaticResource ColorButtonBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
@@ -90,8 +123,8 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#20242A"
-            BorderBrush="#3B4653"
+    <Border Background="{StaticResource ShellBackgroundBrush}"
+            BorderBrush="#4F7E90"
             BorderThickness="1"
             CornerRadius="8,0,0,8">
         <Grid>
@@ -99,11 +132,16 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Border Grid.ColumnSpan="2"
+                    Height="3"
+                    VerticalAlignment="Top"
+                    Background="{StaticResource AccentRibbonBrush}" />
 
             <Border Grid.Column="0"
                     Width="{Binding SettingsPanelWidth}"
                     Padding="18,16"
-                    BorderBrush="#323A44"
+                    Background="{StaticResource SettingsPanelBrush}"
+                    BorderBrush="#2DD4BF"
                     BorderThickness="0,0,1,0"
                     Visibility="{Binding IsSettingsPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <Grid>
@@ -120,14 +158,14 @@
                         <TextBlock VerticalAlignment="Center"
                                    FontSize="18"
                                    FontWeight="SemiBold"
-                                   Foreground="#F5F7FA"
+                                   Foreground="{StaticResource PrimaryTextBrush}"
                                    Text="Settings" />
                         <Button Grid.Column="1"
                                 Style="{StaticResource HeaderButtonStyle}"
                                 Command="{Binding CloseSettingsCommand}"
                                 ToolTip="Close settings">
                             <Path Data="M7,7 L17,17 M17,7 L7,17"
-                                  Stroke="#F5F7FA"
+                                  Stroke="#F8FAFC"
                                   StrokeThickness="2.6"
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
@@ -141,7 +179,8 @@
 
             <Border Grid.Column="1"
                     Width="{Binding ToolbarWidth}"
-                    Padding="8">
+                    Padding="8"
+                    Background="{StaticResource ToolbarRailBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -161,13 +200,13 @@
                         <Viewbox Width="22" Height="22">
                             <Canvas Width="24" Height="24">
                                 <Path Data="M12,4 L12,14 M8,10 L12,14 L16,10"
-                                      Stroke="#F5F7FA"
+                                      Stroke="#F8FAFC"
                                       StrokeThickness="2.4"
                                       StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round"
                                       StrokeLineJoin="Round" />
                                 <Path Data="M5,18 L19,18"
-                                      Stroke="#F5F7FA"
+                                      Stroke="#22D3EE"
                                       StrokeThickness="2.4"
                                       StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round" />
@@ -184,11 +223,22 @@
                                 ToolTip="Pen (Alt+D)">
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
-                                    <Path Data="M4,18 L6,22 L10,20 L20,10 L16,6 Z"
-                                          Fill="#F5F7FA" />
-                                    <Path Data="M14,8 L18,12"
-                                          Stroke="#20242A"
-                                          StrokeThickness="2" />
+                                    <Path Data="M5,20 L7,23 L10.5,21.6 L21,11 L17,7 Z"
+                                          Fill="#22D3EE" />
+                                    <Path Data="M16.5,6.5 L20,3 L23,6 L19.5,9.5 Z"
+                                          Fill="#FB7185" />
+                                    <Path Data="M4,22 L5.5,18 L9,21.5 Z"
+                                          Fill="#FDE68A" />
+                                    <Path Data="M6,21 L4.8,23.4"
+                                          Stroke="#0F172A"
+                                          StrokeThickness="1.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                    <Path Data="M10,18 L18,10"
+                                          Stroke="#ECFEFF"
+                                          StrokeThickness="1.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
                                 </Canvas>
                             </Viewbox>
                         </Button>
@@ -199,14 +249,16 @@
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="M5,15 L13,7 C14.2,5.8 16,5.8 17.2,7 L20,9.8 C21.2,11 21.2,12.8 20,14 L13,21 L8,21 Z"
-                                          Fill="#F5F7FA" />
+                                          Fill="#F9A8D4" />
+                                    <Path Data="M6,16.5 L10.5,12 L15.5,17 L11,21 L8,21 Z"
+                                          Fill="#67E8F9" />
                                     <Path Data="M9,12 L15,18"
-                                          Stroke="#20242A"
+                                          Stroke="#831843"
                                           StrokeThickness="2.2"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round" />
                                     <Path Data="M4,21 L15,21"
-                                          Stroke="#F5F7FA"
+                                          Stroke="#F8FAFC"
                                           StrokeThickness="2.4"
                                           StrokeStartLineCap="Round" />
                                 </Canvas>
@@ -219,7 +271,7 @@
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
                                     <Line X1="5" Y1="19" X2="19" Y2="5"
-                                          Stroke="#F5F7FA"
+                                          Stroke="#38BDF8"
                                           StrokeThickness="3"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round" />
@@ -233,12 +285,12 @@
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
                                     <Line X1="5" Y1="19" X2="18" Y2="6"
-                                          Stroke="#F5F7FA"
+                                          Stroke="#FB923C"
                                           StrokeThickness="3"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round" />
                                     <Path Data="M12,6 L19,5 L18,12"
-                                          Stroke="#F5F7FA"
+                                          Stroke="#FACC15"
                                           StrokeThickness="3"
                                           StrokeLineJoin="Round"
                                           StrokeStartLineCap="Round"
@@ -252,7 +304,7 @@
                                 ToolTip="Rectangle (Alt+X)">
                             <Rectangle Width="22"
                                        Height="16"
-                                       Stroke="#F5F7FA"
+                                       Stroke="#A78BFA"
                                        StrokeThickness="3"
                                        RadiusX="2"
                                        RadiusY="2" />
@@ -267,7 +319,7 @@
                                                Height="20"
                                                Canvas.Left="3"
                                                Canvas.Top="2"
-                                               Fill="#F5F7FA"
+                                               Fill="#F8FAFC"
                                                RadiusX="2"
                                                RadiusY="2" />
                                     <Line X1="7" Y1="8" X2="18" Y2="8" Stroke="#276BAE" StrokeThickness="1.4" />
@@ -286,7 +338,7 @@
                                     <Ellipse Width="14" Height="14" Canvas.Left="5" Canvas.Top="5"
                                              Stroke="#F5F7FA" StrokeThickness="3" />
                                     <Ellipse Width="4" Height="4" Canvas.Left="10" Canvas.Top="10"
-                                             Fill="#F5F7FA" />
+                                             Fill="#FACC15" />
                                 </Canvas>
                             </Viewbox>
                         </Button>
@@ -350,7 +402,7 @@
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="M9,8 L5,12 L9,16 M5,12 H15 C18,12 20,14 20,17 C20,20 17.5,22 14,22"
-                                          Stroke="#F5F7FA"
+                                          Stroke="#A7F3D0"
                                           StrokeThickness="2.6"
                                           StrokeLineJoin="Round"
                                           StrokeStartLineCap="Round"
@@ -366,7 +418,7 @@
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="M15,8 L19,12 L15,16 M19,12 H9 C6,12 4,14 4,17 C4,20 6.5,22 10,22"
-                                          Stroke="#F5F7FA"
+                                          Stroke="#FBCFE8"
                                           StrokeThickness="2.6"
                                           StrokeLineJoin="Round"
                                           StrokeStartLineCap="Round"
@@ -382,11 +434,11 @@
                             <Viewbox Width="24" Height="24">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="M7,8 L17,8 L16,21 L8,21 Z"
-                                          Stroke="#F5F7FA"
+                                          Stroke="#F8FAFC"
                                           StrokeThickness="2"
                                           Fill="Transparent" />
-                                    <Line X1="6" Y1="5" X2="18" Y2="5" Stroke="#F5F7FA" StrokeThickness="2" />
-                                    <Line X1="10" Y1="3" X2="14" Y2="3" Stroke="#F5F7FA" StrokeThickness="2" />
+                                    <Line X1="6" Y1="5" X2="18" Y2="5" Stroke="#FB7185" StrokeThickness="2" />
+                                    <Line X1="10" Y1="3" X2="14" Y2="3" Stroke="#FACC15" StrokeThickness="2" />
                                 </Canvas>
                             </Viewbox>
                         </Button>
@@ -398,7 +450,7 @@
                             Command="{Binding ExitDrawingCommand}"
                             ToolTip="Exit drawing (Esc)">
                         <Path Data="M6,6 L18,18 M18,6 L6,18"
-                              Stroke="#F5F7FA"
+                              Stroke="#F8FAFC"
                               StrokeThickness="3"
                               StrokeStartLineCap="Round"
                               StrokeEndLineCap="Round" />

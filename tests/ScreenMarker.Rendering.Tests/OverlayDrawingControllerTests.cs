@@ -40,6 +40,7 @@ public sealed class OverlayDrawingControllerTests
                 "ScreenMarker.Rendering.Wpf.Assets.Arrow.cur",
                 "ScreenMarker.Rendering.Wpf.Assets.Eraser.cur",
                 "ScreenMarker.Rendering.Wpf.Assets.Line.cur",
+                "ScreenMarker.Rendering.Wpf.Assets.Pen.cur",
                 "ScreenMarker.Rendering.Wpf.Assets.Rectangle.cur",
             };
 

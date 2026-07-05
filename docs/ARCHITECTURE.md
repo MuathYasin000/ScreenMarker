@@ -315,9 +315,19 @@ The latest eraser-focused refinement keeps shortcut, cursor, and release assets 
 The latest visual refinement makes the tool identity more polished without changing drawing behavior:
 
 - `ScreenMarker.ico` is now a multi-size professional drawing-tool caddy icon with pens, brush/marker details, a pen-nib emblem, and colored drawing strokes instead of a trash-can-like silhouette.
-- `OverlayDrawingController` routes eraser, line, arrow, and rectangle modes through embedded `.cur` resources with stock WPF cursor fallbacks.
+- `OverlayDrawingController` routes pen/notebook, eraser, line, arrow, and rectangle modes through embedded `.cur` resources with stock WPF cursor fallbacks.
 - `ScreenMarker.Rendering.Wpf` embeds all cursor assets under `Assets/*.cur`, so cursor resources stay packaged with the rendering assembly.
-- `Eraser.cur`, `Line.cur`, `Arrow.cur`, and `Rectangle.cur` use colorful tool-specific artwork and explicit hotspots for precise overlay drawing.
+- `Pen.cur`, `Eraser.cur`, `Line.cur`, `Arrow.cur`, and `Rectangle.cur` use colorful tool-specific artwork and explicit hotspots for precise overlay drawing.
+
+## Post-Release Vibrant Theme And Cursor Correction
+
+The latest visual refinement keeps the docked-toolbar architecture while improving the application polish:
+
+- `MainWindow.xaml` defines multi-color shell, toolbar rail, accent ribbon, hover, and pressed-state brushes for a more vibrant control panel without changing toolbar dimensions.
+- Toolbar tool glyphs use colorful pen, eraser, line, arrow, rectangle, undo/redo, and clear artwork while keeping the existing icon-only command surface.
+- `SettingsPanel.xaml` applies matching dark vibrant tab, section, input, list, and button styling inside the embedded settings panel.
+- `OverlayDrawingController` now uses the embedded `Pen.cur` for freehand and notebook cursor modes instead of the stock WPF pen cursor.
+- `Arrow.cur` was regenerated as a cleaner diagonal drawing-arrow cursor with an explicit tail hotspot, replacing the previous crooked-looking arrow cursor.
 
 ## Drawing Model
 

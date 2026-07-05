@@ -25,11 +25,13 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private const double MaximumDrawingThickness = 96;
     private const double MouseWheelThicknessStep = 1;
     private const double EraserRadius = 12;
+    private const string PenCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Pen.cur";
     private const string EraserCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Eraser.cur";
     private const string LineCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Line.cur";
     private const string ArrowCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Arrow.cur";
     private const string RectangleCursorResourceName = "ScreenMarker.Rendering.Wpf.Assets.Rectangle.cur";
 
+    private static readonly Lazy<Cursor> PenCursor = new(() => LoadCursorResource(PenCursorResourceName, Cursors.Pen));
     private static readonly Lazy<Cursor> EraserCursor = new(() => LoadCursorResource(EraserCursorResourceName, Cursors.Cross));
     private static readonly Lazy<Cursor> LineCursor = new(() => LoadCursorResource(LineCursorResourceName, Cursors.Cross));
     private static readonly Lazy<Cursor> ArrowCursor = new(() => LoadCursorResource(ArrowCursorResourceName, Cursors.UpArrow));
@@ -823,12 +825,12 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         return ToolMode switch
         {
-            OverlayToolMode.Freehand => Cursors.Pen,
+            OverlayToolMode.Freehand => PenCursor.Value,
             OverlayToolMode.Eraser => EraserCursor.Value,
             OverlayToolMode.Line => LineCursor.Value,
             OverlayToolMode.Arrow => ArrowCursor.Value,
             OverlayToolMode.Rectangle => RectangleCursor.Value,
-            _ when IsNotebookModeEnabled => Cursors.Pen,
+            _ when IsNotebookModeEnabled => PenCursor.Value,
             _ => Cursors.Arrow,
         };
     }

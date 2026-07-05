@@ -2720,3 +2720,101 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Vibrant Theme And Pen/Arrow Cursor Fix
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `67ddeb3 Polish app icon and tool cursors`
+- .NET SDK: `10.0.301`
+- User-requested changes:
+  - Make the application background/theme more colorful, vibrant, and visually appealing.
+  - Change the pen cursor/icon because it still used the old stock cursor.
+  - Fix the arrow cursor because the previous arrow cursor looked wrong.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml`
+- `src/ScreenMarker.App/Settings/SettingsPanel.xaml`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Arrow.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Pen.cur`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayDrawingControllerTests.cs`
+
+### Implementation Summary
+
+- Reworked the docked toolbar shell from flat dark gray styling to a vibrant multi-color dark theme with shell, toolbar rail, accent ribbon, hover, and pressed-state resources.
+- Updated toolbar tool glyphs to use colorful pen, eraser, line, arrow, rectangle, undo/redo, and clear artwork while preserving the fixed non-scrollable toolbar layout.
+- Added matching dark vibrant tab, section, field, list, and button styling to the embedded `SettingsPanel`.
+- Added a custom embedded `Pen.cur` and routed freehand plus notebook cursor modes through it instead of the stock WPF pen cursor.
+- Regenerated `Arrow.cur` as a cleaner diagonal drawing-arrow cursor with a visible tail hotspot marker and explicit hotspot `(6,25)`.
+- Kept cursor loading cached through `Lazy<Cursor>` with stock WPF fallbacks; no new native resources, hooks, timers, or event subscriptions were introduced.
+- Added regression coverage for the new pen cursor, corrected arrow hotspot, notebook cursor routing, WPF cursor loading, and vibrant toolbar/settings theme resources.
+- Updated README, architecture, testing, manual checklist, and implementation status documentation.
+
+### Commands Executed
+
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, current toolbar/settings XAML, cursor-routing code, and relevant tests.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log --oneline -5`
+  - Result: latest commit was `67ddeb3 Polish app icon and tool cursors`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- `rg` searches for theme, toolbar, cursor, documentation, and test references.
+  - Result: identified the WPF toolbar/settings styling points, stock pen cursor routing, cursor resources, and source-level release-layout tests.
+- Dependency-free Python cursor generation script
+  - Result: wrote `src/ScreenMarker.Rendering.Wpf/Assets/Pen.cur`, regenerated `src/ScreenMarker.Rendering.Wpf/Assets/Arrow.cur`, and wrote ignored preview PNGs under `artifacts/logs/`.
+- `view_image` preview inspection
+  - Result: inspected `pen-cursor-preview.png` and `arrow-cursor-preview.png`; pen reads as a colorful drawing pen with the tip at the hotspot, and arrow reads as a clean diagonal drawing-arrow with a visible tail hotspot marker.
+- Cursor header check with `ReadAllBytes`
+  - Result: cursor type `2`, count `1`; hotspots were Pen `5,27`, Arrow `6,25`, Eraser `5,25`, Line `5,26`, and Rectangle `7,24`.
+- `dotnet build ScreenMarker.sln -c Release`
+  - Intermediate result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Intermediate result: succeeded; 97 passed, 0 failed, 0 skipped.
+- Repo-local `ScreenMarker.exe` process check with `Get-CimInstance Win32_Process`
+  - Result: found one stale published process under this repository.
+- `Stop-Process -Id 23300 -Force`
+  - Result: stopped the stale repo-local published process before final verification.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 97 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore/build/tests/publish/published executable smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+
+### Acceptance Criteria Result
+
+- Application theme/background is more colorful and vibrant: complete through the new multi-color dark toolbar shell, accent ribbon, button states, and embedded settings styling.
+- Toolbar visuals remain professional and usable: complete; layout dimensions and non-scrollable toolbar structure were preserved.
+- Pen icon/cursor changed: complete through `Pen.cur`, freehand cursor routing, notebook cursor routing, and cursor-load tests.
+- Arrow cursor fixed: complete through regenerated `Arrow.cur`, corrected `(6,25)` hotspot, and release-layout coverage.
+- Existing cursor fallbacks remain safe: complete through cached resource loading with WPF fallback cursors.
+- Native/resource cleanup boundaries preserved: complete; no new native handles, hooks, timers, windows, or event subscriptions were introduced.
+- Automated regression coverage: complete.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build.
