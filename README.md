@@ -135,7 +135,7 @@ Toolbar and shortcuts:
 - Mouse wheel up/down adjusts the active pen thickness while drawing on the overlay or while the toolbar has focus.
 - Default global tool shortcuts include `Alt+D` Pen, `Alt+E` Eraser, `Alt+S` Line, `Alt+A` Arrow, `Alt+X` Rectangle, `Alt+V` Notebook, `Alt+C` Clear, `Alt+F` Undo, and `Alt+Z` Redo.
 - Number keys `1` through `9` select the quick colors while drawing or while the toolbar has focus.
-- `Escape` closes expanded settings and exits drawing/notebook mode on the first key-down, including immediately after `Alt+C`; scoped native Escape and Alt+Escape registrations exist only while the drawing input shield is active.
+- `Escape` closes expanded settings and exits drawing/notebook mode on the first key-down, including immediately after `Alt+C`. A narrowly scoped native Escape capture exists only while the drawing input shield is active, suppresses Windows' built-in `Alt+Esc` application switch, and is removed after Escape key-up. The collapsed toolbar uses `WS_EX_NOACTIVATE`, and ScreenMarker restores keyboard focus only to the exact application remembered before drawing began, without requiring a mouse click or guessing another target.
 - Active drawing/notebook mode acts as an input shield: the transparent overlay receives pointer input for drawing instead of letting clicks pass through to apps underneath. Desktop drawing does not require notebook mode, and video or other running content continues to play.
 - Active drawing previews use the configured active frame-rate limit, which defaults to 144 FPS. Freehand pen previews commit older points into retained preview chunks and redraw only a short live tail while dragging.
 - A single pen click creates a visible dot without requiring pointer movement.

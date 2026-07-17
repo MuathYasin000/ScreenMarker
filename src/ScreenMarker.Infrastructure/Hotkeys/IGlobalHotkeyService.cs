@@ -8,8 +8,6 @@ public interface IGlobalHotkeyService : IDisposable
 
     HotkeyRegistrationResult ApplyShortcuts(IntPtr windowHandle, IReadOnlyDictionary<string, HotkeyGesture> shortcuts);
 
-    void SetEscapeHotkeyCaptureEnabled(bool isEnabled);
-
     bool TryHandleHotkeyMessage(int message, IntPtr hotkeyId);
 
     void UnregisterAll();

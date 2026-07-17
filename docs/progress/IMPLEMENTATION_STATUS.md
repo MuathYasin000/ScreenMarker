@@ -3028,3 +3028,124 @@ Status: Complete.
 - Automated regression coverage: complete; full suite now has 101 passing tests.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build and successful published rapid-input smoke test.
+
+## Maintenance - Restore Previous Application Focus After Drawing
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `890a022 Make Escape respond on first press`
+- .NET SDK: `10.0.301`
+- User-reported behavior:
+  - `Alt+C` followed by Escape appeared unresponsive because the previously used application did not receive keyboard input again until the user clicked it.
+  - Escape itself was already exiting drawing mode; the visible failure was that Windows switched focus to another destination and the working application required another click.
+  - The first top-level-handle-only fix was rejected after the user confirmed the real workflow still failed, so validation was expanded to actual keyboard delivery and toolbar clicks.
+
+### Root Cause
+
+- The original idle overlay remained foreground after Escape, so explicit restoration was required.
+- The previous fast-Escape phase also registered `Alt+Escape`. Microsoft documents `Alt+Esc` as the system accelerator that switches to the next application, matching the reported jump when Alt from `Alt+C` was still held.
+- The collapsed toolbar lacked `WS_EX_NOACTIVATE`. A real toolbar-click probe showed that Pen activation replaced the true target before it could be remembered; the fallback then selected visible helper window `ThumbnailDeviceHelperWnd`, and the next character did not reach the original text box.
+- A top-level foreground-handle check alone hid the defect. The revised probes require a character to arrive in a focused text control after exit.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.App/Lifecycle/ApplicationLifecycleService.cs`
+- `src/ScreenMarker.App/Native/WindowZOrderService.cs`
+- `src/ScreenMarker.Infrastructure/DependencyInjection/InfrastructureServiceCollectionExtensions.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/EscapeKeyCaptureService.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/GlobalHotkeyService.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/IEscapeKeyCaptureService.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/IGlobalHotkeyService.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/ILowLevelKeyboardHookNativeMethods.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/Win32LowLevelKeyboardHookNativeMethods.cs`
+- `src/ScreenMarker.Infrastructure/Windows/ForegroundWindowService.cs`
+- `src/ScreenMarker.Infrastructure/Windows/IForegroundWindowNativeMethods.cs`
+- `src/ScreenMarker.Infrastructure/Windows/IForegroundWindowService.cs`
+- `src/ScreenMarker.Infrastructure/Windows/Win32ForegroundWindowNativeMethods.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/EscapeKeyCaptureServiceTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ForegroundWindowServiceTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/GlobalHotkeyServiceTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+
+### Implementation Summary
+
+- Added an infrastructure-owned foreground-window service around the documented Win32 `GetForegroundWindow`, target validation, and `SetForegroundWindow` behavior.
+- Captures the exact external foreground window synchronously when drawing/notebook input capture starts, before an overlay is shown and activated.
+- Restores the remembered application after drawing input capture ends and after the overlay controller has reapplied idle click-through/no-activate styles.
+- Clears the remembered handle before scheduling restoration and suppresses a queued restore if drawing is reactivated, preventing stale focus changes.
+- Rejects null, stale, hidden, minimized, and ScreenMarker-owned windows before restoration and never guesses a target from unrelated Z-order windows.
+- Applies `WS_EX_NOACTIVATE` to the collapsed toolbar, so Pen/tool/color/thickness clicks preserve the working application's foreground status. Settings temporarily permits activation for text entry and returns to no-activate behavior when closed.
+- Replaced scoped `Alt+Escape` hotkey registration with an input-shield-scoped `WH_KEYBOARD_LL` capture that handles only Escape, suppresses the system `Alt+Esc` chord, forwards every unrelated key immediately, and dispatches drawing exit after returning from the native callback.
+- Pauses the hook while a shortcut-edit text box owns focus so intentional Escape shortcut recording remains local to that field, then restores capture when focus leaves and drawing is still active.
+- Defers hook removal through the matching Escape key-up, prevents repeat actions, reuses a pending hook if drawing is reactivated, and always unhooks on disposal.
+- Preserved MVVM and project boundaries: native keyboard/foreground behavior is owned by Infrastructure; window-style and orchestration behavior remains in App.
+- Added focused unit tests for hook suppression, repeat control, installation failure, key-up cleanup, reactivation, disposal, exact foreground selection, no-guess behavior, target validation, and release layout.
+
+### Commands Executed
+
+- `Get-Content` and `rg` inspection of `AGENTS.md`, `README.md`, architecture decisions, implementation status, foreground/input behavior, hotkey routing, overlay state transitions, and relevant tests.
+- `git status --short`, recent `git log`, and `dotnet --version`
+  - Result: clean `main` at `890a022`; .NET SDK `10.0.301`.
+- Direct Win32 foreground probe against the previous published executable
+  - Result: reproduced the defect; foreground changed from external PID `9764` to the ScreenMarker overlay and remained on the idle overlay after Escape.
+- Official Microsoft documentation lookup for `GetForegroundWindow` and `SetForegroundWindow`
+  - Result: confirmed how Windows identifies the foreground window and directs keyboard input when foreground activation succeeds.
+- Official Microsoft documentation lookup for system accelerators and `LowLevelKeyboardProc`
+  - Result: confirmed `Alt+Esc` switches to the next application and a handled low-level hook callback may return nonzero to prevent the event from reaching the system/target; unrelated events must continue through `CallNextHookEx`.
+- `dotnet test tests/ScreenMarker.Infrastructure.Tests/ScreenMarker.Infrastructure.Tests.csproj -c Release --no-restore`
+  - Intermediate result: succeeded; 41 passed, 0 failed, 0 skipped.
+- WinForms keyboard-delivery probe against the first focus-restoration build
+  - Result: shortcut-only flow delivered a test character, proving that the user's remaining failure followed a different activation path.
+- Real collapsed-toolbar Pen click probe against the first focus-restoration build
+  - Result: reproduced the reported failure; after Escape, foreground moved from the target text box to `ThumbnailDeviceHelperWnd` and the injected character was not delivered.
+- Real collapsed-toolbar Pen click probe after applying `WS_EX_NOACTIVATE`
+  - Result: succeeded; Pen activated the overlay, Escape restored the exact target handle, and `q` was delivered to the original text box.
+- Settings-panel native-style probe
+  - Result: collapsed width `112` used no-activate, expanded width `732` permitted activation for text input, and closing settings restored no-activate behavior and the prior application.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects were up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 107 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; zero-warning build, all 107 tests, portable publish, metadata checks, and published executable startup smoke test passed. `artifacts/logs/release-verification.json` records `Status: Passed`, `FileVersion: 1.0.0.0`, and `InstallerStatus: NotRun`.
+- Combined Win32/WinForms keyboard-delivery probe against `artifacts/publish/win-x64/ScreenMarker.exe`
+  - Final result: succeeded after the shortcut-field focus refinement. In the hotkey path, `Alt+D` activated the overlay, rapid `Alt+C` plus Escape while Alt remained held restored target handle `2622712`, and `q` reached its text box. In the panel path, clicking collapsed-toolbar Pen preserved the target until overlay activation, Escape restored the same handle, and `r` reached the text box. The collapsed toolbar retained `WS_EX_NOACTIVATE`.
+
+### Acceptance Criteria Result
+
+- Escape exits active drawing on its first key-down: preserved and verified.
+- Windows `Alt+Esc` application switching is suppressed while drawing: complete through narrow Escape capture and verified while Alt remains held.
+- Previous application receives keyboard input immediately after drawing exit: complete and verified by actual character delivery, not only a foreground handle.
+- Rapid `Alt+C` plus Escape does not require an intervening click: complete and verified against the published executable.
+- Toolbar tool selection preserves the true working application: complete through collapsed-toolbar no-activate behavior and verified with a real Pen click.
+- Unknown foreground targets never redirect to arbitrary helper windows: complete by removing Z-order guessing.
+- Idle overlays remain transparent, click-through, and no-activate: complete and verified through native style inspection.
+- Invalid or ScreenMarker-owned focus targets are rejected: complete with automated coverage.
+- Native-resource cleanup: complete; the scoped keyboard hook uninstalls after Escape key-up, normal deactivation, disposal, and shutdown.
+- MVVM and project boundaries: complete; Win32 keyboard/foreground behavior remains in Infrastructure and app orchestration remains in `MainWindow`.
+- Automated regression coverage: complete; full suite now has 107 passing tests.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build and successful published hotkey/panel keyboard-delivery tests.

@@ -126,7 +126,7 @@ Global shortcut registration is implemented:
 - `GlobalHotkeyService` registers shortcuts with `RegisterHotKey` and unregisters through `UnregisterHotKey`.
 - Internal duplicate detection rejects conflicting ScreenMarker shortcut assignments before native registration.
 - External/native registration failures are reported per action while successfully registered shortcuts remain active.
-- Escape remains local-only while ScreenMarker is idle. While the drawing input shield is active, scoped Escape and Alt+Escape registrations route the first key-down to the UI thread even when a preceding global shortcut still owns focus or the Alt modifier has not yet been released.
+- Escape remains local-only while ScreenMarker is idle. While the drawing input shield is active, `EscapeKeyCaptureService` installs a narrow `WH_KEYBOARD_LL` hook that handles and suppresses only Escape, including when Alt has not yet been released. This avoids invoking Windows' standard `Alt+Esc` application-switch accelerator; every unrelated key is passed immediately to `CallNextHookEx`.
 - `MainWindow` routes `WM_HOTKEY` messages to drawing actions.
 - Automated smoke tests skip global shortcut registration to avoid stealing real user/system shortcuts during CI-like runs.
 
@@ -289,8 +289,10 @@ The latest input refinement makes first key presses and first pointer clicks cou
 
 - `MainWindow` handles local WPF key messages as a fallback for configured shortcuts when ScreenMarker itself has focus, while the existing native `RegisterHotKey` path remains responsible when other applications are foregrounded.
 - `GlobalHotkeyService` applies `MOD_NOREPEAT` to normal global shortcuts so a held `Alt+C` cannot flood the top of the UI message queue with repeated clear actions.
-- `OverlayDrawingController.InputCaptureStateChanged` lets `MainWindow` enable scoped native Escape and Alt+Escape registrations synchronously when the input shield activates and unregister them immediately when drawing exits.
-- Escape handling closes the expanded settings panel and exits drawing/notebook mode on the first key-down, while shortcut-capture text boxes can still record Escape deliberately and idle applications keep normal ownership of Escape.
+- `OverlayDrawingController.InputCaptureStateChanged` lets `MainWindow` enable native Escape capture synchronously when the input shield activates. If drawing exits on Escape key-down, hook removal is deferred only until the matching key-up so neither half of the system `Alt+Esc` chord leaks to Windows; disposal always removes an installed hook.
+- Escape handling closes the expanded settings panel and exits drawing/notebook mode on the first key-down. The scoped hook pauses only while a shortcut-capture text box owns keyboard focus, so that field can still record Escape deliberately; focus loss restores capture when drawing remains active, and idle applications keep normal ownership of Escape.
+- The collapsed toolbar carries `WS_EX_NOACTIVATE`, so choosing tools, colors, and thicknesses does not replace the user's foreground application before an overlay captures it. Opening the integrated settings panel temporarily permits activation for text entry and restores no-activate behavior when settings close.
+- `ForegroundWindowService` captures the valid visible external foreground window before the overlay activates. After the input shield returns to click-through/no-activate mode, `MainWindow` uses the documented Win32 foreground activation API to restore keyboard input to that exact application; stale, hidden, minimized, and ScreenMarker-owned handles are rejected, and no Z-order guess is made when a target is unknown.
 - Toolbar buttons and color swatches are non-focusable, reducing focus churn after mouse clicks.
 - `OverlayDrawingController` renders the first freehand preview immediately on mouse down instead of waiting for pointer movement.
 - `WpfDrawingElementRenderer` renders one-point freehand strokes as visible round dots, so a single click creates a mark.

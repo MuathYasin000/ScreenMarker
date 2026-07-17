@@ -48,12 +48,12 @@ public sealed class ApplicationLifecycleService
             _mainWindow.WindowState = WindowState.Normal;
         }
 
-        _mainWindow.Activate();
-
         if (openSettingsPanel)
         {
             _mainWindow.OpenSettingsPanel();
         }
+
+        _mainWindow.Activate();
     }
 
     public void RequestShutdown(int exitCode = 0)

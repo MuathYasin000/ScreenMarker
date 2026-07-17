@@ -96,6 +96,9 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] External registration failures are reported clearly without disabling shortcuts that registered successfully.
 - [ ] Escape works on its first key-down while overlay drawing is active.
 - [ ] Pressing `Alt+C` and then Escape immediately, including before releasing Alt, exits drawing mode without a second press or delay.
+- [ ] Pressing Escape while Alt is still held does not invoke Windows `Alt+Esc`, cycle to another application, or move the previous application in Z-order.
+- [ ] After activating a tool from another application and exiting with Escape, that application receives keyboard input immediately without an intervening mouse click.
+- [ ] Selecting Pen from the collapsed toolbar does not activate the toolbar; after Escape, keyboard input returns to the exact application used before the toolbar click.
 - [ ] Escape closes expanded settings and exits drawing/notebook mode in one press.
 - [ ] Unrelated keyboard input is not swallowed.
 

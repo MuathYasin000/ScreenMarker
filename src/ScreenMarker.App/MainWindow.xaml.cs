@@ -11,6 +11,7 @@ using ScreenMarker.Core.Hotkeys;
 using ScreenMarker.Core.Tools;
 using ScreenMarker.Infrastructure.Hotkeys;
 using ScreenMarker.Infrastructure.Settings;
+using ScreenMarker.Infrastructure.Windows;
 using ScreenMarker.Rendering.Wpf.Input;
 using WpfApplication = System.Windows.Application;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -22,33 +23,44 @@ namespace ScreenMarker.App;
 
 public partial class MainWindow : Window
 {
+    private const int WmActivate = 0x0006;
     private const int WmKeyDown = 0x0100;
     private const int WmSysKeyDown = 0x0104;
+    private const int WindowActivationInactive = 0;
 
     private readonly IGlobalHotkeyService _hotkeyService;
+    private readonly IEscapeKeyCaptureService _escapeKeyCaptureService;
     private readonly IOverlayDrawingController _drawingController;
     private readonly AppSettingsProvider _settingsProvider;
+    private readonly IForegroundWindowService _foregroundWindowService;
     private readonly ApplicationLifecycleService _lifecycle;
     private readonly MainViewModel _viewModel;
     private HwndSource? _hwndSource;
     private bool _isThreadMessageHooked;
     private bool _globalHotkeysInitialized;
+    private IntPtr _lastExternalForegroundWindow;
+    private IntPtr _foregroundWindowBeforeInputCapture;
 
     public MainWindow(
         MainViewModel viewModel,
         IGlobalHotkeyService hotkeyService,
+        IEscapeKeyCaptureService escapeKeyCaptureService,
         IOverlayDrawingController drawingController,
         AppSettingsProvider settingsProvider,
+        IForegroundWindowService foregroundWindowService,
         ApplicationLifecycleService lifecycle)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
         _hotkeyService = hotkeyService ?? throw new ArgumentNullException(nameof(hotkeyService));
+        _escapeKeyCaptureService = escapeKeyCaptureService ?? throw new ArgumentNullException(nameof(escapeKeyCaptureService));
         _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
         _settingsProvider = settingsProvider ?? throw new ArgumentNullException(nameof(settingsProvider));
+        _foregroundWindowService = foregroundWindowService ?? throw new ArgumentNullException(nameof(foregroundWindowService));
         _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
         _viewModel = viewModel;
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
+        _escapeKeyCaptureService.EscapePressed += OnEscapeKeyCaptured;
         _drawingController.InputCaptureStateChanged += OnInputCaptureStateChanged;
         _viewModel.MinimizePanelRequested += OnMinimizePanelRequested;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -77,6 +89,7 @@ public partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         _hwndSource = HwndSource.FromHwnd(handle);
         _hwndSource?.AddHook(WndProc);
+        UpdateToolbarActivationBehavior();
         ComponentDispatcher.ThreadFilterMessage += OnThreadFilterMessage;
         _isThreadMessageHooked = true;
 
@@ -110,9 +123,11 @@ public partial class MainWindow : Window
         }
 
         _hotkeyService.HotkeyPressed -= OnHotkeyPressed;
+        _escapeKeyCaptureService.EscapePressed -= OnEscapeKeyCaptured;
         _drawingController.InputCaptureStateChanged -= OnInputCaptureStateChanged;
         _viewModel.MinimizePanelRequested -= OnMinimizePanelRequested;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _escapeKeyCaptureService.TrySetEnabled(false);
         _hotkeyService.UnregisterAll();
         base.OnClosed(e);
 
@@ -182,8 +197,33 @@ public partial class MainWindow : Window
         base.OnPreviewKeyDown(e);
     }
 
+    protected override void OnPreviewGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnPreviewGotKeyboardFocus(e);
+        if (IsShortcutCaptureElement(e.NewFocus))
+        {
+            _escapeKeyCaptureService.TrySetEnabled(false);
+        }
+    }
+
+    protected override void OnPreviewLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnPreviewLostKeyboardFocus(e);
+        if (IsShortcutCaptureElement(e.OldFocus) && !IsShortcutCaptureElement(e.NewFocus))
+        {
+            UpdateEscapeHotkeyCapture();
+        }
+    }
+
     private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (message == WmActivate
+            && (wParam.ToInt64() & 0xFFFF) != WindowActivationInactive
+            && _foregroundWindowService.IsRestorableExternalWindow(lParam))
+        {
+            _lastExternalForegroundWindow = lParam;
+        }
+
         if (_hotkeyService.TryHandleHotkeyMessage(message, wParam))
         {
             handled = true;
@@ -213,16 +253,64 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
     }
 
+    private void OnEscapeKeyCaptured(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Send, () =>
+        {
+            if (_drawingController.IsInputCaptureActive)
+            {
+                TryHandleLocalKey(Key.Escape);
+            }
+        });
+    }
+
     private void OnInputCaptureStateChanged(object? sender, EventArgs e)
     {
         UpdateEscapeHotkeyCapture();
+
+        if (_drawingController.IsInputCaptureActive)
+        {
+            CaptureForegroundWindowBeforeInput();
+        }
+        else
+        {
+            RestoreForegroundWindowAfterInput();
+        }
+    }
+
+    private void CaptureForegroundWindowBeforeInput()
+    {
+        var windowHandle = _foregroundWindowService.CaptureExternalForegroundWindow(_lastExternalForegroundWindow);
+        if (windowHandle != IntPtr.Zero)
+        {
+            _lastExternalForegroundWindow = windowHandle;
+            _foregroundWindowBeforeInputCapture = windowHandle;
+        }
+    }
+
+    private void RestoreForegroundWindowAfterInput()
+    {
+        var windowHandle = _foregroundWindowBeforeInputCapture;
+        _foregroundWindowBeforeInputCapture = IntPtr.Zero;
+        if (windowHandle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (!_drawingController.IsInputCaptureActive)
+            {
+                _foregroundWindowService.TryRestoreForegroundWindow(windowHandle);
+            }
+        });
     }
 
     private void UpdateEscapeHotkeyCapture()
     {
         if (_globalHotkeysInitialized)
         {
-            _hotkeyService.SetEscapeHotkeyCaptureEnabled(_drawingController.IsInputCaptureActive);
+            _escapeKeyCaptureService.TrySetEnabled(_drawingController.IsInputCaptureActive);
         }
     }
 
@@ -434,7 +522,12 @@ public partial class MainWindow : Window
 
     private static bool IsShortcutCaptureFocused()
     {
-        return Keyboard.FocusedElement is System.Windows.Controls.TextBox { DataContext: ShortcutSettingViewModel };
+        return IsShortcutCaptureElement(Keyboard.FocusedElement);
+    }
+
+    private static bool IsShortcutCaptureElement(IInputElement? element)
+    {
+        return element is System.Windows.Controls.TextBox { DataContext: ShortcutSettingViewModel };
     }
 
     private static bool IsTextInputFocused()
@@ -449,9 +542,37 @@ public partial class MainWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(MainViewModel.IsSettingsPanelOpen) or "")
+        {
+            UpdateToolbarActivationBehavior();
+        }
+
         if (e.PropertyName is nameof(MainViewModel.PanelWidth) or nameof(MainViewModel.SettingsPanelWidth) or "")
         {
             Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action)ApplyPanelWidthAndDock);
+        }
+    }
+
+    private void UpdateToolbarActivationBehavior()
+    {
+        if (_viewModel.IsSettingsPanelOpen)
+        {
+            var externalWindow = _foregroundWindowService.CaptureExternalForegroundWindow(_lastExternalForegroundWindow);
+            if (externalWindow != IntPtr.Zero)
+            {
+                _lastExternalForegroundWindow = externalWindow;
+            }
+        }
+
+        WindowZOrderService.SetActivationEnabled(this, _viewModel.IsSettingsPanelOpen);
+
+        if (!_viewModel.IsSettingsPanelOpen
+            && !_drawingController.IsInputCaptureActive
+            && _lastExternalForegroundWindow != IntPtr.Zero)
+        {
+            var windowHandle = _lastExternalForegroundWindow;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                _foregroundWindowService.TryRestoreForegroundWindow(windowHandle));
         }
     }
 

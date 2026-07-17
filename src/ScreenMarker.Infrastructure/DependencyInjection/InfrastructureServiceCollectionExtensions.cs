@@ -9,6 +9,7 @@ using ScreenMarker.Infrastructure.Profiles;
 using ScreenMarker.Infrastructure.Settings;
 using ScreenMarker.Infrastructure.Startup;
 using ScreenMarker.Infrastructure.Storage;
+using ScreenMarker.Infrastructure.Windows;
 
 namespace ScreenMarker.Infrastructure.DependencyInjection;
 
@@ -32,6 +33,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IStartupRegistrationService, StartupRegistrationService>();
         services.AddSingleton<IGlobalHotkeyNativeMethods, Win32GlobalHotkeyNativeMethods>();
         services.AddSingleton<IGlobalHotkeyService, GlobalHotkeyService>();
+        services.AddSingleton<ILowLevelKeyboardHookNativeMethods, Win32LowLevelKeyboardHookNativeMethods>();
+        services.AddSingleton<IEscapeKeyCaptureService, EscapeKeyCaptureService>();
+        services.AddSingleton<IForegroundWindowNativeMethods, Win32ForegroundWindowNativeMethods>();
+        services.AddSingleton<IForegroundWindowService, ForegroundWindowService>();
 
         return services;
     }
