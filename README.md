@@ -81,6 +81,12 @@ Or use the script wrappers:
 ./scripts/test.ps1 -NoBuild
 ```
 
+To regenerate the committed Windows app icon and DPI-aware tool cursors from their checked-in visual source:
+
+```powershell
+./scripts/generate-visual-assets.ps1
+```
+
 To run the WPF startup smoke test:
 
 ```powershell
@@ -134,7 +140,7 @@ Toolbar and shortcuts:
 - Active drawing previews use the configured active frame-rate limit, which defaults to 144 FPS. Freehand pen previews commit older points into retained preview chunks and redraw only a short live tail while dragging.
 - A single pen click creates a visible dot without requiring pointer movement.
 - The eraser tool removes touched annotations directly on the overlay; one drag is committed as one undoable erase action.
-- The mouse cursor changes by active tool: colorful pen/notebook cursor, colorful eraser cursor, colorful line cursor, corrected colorful arrow cursor, and colorful rectangle/shape cursor.
+- The mouse cursor changes by active tool through a cohesive, DPI-aware professional cursor family for Pen/notebook, Eraser, Line, Arrow, and Rectangle.
 
 Portable publishing:
 

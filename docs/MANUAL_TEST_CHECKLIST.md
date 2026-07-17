@@ -33,7 +33,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Active drawing overlay blocks accidental clicks into underlying applications while drawing.
 - [ ] Video or animation underneath continues while drawing overlay receives input.
 - [ ] Escape exits drawing and notebook mode and returns input to Windows.
-- [ ] Mouse cursor changes to match active tool mode, including colorful custom cursors for Pen/notebook, Eraser, Line, Arrow, and Rectangle/shape tools.
+- [ ] Mouse cursor changes to the professional custom Pen/notebook, Eraser, Line, Arrow, or Rectangle cursor and remains crisp at 100%, 150%, and 200% display scaling.
 - [ ] Protected content and elevated windows are documented as restricted where applicable.
 
 ## Toolbar
@@ -118,7 +118,7 @@ Use this checklist once the corresponding features exist. Record environment det
 ## Tray
 
 - [ ] Tray icon appears exactly once.
-- [ ] Tray icon uses the professional drawing-tool caddy ScreenMarker app icon.
+- [ ] Tray icon uses the professional display, annotation-stroke, and stylus ScreenMarker app icon.
 - [ ] Left-click restores the control window.
 - [ ] Double-click resumes freehand drawing.
 - [ ] Resume Drawing works from the context menu.
@@ -132,7 +132,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Release build succeeds.
 - [ ] Automated tests pass.
 - [ ] Portable publish succeeds.
-- [ ] Published executable uses the professional drawing-tool caddy ScreenMarker app icon.
+- [ ] Published executable uses the professional display, annotation-stroke, and stylus ScreenMarker app icon.
 - [ ] Published executable launches without relying on development output.
 - [ ] Release verification script succeeds.
 - [ ] Installer generation succeeds where WiX tooling is available.

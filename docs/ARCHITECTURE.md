@@ -310,14 +310,16 @@ The latest eraser-focused refinement keeps shortcut, cursor, and release assets 
 - `OverlayDrawingController` loads an embedded `Assets/Eraser.cur` resource for eraser mode instead of reusing the generic crosshair cursor; the cursor falls back to the crosshair if the resource cannot be loaded.
 - The committed `ScreenMarker.ico` application icon remains the single source for the executable icon and development tray icon.
 
-## Post-Release Visual Asset Polish
+## Post-Release Professional Brand And Cursor System
 
-The latest visual refinement makes the tool identity more polished without changing drawing behavior:
+The current visual asset system presents one consistent screen-annotation identity without changing drawing behavior:
 
-- `ScreenMarker.ico` is now a multi-size professional drawing-tool caddy icon with pens, brush/marker details, a pen-nib emblem, and colored drawing strokes instead of a trash-can-like silhouette.
+- `ScreenMarkerIconMaster.png` is the checked-in source for a monitor, annotation stroke, and stylus mark that represents drawing directly over the screen without a bin, caddy, or generic utility-app silhouette.
+- `scripts/generate-visual-assets.ps1` deterministically creates a nine-size `ScreenMarker.ico` for 16 through 256 px Windows surfaces and regenerates the native cursor set.
 - `OverlayDrawingController` routes pen/notebook, eraser, line, arrow, and rectangle modes through embedded `.cur` resources with stock WPF cursor fallbacks.
 - `ScreenMarker.Rendering.Wpf` embeds all cursor assets under `Assets/*.cur`, so cursor resources stay packaged with the rendering assembly.
-- `Pen.cur`, `Eraser.cur`, `Line.cur`, `Arrow.cur`, and `Rectangle.cur` use colorful tool-specific artwork and explicit hotspots for precise overlay drawing.
+- `Pen.cur`, `Eraser.cur`, `Line.cur`, `Arrow.cur`, and `Rectangle.cur` share dark visibility outlines, light separation edges, tool-specific accent colors, and explicit drawing-point markers.
+- Every cursor contains native 32, 48, and 64 px entries with proportionally scaled hotspots for common 100%, 150%, and 200% Windows DPI settings.
 
 ## Post-Release Vibrant Theme And Cursor Correction
 

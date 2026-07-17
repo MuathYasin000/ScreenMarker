@@ -17,9 +17,11 @@ public sealed class ReleaseLayoutTests
             "scripts/publish-portable.ps1",
             "scripts/package-installer.ps1",
             "scripts/verify-release.ps1",
+            "scripts/generate-visual-assets.ps1",
             "installer/ScreenMarker.wxs",
             "installer/README.md",
             "src/ScreenMarker.App/Assets/ScreenMarker.ico",
+            "src/ScreenMarker.App/Assets/ScreenMarkerIconMaster.png",
             "src/ScreenMarker.Rendering.Wpf/Assets/Arrow.cur",
             "src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur",
             "src/ScreenMarker.Rendering.Wpf/Assets/Line.cur",
@@ -69,17 +71,23 @@ public sealed class ReleaseLayoutTests
 
         Assert.Equal(0, ReadUInt16(bytes, offset: 0));
         Assert.Equal(1, ReadUInt16(bytes, offset: 2));
-        Assert.True(count >= 5);
+        Assert.Equal(9, count);
         Assert.Contains(16, sizes);
+        Assert.Contains(20, sizes);
+        Assert.Contains(24, sizes);
         Assert.Contains(32, sizes);
+        Assert.Contains(40, sizes);
         Assert.Contains(48, sizes);
+        Assert.Contains(64, sizes);
+        Assert.Contains(128, sizes);
         Assert.Contains(256, sizes);
     }
 
     [Fact]
-    public void ToolCursors_AreEmbeddedAndUseExpectedHotspots()
+    public void ToolCursors_AreEmbeddedDpiAwareAndUseExpectedHotspots()
     {
         var root = FindRepositoryRoot();
+        var expectedSizes = new[] { 32, 48, 64 };
         var expectedCursors = new Dictionary<string, (ushort HotspotX, ushort HotspotY)>
         {
             ["Arrow.cur"] = (6, 25),
@@ -98,9 +106,30 @@ public sealed class ReleaseLayoutTests
 
             Assert.Equal(0, ReadUInt16(cursorBytes, offset: 0));
             Assert.Equal(2, ReadUInt16(cursorBytes, offset: 2));
-            Assert.Equal(1, ReadUInt16(cursorBytes, offset: 4));
-            Assert.Equal(hotspot.HotspotX, ReadUInt16(cursorBytes, offset: 10));
-            Assert.Equal(hotspot.HotspotY, ReadUInt16(cursorBytes, offset: 12));
+            Assert.Equal(expectedSizes.Length, ReadUInt16(cursorBytes, offset: 4));
+
+            for (var index = 0; index < expectedSizes.Length; index++)
+            {
+                var entryOffset = 6 + (index * 16);
+                var size = cursorBytes[entryOffset] == 0 ? 256 : cursorBytes[entryOffset];
+                var height = cursorBytes[entryOffset + 1] == 0 ? 256 : cursorBytes[entryOffset + 1];
+                var scale = size / 32d;
+                var expectedHotspotX = (ushort)Math.Round(hotspot.HotspotX * scale, MidpointRounding.AwayFromZero);
+                var expectedHotspotY = (ushort)Math.Round(hotspot.HotspotY * scale, MidpointRounding.AwayFromZero);
+                var imageLength = checked((int)BitConverter.ToUInt32(cursorBytes, entryOffset + 8));
+                var imageOffset = checked((int)BitConverter.ToUInt32(cursorBytes, entryOffset + 12));
+
+                Assert.Equal(expectedSizes[index], size);
+                Assert.Equal(expectedSizes[index], height);
+                Assert.Equal(expectedHotspotX, ReadUInt16(cursorBytes, entryOffset + 4));
+                Assert.Equal(expectedHotspotY, ReadUInt16(cursorBytes, entryOffset + 6));
+                Assert.True(imageLength > 0);
+                Assert.True(imageOffset + imageLength <= cursorBytes.Length);
+                Assert.Equal(0x89, cursorBytes[imageOffset]);
+                Assert.Equal((byte)'P', cursorBytes[imageOffset + 1]);
+                Assert.Equal((byte)'N', cursorBytes[imageOffset + 2]);
+                Assert.Equal((byte)'G', cursorBytes[imageOffset + 3]);
+            }
         }
 
         Assert.Contains("EmbeddedResource Include=\"Assets\\*.cur\"", project, StringComparison.Ordinal);

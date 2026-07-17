@@ -38,7 +38,7 @@ Release verification confirms the executable exists, metadata is present, settin
 ./scripts/verify-release.ps1
 ```
 
-The executable icon is the committed multi-size drawing-tool caddy icon at `src/ScreenMarker.App/Assets/ScreenMarker.ico`. The development tray icon loads the same asset from build output, while single-file portable builds fall back to the executable associated icon.
+The executable icon is the committed multi-size screen-annotation icon at `src/ScreenMarker.App/Assets/ScreenMarker.ico`. It depicts a live annotation stroke and stylus on a display and is generated from `ScreenMarkerIconMaster.png` by `scripts/generate-visual-assets.ps1`. The development tray icon loads the same asset from build output, while single-file portable builds fall back to the executable associated icon.
 
 ## Installer Strategy
 

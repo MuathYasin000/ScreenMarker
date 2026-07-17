@@ -1658,6 +1658,112 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
 
+## Maintenance - Professional App Icon And DPI Cursor Redesign
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `5a97736 Refresh theme and fix pen arrow cursors`
+- .NET SDK: `10.0.301`
+- User-requested changes:
+  - Replace the executable icon with a professionally made mark that represents ScreenMarker.
+  - Replace the active-tool mouse cursors with a cohesive, professional design family.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DEVELOPMENT.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/RELEASE.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `scripts/generate-visual-assets.ps1`
+- `src/ScreenMarker.App/Assets/ScreenMarker.ico`
+- `src/ScreenMarker.App/Assets/ScreenMarkerIconMaster.png`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Arrow.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Eraser.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Line.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Pen.cur`
+- `src/ScreenMarker.Rendering.Wpf/Assets/Rectangle.cur`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+
+### Implementation Summary
+
+- Replaced the previous drawing-tool-caddy application icon with a premium screen-annotation mark showing a display, vivid annotation stroke, and active stylus.
+- Added the checked-in `ScreenMarkerIconMaster.png` visual source and a deterministic Windows asset generator.
+- Generated a nine-entry executable icon at 16, 20, 24, 32, 40, 48, 64, 128, and 256 px for taskbar, tray, Explorer, and high-DPI surfaces.
+- Redesigned Pen, Eraser, Line, Arrow, and Rectangle cursors as one visual family with dark visibility outlines, white separation edges, vivid tool colors, and explicit active-point markers.
+- Generated native 32, 48, and 64 px images in every `.cur` file with proportionally scaled tool hotspots for 100%, 150%, and 200% Windows display scaling.
+- Preserved existing cached WPF cursor-resource loading, stock-cursor fallbacks, notebook-to-pen routing, MVVM boundaries, and native-resource ownership.
+- Strengthened release-layout tests to validate all icon sizes, every cursor image entry, scaled hotspots, bounds, and PNG payload signatures.
+- Updated current architecture, development, testing, release, manual-checklist, README, and implementation-status documentation.
+
+### Commands Executed
+
+- `Get-Content` for `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/progress/IMPLEMENTATION_STATUS.md`, all architecture decisions, project files, cursor routing, release-layout tests, and WPF cursor-load tests.
+- `git status --short --branch`
+  - Result before edits: clean on `main`.
+- `git log -6 --oneline --decorate`
+  - Result: latest commit was `5a97736 Refresh theme and fix pen arrow cursors`.
+- `dotnet --version`
+  - Result: `10.0.301`.
+- Baseline targeted release-layout and WPF cursor-load tests
+  - Result: succeeded; 13 release-layout tests and 1 WPF cursor resource test passed before edits.
+- Built-in image generation for the application icon master
+  - Result: generated the selected display/annotation-stroke/stylus visual and copied it to `src/ScreenMarker.App/Assets/ScreenMarkerIconMaster.png`.
+- `powershell -ExecutionPolicy Bypass -File scripts/generate-visual-assets.ps1`
+  - Result: generated the nine-size `.ico` and all five multi-resolution `.cur` files.
+- `view_image` visual inspection of the icon-size sheet and cursor contact sheet
+  - Result: the app identity remains recognizable from 16 through 256 px; all five cursors are distinct and legible on a light checkerboard.
+- `System.Drawing.Icon` load check
+  - Result: `ScreenMarker.ico` loaded successfully as a native icon.
+- Targeted release-layout test after edits
+  - Result: succeeded; 13 passed, 0 failed, 0 skipped.
+- Initial parallel targeted WPF cursor-load test
+  - Result: the test build encountered `CS2012` because another parallel test invocation temporarily held the shared `ScreenMarker.Core` build output.
+- Isolated targeted WPF cursor-load test rerun
+  - Result: succeeded; 1 passed, 0 failed, 0 skipped.
+- Visual-asset SHA-256 reproducibility check around a second generator run
+  - Result: all six generated native asset hashes were unchanged.
+- `Get-CimInstance Win32_Process` repository-local process check
+  - Result: no stale `ScreenMarker.exe` process was running.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects were up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 97 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; restore, zero-warning build, all 97 tests, portable publish, metadata checks, and published executable smoke test passed. `InstallerStatus` is `NotRun` because `-SkipInstaller` was specified.
+- `git diff --check`
+  - Result: succeeded with no whitespace errors before final status documentation.
+
+### Acceptance Criteria Result
+
+- EXE icon professionally represents ScreenMarker: complete through the display, annotation stroke, and stylus application mark.
+- Windows icon remains clear at native shell sizes: complete through nine embedded sizes from 16 through 256 px and visual inspection.
+- Every active drawing tool has a professional matching cursor: complete for Pen/notebook, Eraser, Line, Arrow, and Rectangle.
+- Cursor precision is preserved across common DPI scales: complete through 32/48/64 px entries and proportionally scaled hotspots.
+- Existing cursor loading and fallback behavior remains safe: complete; no cursor-routing or native-resource lifecycle changes were required.
+- Automated regression coverage: complete with stronger native-asset layout validation and existing WPF resource-load coverage.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build and successful portable publish verification.
+
 ## Maintenance - Tray Hidden Toolbar and Visual Polish
 
 Status: Complete.

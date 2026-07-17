@@ -47,7 +47,10 @@ Equivalent script entry points are maintained under `scripts/`:
 ./scripts/publish-portable.ps1
 ./scripts/package-installer.ps1
 ./scripts/verify-release.ps1
+./scripts/generate-visual-assets.ps1
 ```
+
+`generate-visual-assets.ps1` uses the committed `ScreenMarkerIconMaster.png` source to recreate the multi-size executable icon and generates the five multi-resolution Windows cursor resources. Run the related release-layout and rendering tests after changing the source or generator.
 
 To create the portable release:
 
