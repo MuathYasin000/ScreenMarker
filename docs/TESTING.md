@@ -161,7 +161,7 @@ Phase 7 adds tests for:
 
 - Internal shortcut duplicate rejection before native registration.
 - External/native registration failure rollback.
-- Escape being treated as local-only rather than globally registered.
+- Escape being local-only while idle and temporarily registered in scoped plain/Alt variants only while the drawing input shield is active.
 - `WM_HOTKEY` action dispatch.
 - Virtual-key/modifier mapping.
 
@@ -308,7 +308,7 @@ The toolbar/input refinement adds tests for:
 - Stable active-preview checks that redraw preview content into the same retained visual without changing the visual child count on every frame.
 - Chunked freehand-preview checks that keep retained preview chunks below the live tail and prevent the controller from returning to whole-stroke redraws on every pen frame.
 - Eraser checks for geometry hit testing, undoable removal with order restoration, toolbar button wiring, and controller routing.
-- Input-sensitivity checks for local shortcut fallback wiring, non-focusable toolbar buttons, immediate first freehand preview, and visible one-point pen dots.
+- Input-sensitivity checks for local shortcut fallback wiring, `MOD_NOREPEAT`, scoped Escape/Alt+Escape registration and cleanup, drawing-shield state notifications, non-focusable toolbar buttons, immediate first freehand preview, and visible one-point pen dots.
 - Mouse-wheel thickness checks for controller clamp behavior plus toolbar and overlay event routing.
 - Eraser shortcut and cursor checks for the `Alt+E` default, safe settings migration, global hotkey registration, embedded cursor loading, and icon/cursor release asset layout.
 - Visual asset checks for all nine screen-annotation app-icon sizes plus 32/48/64 px Pen, Eraser, Line, Arrow, and Rectangle cursor entries, scaled hotspots, embedded-resource loading, and PNG-backed native cursor payloads.
@@ -320,4 +320,4 @@ The verification run passed:
 dotnet test ScreenMarker.sln -c Release --no-build
 ```
 
-Result: 97 passed, 0 failed, 0 skipped.
+Result: 101 passed, 0 failed, 0 skipped.

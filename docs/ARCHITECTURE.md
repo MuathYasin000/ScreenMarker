@@ -126,7 +126,7 @@ Global shortcut registration is implemented:
 - `GlobalHotkeyService` registers shortcuts with `RegisterHotKey` and unregisters through `UnregisterHotKey`.
 - Internal duplicate detection rejects conflicting ScreenMarker shortcut assignments before native registration.
 - External/native registration failures are reported per action while successfully registered shortcuts remain active.
-- Escape remains local-only and is handled by overlay key input while drawing.
+- Escape remains local-only while ScreenMarker is idle. While the drawing input shield is active, scoped Escape and Alt+Escape registrations route the first key-down to the UI thread even when a preceding global shortcut still owns focus or the Alt modifier has not yet been released.
 - `MainWindow` routes `WM_HOTKEY` messages to drawing actions.
 - Automated smoke tests skip global shortcut registration to avoid stealing real user/system shortcuts during CI-like runs.
 
@@ -288,7 +288,9 @@ The latest toolbar/input refinement adds an undoable eraser tool:
 The latest input refinement makes first key presses and first pointer clicks count more consistently:
 
 - `MainWindow` handles local WPF key messages as a fallback for configured shortcuts when ScreenMarker itself has focus, while the existing native `RegisterHotKey` path remains responsible when other applications are foregrounded.
-- Escape handling closes the expanded settings panel and exits drawing/notebook mode in the same key press, while shortcut-capture text boxes can still record Escape deliberately.
+- `GlobalHotkeyService` applies `MOD_NOREPEAT` to normal global shortcuts so a held `Alt+C` cannot flood the top of the UI message queue with repeated clear actions.
+- `OverlayDrawingController.InputCaptureStateChanged` lets `MainWindow` enable scoped native Escape and Alt+Escape registrations synchronously when the input shield activates and unregister them immediately when drawing exits.
+- Escape handling closes the expanded settings panel and exits drawing/notebook mode on the first key-down, while shortcut-capture text boxes can still record Escape deliberately and idle applications keep normal ownership of Escape.
 - Toolbar buttons and color swatches are non-focusable, reducing focus churn after mouse clicks.
 - `OverlayDrawingController` renders the first freehand preview immediately on mouse down instead of waiting for pointer movement.
 - `WpfDrawingElementRenderer` renders one-point freehand strokes as visible round dots, so a single click creates a mark.

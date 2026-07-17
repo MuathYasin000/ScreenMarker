@@ -6,8 +6,14 @@ namespace ScreenMarker.Infrastructure.Hotkeys;
 public sealed class GlobalHotkeyService : IGlobalHotkeyService
 {
     public const int HotkeyMessage = 0x0312;
+    private const uint AltModifier = 0x0001;
+    private const uint NoRepeatModifier = 0x4000;
+    private const uint EscapeVirtualKey = 0x1B;
     private readonly IGlobalHotkeyNativeMethods _nativeMethods;
     private readonly Dictionary<int, RegisteredHotkey> _registeredById = [];
+    private IntPtr _registrationWindowHandle;
+    private string? _escapeActionId;
+    private bool _escapeHotkeyCaptureEnabled;
     private int _nextId = 0x5100;
 
     public GlobalHotkeyService(IGlobalHotkeyNativeMethods nativeMethods)
@@ -30,7 +36,9 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
                     .ToArray());
         }
 
-        UnregisterAll();
+        UnregisterRegistrations();
+        _registrationWindowHandle = windowHandle;
+        _escapeActionId = null;
 
         var registeredActions = new List<string>();
         var localOnlyActions = new List<string>();
@@ -41,9 +49,15 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
             if (!HotkeyVirtualKeyMapper.TryMap(gesture, out var modifiers, out var virtualKey))
             {
                 localOnlyActions.Add(actionId);
+                if (gesture.Key == HotkeyKey.Escape)
+                {
+                    _escapeActionId = actionId;
+                }
+
                 continue;
             }
 
+            modifiers |= NoRepeatModifier;
             var id = _nextId++;
             if (!_nativeMethods.RegisterHotKey(windowHandle, id, modifiers, virtualKey))
             {
@@ -52,11 +66,36 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
                 continue;
             }
 
-            _registeredById[id] = new RegisteredHotkey(windowHandle, actionId, gesture);
+            _registeredById[id] = new RegisteredHotkey(
+                windowHandle,
+                actionId,
+                modifiers,
+                virtualKey,
+                IsScopedEscape: false);
             registeredActions.Add(actionId);
         }
 
+        RegisterScopedEscapeHotkeys();
+
         return HotkeyRegistrationResult.Completed(registeredActions, localOnlyActions, failures);
+    }
+
+    public void SetEscapeHotkeyCaptureEnabled(bool isEnabled)
+    {
+        if (_escapeHotkeyCaptureEnabled == isEnabled)
+        {
+            return;
+        }
+
+        _escapeHotkeyCaptureEnabled = isEnabled;
+        if (isEnabled)
+        {
+            RegisterScopedEscapeHotkeys();
+        }
+        else
+        {
+            UnregisterScopedEscapeHotkeys();
+        }
     }
 
     public bool TryHandleHotkeyMessage(int message, IntPtr hotkeyId)
@@ -72,6 +111,57 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
 
     public void UnregisterAll()
     {
+        _escapeHotkeyCaptureEnabled = false;
+        _escapeActionId = null;
+        _registrationWindowHandle = IntPtr.Zero;
+        UnregisterRegistrations();
+    }
+
+    private void RegisterScopedEscapeHotkeys()
+    {
+        if (!_escapeHotkeyCaptureEnabled || _escapeActionId is null)
+        {
+            return;
+        }
+
+        RegisterScopedEscapeHotkey(NoRepeatModifier);
+        RegisterScopedEscapeHotkey(AltModifier | NoRepeatModifier);
+    }
+
+    private void RegisterScopedEscapeHotkey(uint modifiers)
+    {
+        if (_registeredById.Values.Any(registration =>
+                registration.NativeModifiers == modifiers
+                && registration.VirtualKey == EscapeVirtualKey))
+        {
+            return;
+        }
+
+        var id = _nextId++;
+        if (!_nativeMethods.RegisterHotKey(_registrationWindowHandle, id, modifiers, EscapeVirtualKey))
+        {
+            return;
+        }
+
+        _registeredById[id] = new RegisteredHotkey(
+            _registrationWindowHandle,
+            _escapeActionId!,
+            modifiers,
+            EscapeVirtualKey,
+            IsScopedEscape: true);
+    }
+
+    private void UnregisterScopedEscapeHotkeys()
+    {
+        foreach (var (id, registration) in _registeredById.Where(item => item.Value.IsScopedEscape).ToArray())
+        {
+            _nativeMethods.UnregisterHotKey(registration.WindowHandle, id);
+            _registeredById.Remove(id);
+        }
+    }
+
+    private void UnregisterRegistrations()
+    {
         foreach (var (id, registration) in _registeredById.ToArray())
         {
             _nativeMethods.UnregisterHotKey(registration.WindowHandle, id);
@@ -85,5 +175,10 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
         UnregisterAll();
     }
 
-    private sealed record RegisteredHotkey(IntPtr WindowHandle, string ActionId, HotkeyGesture Gesture);
+    private sealed record RegisteredHotkey(
+        IntPtr WindowHandle,
+        string ActionId,
+        uint NativeModifiers,
+        uint VirtualKey,
+        bool IsScopedEscape);
 }

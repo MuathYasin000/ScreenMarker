@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private HwndSource? _hwndSource;
     private bool _isThreadMessageHooked;
+    private bool _globalHotkeysInitialized;
 
     public MainWindow(
         MainViewModel viewModel,
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
         _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
         _viewModel = viewModel;
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
+        _drawingController.InputCaptureStateChanged += OnInputCaptureStateChanged;
         _viewModel.MinimizePanelRequested += OnMinimizePanelRequested;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
@@ -85,6 +87,8 @@ public partial class MainWindow : Window
 
         _viewModel.Settings.SetHotkeyWindowHandle(IntPtr.Zero);
         var result = _viewModel.Settings.ApplyCurrentShortcuts();
+        _globalHotkeysInitialized = true;
+        UpdateEscapeHotkeyCapture();
         if (!result.Succeeded)
         {
             WpfMessageBox.Show(
@@ -97,6 +101,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _globalHotkeysInitialized = false;
         _hwndSource?.RemoveHook(WndProc);
         if (_isThreadMessageHooked)
         {
@@ -105,6 +110,7 @@ public partial class MainWindow : Window
         }
 
         _hotkeyService.HotkeyPressed -= OnHotkeyPressed;
+        _drawingController.InputCaptureStateChanged -= OnInputCaptureStateChanged;
         _viewModel.MinimizePanelRequested -= OnMinimizePanelRequested;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _hotkeyService.UnregisterAll();
@@ -205,6 +211,19 @@ public partial class MainWindow : Window
     {
         InvokeShortcutAction(e.ActionId);
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+    }
+
+    private void OnInputCaptureStateChanged(object? sender, EventArgs e)
+    {
+        UpdateEscapeHotkeyCapture();
+    }
+
+    private void UpdateEscapeHotkeyCapture()
+    {
+        if (_globalHotkeysInitialized)
+        {
+            _hotkeyService.SetEscapeHotkeyCaptureEnabled(_drawingController.IsInputCaptureActive);
+        }
     }
 
     private bool TryHandleLocalKeyboardMessage(int message, IntPtr wParam)

@@ -94,7 +94,8 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Shortcut changes apply without restart.
 - [ ] Internal shortcut conflicts are rejected.
 - [ ] External registration failures are reported clearly without disabling shortcuts that registered successfully.
-- [ ] Escape works while overlay drawing is active.
+- [ ] Escape works on its first key-down while overlay drawing is active.
+- [ ] Pressing `Alt+C` and then Escape immediately, including before releasing Alt, exits drawing mode without a second press or delay.
 - [ ] Escape closes expanded settings and exits drawing/notebook mode in one press.
 - [ ] Unrelated keyboard input is not swallowed.
 

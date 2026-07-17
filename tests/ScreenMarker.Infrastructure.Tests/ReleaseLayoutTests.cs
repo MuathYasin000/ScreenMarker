@@ -255,12 +255,17 @@ public sealed class ReleaseLayoutTests
     {
         var root = FindRepositoryRoot();
         var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml.cs"));
+        var hotkeyService = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Infrastructure/Hotkeys/GlobalHotkeyService.cs"));
         var controller = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs"));
         var renderer = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.Rendering.Wpf/Rendering/WpfDrawingElementRenderer.cs"));
 
         Assert.Contains("TryHandleLocalKeyboardMessage", mainWindow, StringComparison.Ordinal);
         Assert.Contains("TryFindActionForGesture", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("InputCaptureStateChanged", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("SetEscapeHotkeyCaptureEnabled", mainWindow, StringComparison.Ordinal);
         Assert.Contains("_drawingController.ExitDrawingMode();", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("NoRepeatModifier", hotkeyService, StringComparison.Ordinal);
+        Assert.Contains("AltModifier | NoRepeatModifier", hotkeyService, StringComparison.Ordinal);
         Assert.Contains("RenderPreview(window)", controller, StringComparison.Ordinal);
         Assert.Contains("DrawEllipse", renderer, StringComparison.Ordinal);
     }

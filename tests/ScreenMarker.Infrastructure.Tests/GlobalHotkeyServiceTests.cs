@@ -60,6 +60,64 @@ public sealed class GlobalHotkeyServiceTests
     }
 
     [Fact]
+    public void ApplyShortcuts_RegistersGlobalHotkeysWithoutKeyRepeat()
+    {
+        var native = new FakeHotkeyNativeMethods();
+        var service = new GlobalHotkeyService(native);
+
+        service.ApplyShortcuts(IntPtr.Zero, new Dictionary<string, HotkeyGesture>
+        {
+            [ToolIds.Clear] = HotkeyGesture.Parse("Alt+C"),
+        });
+
+        var registration = Assert.Single(native.ActiveRegistrations.Values);
+        Assert.Equal(0x4001u, registration.Modifiers);
+        Assert.Equal((uint)'C', registration.VirtualKey);
+    }
+
+    [Fact]
+    public void SetEscapeHotkeyCaptureEnabled_RegistersImmediateEscapeAndAltEscapeOnlyWhileActive()
+    {
+        var native = new FakeHotkeyNativeMethods();
+        var service = new GlobalHotkeyService(native);
+        service.ApplyShortcuts(IntPtr.Zero, AppSettings.CreateDefaultShortcuts());
+        var actionIds = new List<string>();
+        service.HotkeyPressed += (_, args) => actionIds.Add(args.ActionId);
+
+        service.SetEscapeHotkeyCaptureEnabled(true);
+
+        var escapeRegistrations = native.ActiveRegistrations
+            .Where(item => item.Value.VirtualKey == 0x1B)
+            .ToArray();
+        Assert.Equal(2, escapeRegistrations.Length);
+        Assert.Contains(escapeRegistrations, item => item.Value.Modifiers == 0x4000u);
+        Assert.Contains(escapeRegistrations, item => item.Value.Modifiers == 0x4001u);
+        foreach (var registration in escapeRegistrations)
+        {
+            Assert.True(service.TryHandleHotkeyMessage(GlobalHotkeyService.HotkeyMessage, new IntPtr(registration.Key)));
+        }
+
+        Assert.All(actionIds, actionId => Assert.Equal(ToolIds.ExitDrawingMode, actionId));
+
+        service.SetEscapeHotkeyCaptureEnabled(false);
+
+        Assert.DoesNotContain(native.ActiveRegistrations.Values, registration => registration.VirtualKey == 0x1B);
+        Assert.All(escapeRegistrations, registration => Assert.Contains(registration.Key, native.UnregisteredIds));
+    }
+
+    [Fact]
+    public void ApplyShortcuts_ReappliesScopedEscapeCaptureWhenDrawingIsAlreadyActive()
+    {
+        var native = new FakeHotkeyNativeMethods();
+        var service = new GlobalHotkeyService(native);
+        service.SetEscapeHotkeyCaptureEnabled(true);
+
+        service.ApplyShortcuts(IntPtr.Zero, AppSettings.CreateDefaultShortcuts());
+
+        Assert.Equal(2, native.ActiveRegistrations.Values.Count(registration => registration.VirtualKey == 0x1B));
+    }
+
+    [Fact]
     public void ApplyShortcuts_AllowsThreadMessageQueueTarget()
     {
         var native = new FakeHotkeyNativeMethods();
@@ -114,6 +172,8 @@ public sealed class GlobalHotkeyServiceTests
 
         public List<int> UnregisteredIds { get; } = [];
 
+        public Dictionary<int, (IntPtr WindowHandle, uint Modifiers, uint VirtualKey)> ActiveRegistrations { get; } = [];
+
         public bool RegisterHotKey(IntPtr windowHandle, int id, uint modifiers, uint virtualKey)
         {
             _registerCallCount++;
@@ -124,12 +184,14 @@ public sealed class GlobalHotkeyServiceTests
 
             RegisteredIds.Add(id);
             RegisteredWindowHandles.Add(windowHandle);
+            ActiveRegistrations[id] = (windowHandle, modifiers, virtualKey);
             return true;
         }
 
         public bool UnregisterHotKey(IntPtr windowHandle, int id)
         {
             RegisteredIds.Remove(id);
+            ActiveRegistrations.Remove(id);
             UnregisteredIds.Add(id);
             return true;
         }

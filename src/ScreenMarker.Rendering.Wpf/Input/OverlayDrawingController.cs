@@ -68,11 +68,15 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         _overlayCoordinator.WindowsChanged += OnOverlayWindowsChanged;
     }
 
+    public event EventHandler? InputCaptureStateChanged;
+
     public DrawingCanvasState CurrentState => _history.CurrentState;
 
     public OverlayToolMode ToolMode { get; private set; } = OverlayToolMode.Idle;
 
     public bool IsNotebookModeEnabled { get; private set; }
+
+    public bool IsInputCaptureActive => ToolMode != OverlayToolMode.Idle || IsNotebookModeEnabled;
 
     public DrawingStyle CurrentStyle { get; set; } = DrawingStyle.Default;
 
@@ -221,6 +225,7 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void EnterNotebookMode()
     {
         ThrowIfDisposed();
+        var wasInputCaptureActive = IsInputCaptureActive;
         CancelActiveAction(renderAfterCancel: false);
         IsNotebookModeEnabled = true;
 
@@ -229,15 +234,18 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             ToolMode = OverlayToolMode.Freehand;
         }
 
+        NotifyInputCaptureStateChanged(wasInputCaptureActive);
         Show();
     }
 
     public void ExitNotebookMode()
     {
         ThrowIfDisposed();
+        var wasInputCaptureActive = IsInputCaptureActive;
         CancelActiveAction(renderAfterCancel: false);
         IsNotebookModeEnabled = false;
         ToolMode = OverlayToolMode.Idle;
+        NotifyInputCaptureStateChanged(wasInputCaptureActive);
         ApplyNotebookModeToWindows();
         ApplyWindowInteractivity();
         RenderAll();
@@ -246,9 +254,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void ExitDrawingMode()
     {
         ThrowIfDisposed();
+        var wasInputCaptureActive = IsInputCaptureActive;
         CancelActiveAction(renderAfterCancel: false);
         IsNotebookModeEnabled = false;
         ToolMode = OverlayToolMode.Idle;
+        NotifyInputCaptureStateChanged(wasInputCaptureActive);
         ApplyNotebookModeToWindows();
         ApplyWindowInteractivity();
         RenderAll();
@@ -320,9 +330,19 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private void ActivateTool(OverlayToolMode mode)
     {
         ThrowIfDisposed();
+        var wasInputCaptureActive = IsInputCaptureActive;
         CancelActiveAction();
         ToolMode = mode;
+        NotifyInputCaptureStateChanged(wasInputCaptureActive);
         Show(renderAll: false);
+    }
+
+    private void NotifyInputCaptureStateChanged(bool wasInputCaptureActive)
+    {
+        if (wasInputCaptureActive != IsInputCaptureActive)
+        {
+            InputCaptureStateChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void ApplyWindowInteractivity()

@@ -6,11 +6,15 @@ namespace ScreenMarker.Rendering.Wpf.Input;
 
 public interface IOverlayDrawingController : IDisposable
 {
+    event EventHandler? InputCaptureStateChanged;
+
     DrawingCanvasState CurrentState { get; }
 
     OverlayToolMode ToolMode { get; }
 
     bool IsNotebookModeEnabled { get; }
+
+    bool IsInputCaptureActive { get; }
 
     DrawingStyle CurrentStyle { get; set; }
 

@@ -2924,3 +2924,107 @@ Status: Complete.
 - Automated regression coverage: complete.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build.
+
+## Maintenance - Immediate First-Press Escape Response
+
+Status: Complete.
+
+### Beginning State
+
+- Current directory: `C:\Users\LOQ\Documents\Codex\2026-06-27\files-mentioned-by-the-user-you\outputs\ScreenMarker`
+- Branch: `main`
+- Status before edits: clean
+- Recent commit: `a10880b Redesign app icon and cursor family`
+- .NET SDK: `10.0.301`
+- User-reported behavior:
+  - Pressing `Alt+C` and then Escape quickly could miss or defer the first Escape key-down.
+  - Escape needed to exit drawing mode immediately on the first press, even while Alt from the preceding shortcut was still held.
+
+### Files Changed
+
+- `README.md`
+- `docs/ARCHITECTURE.md`
+- `docs/MANUAL_TEST_CHECKLIST.md`
+- `docs/TESTING.md`
+- `docs/progress/IMPLEMENTATION_STATUS.md`
+- `src/ScreenMarker.App/MainWindow.xaml.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/GlobalHotkeyService.cs`
+- `src/ScreenMarker.Infrastructure/Hotkeys/IGlobalHotkeyService.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/IOverlayDrawingController.cs`
+- `src/ScreenMarker.Rendering.Wpf/Input/OverlayDrawingController.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/GlobalHotkeyServiceTests.cs`
+- `tests/ScreenMarker.Infrastructure.Tests/ReleaseLayoutTests.cs`
+- `tests/ScreenMarker.Rendering.Tests/OverlayDrawingControllerTests.cs`
+
+### Implementation Summary
+
+- Added `MOD_NOREPEAT` to all configured global shortcut registrations so holding `Alt+C` cannot enqueue repeated clear notifications ahead of Escape.
+- Added scoped native Escape and Alt+Escape registrations while the drawing/notebook input shield is active. Both route through the existing UI-thread `WM_HOTKEY` path, whose action is invoked synchronously.
+- Kept Escape unregistered while ScreenMarker is idle, so normal applications retain their expected Escape behavior.
+- Added `IOverlayDrawingController.IsInputCaptureActive` and `InputCaptureStateChanged` so `MainWindow` enables scoped Escape capture synchronously on tool activation and disables it immediately on drawing exit.
+- Preserved the local WPF Escape path as a fallback and kept shortcut-capture text boxes exempt.
+- Reapplies scoped Escape registrations after settings re-register global shortcuts, and unregisters every scoped/native ID on deactivation and shutdown.
+- Added unit coverage for no-repeat modifiers, plain/Alt Escape registrations, immediate action routing, reapplication, cleanup, and drawing-shield state transitions.
+- Added a real Windows smoke probe that sends `Alt+C` followed by Escape with zero delay while Alt remains held, then verifies native overlay styles returned to idle click-through mode after the first Escape.
+- No low-level keyboard hook or broad keyboard logging was introduced.
+
+### Commands Executed
+
+- `Get-Content` and `rg` inspection of `AGENTS.md`, current architecture/status, main-window message routing, global hotkey infrastructure, overlay keyboard handling, window interactivity, startup smoke behavior, and related tests.
+- `git status --short --branch`, `git log -4 --oneline --decorate`, and `dotnet --version`
+  - Result: clean `main` at `a10880b`; .NET SDK `10.0.301`.
+- Official Microsoft documentation lookup for `RegisterHotKey` and `WM_HOTKEY`
+  - Result: confirmed null-window registrations target the calling thread queue, `MOD_NOREPEAT` prevents repeated notifications, and `WM_HOTKEY` is placed at the top of that queue.
+- Native `RegisterHotKey` probe for `Escape` with `MOD_NOREPEAT` and `Alt+Escape` with `MOD_ALT | MOD_NOREPEAT`
+  - Result: both registrations succeeded on the current Windows system and were unregistered immediately after the probe.
+- `dotnet test tests/ScreenMarker.Infrastructure.Tests/ScreenMarker.Infrastructure.Tests.csproj -c Release --no-restore`
+  - Intermediate result: succeeded; 38 passed, 0 failed, 0 skipped.
+- `dotnet test tests/ScreenMarker.Rendering.Tests/ScreenMarker.Rendering.Tests.csproj -c Release --no-restore`
+  - Intermediate result: succeeded; 29 passed, 0 failed, 0 skipped.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Intermediate result: succeeded with 0 warnings and 0 errors.
+- Initial rapid-input smoke attempt using a still-running old published executable
+  - Result: correctly stopped because repository process `14296` was the pre-fix published build.
+- `Stop-Process -Id 14296 -Force`
+  - Result: stopped the repository-local pre-fix published instance before testing the new build.
+- WScript `SendKeys` rapid-input probe
+  - Result: did not create an overlay in the hidden test process, so it was replaced with direct Windows keyboard injection for the smoke check.
+- First direct `SendInput` probe
+  - Result: the temporary probe structure returned Win32 error 87; no production code used this probe.
+- Direct Windows keyboard-event rapid-input smoke test against the built executable
+  - Result: succeeded; Pen mode became interactive, `Alt+C` and Escape were sent with zero delay while Alt remained down, and the first Escape restored all overlay windows to idle click-through/no-activate styles.
+- `git diff --check`
+  - Intermediate result: succeeded with no whitespace errors before final status documentation.
+- `dotnet restore ScreenMarker.sln`
+  - Final result: succeeded; all projects were up to date.
+- `dotnet build ScreenMarker.sln -c Release --no-restore`
+  - Final result: succeeded with 0 warnings and 0 errors.
+- `dotnet test ScreenMarker.sln -c Release --no-build`
+  - Final result: succeeded; 101 passed, 0 failed, 0 skipped.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --overlay-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --notebook-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --tray-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `dotnet run --project src/ScreenMarker.App/ScreenMarker.App.csproj -c Release --no-build -- --settings-smoke-test`
+  - Result: succeeded; process exited with code 0.
+- `powershell -ExecutionPolicy Bypass -File scripts/verify-release.ps1 -SkipInstaller`
+  - Final result: succeeded; zero-warning build, all 101 tests, portable publish, metadata checks, and published executable startup smoke test passed. `InstallerStatus` is `NotRun` because `-SkipInstaller` was specified.
+- Direct Windows keyboard-event rapid-input smoke test against `artifacts/publish/win-x64/ScreenMarker.exe`
+  - Final result: succeeded; the first Escape returned the published executable's active overlay to idle after an immediate `Alt+C` sequence.
+
+### Acceptance Criteria Result
+
+- First Escape after rapid `Alt+C` is recognized immediately: complete and verified against the built and published executables.
+- Escape works even when Alt has not yet been released: complete through the scoped Alt+Escape registration.
+- Held global shortcuts do not create a message backlog: complete through `MOD_NOREPEAT`.
+- Escape does not interfere with other applications while ScreenMarker is idle: complete through input-shield state-scoped registration.
+- Existing local Escape behavior and shortcut recording remain intact: complete.
+- Native registration cleanup: complete on drawing exit, shortcut reapplication, app close, and service disposal.
+- MVVM/project boundaries preserved: complete through controller state notification, app composition, and infrastructure-owned native hotkey registration.
+- Automated regression coverage: complete; full suite now has 101 passing tests.
+- Documentation/status updates: complete.
+- Restore/build/tests/smoke/release verification: complete with final zero-warning build and successful published rapid-input smoke test.

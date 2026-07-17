@@ -11,6 +11,22 @@ namespace ScreenMarker.Rendering.Tests;
 public sealed class OverlayDrawingControllerTests
 {
     [Fact]
+    public void InputCaptureStateChanged_RaisesOnlyWhenDrawingShieldActivatesOrDeactivates()
+    {
+        using var controller = CreateController();
+        var states = new List<bool>();
+        controller.InputCaptureStateChanged += (_, _) => states.Add(controller.IsInputCaptureActive);
+
+        controller.ActivateFreehand();
+        controller.ActivateLine();
+        controller.ExitDrawingMode();
+        controller.EnterNotebookMode();
+        controller.ExitNotebookMode();
+
+        Assert.Equal([true, false, true, false], states);
+    }
+
+    [Fact]
     public void AdjustDrawingThicknessByWheelDelta_IncreasesDecreasesAndClamps()
     {
         using var controller = CreateController();
