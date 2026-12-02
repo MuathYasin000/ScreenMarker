@@ -38,7 +38,19 @@ Release verification confirms the executable exists, metadata is present, settin
 ./scripts/verify-release.ps1
 ```
 
-The executable icon is the committed multi-size screen-annotation icon at `src/ScreenMarker.App/Assets/ScreenMarker.ico`. It depicts a live annotation stroke and stylus on a display and is generated from `ScreenMarkerIconMaster.png` by `scripts/generate-visual-assets.ps1`. The development tray icon loads the same asset from build output, while single-file portable builds fall back to the executable associated icon.
+The executable uses a multi-size icon with a luminous ink stroke on a violet tile. `scripts/generate-visual-assets.ps1` draws each size and generates `ScreenMarkerIconMaster.png` for the introduction and Store logos. The tray uses the executable icon in a single-file portable build.
+
+## Microsoft Store packaging
+
+Use the package identity and publisher values from Partner Center when preparing a paid listing. Run the packaging script in Windows PowerShell with the Windows SDK installed.
+
+```powershell
+.\scripts\package-store.ps1 -IdentityName 'PartnerCenter.PackageName' -Publisher 'CN=PartnerCenterPublisherId' -PublisherDisplayName 'Publisher name' -PackageVersion '1.1.0.0'
+```
+
+The script emits an unsigned self-contained x64 MSIX in `artifacts/store/`. The Store route provides Microsoft-hosted distribution, updates, and paid price tiers. The Store submission needs the real identity and price selection. [Microsoft Store distribution](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/choose-distribution-path) · [MSIX pricing and availability](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/price-and-availability)
+
+Before submitting, sign a test build for a clean Windows environment and verify install, upgrade, uninstall, the first-run guide, tray, hotkeys, and overlays. Verify startup registration under package identity, since the portable app uses the per-user Run key. Validate the package with the Windows App Certification Kit and fill out the Store's full-trust capability declaration for desktop annotation. [MSIX packaging for desktop apps](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-manual-conversion)
 
 ## Installer Strategy
 

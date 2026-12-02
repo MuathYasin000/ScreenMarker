@@ -9,6 +9,7 @@ obj/
 TestResults/
 artifacts/publish/
 artifacts/installer/
+artifacts/store/
 artifacts/logs/
 artifacts/test-results/
 artifacts/**/*.binlog
