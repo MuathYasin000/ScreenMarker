@@ -3149,3 +3149,50 @@ Status: Complete.
 - Automated regression coverage: complete; full suite now has 107 passing tests.
 - Documentation/status updates: complete.
 - Restore/build/tests/smoke/release verification: complete with final zero-warning build and successful published hotkey/panel keyboard-delivery tests.
+
+## Liquid Glass navigation maintenance
+
+Date: 2026-11-28
+
+The approved navigation uses the pointer-centered, hold-Left-Alt wheel as the sole drawing control surface. Settings expands from its center in the same window. The tray and native-caption notices use the shared appearance options.
+
+- The inactive toolbar spike verified that documented DWM Desktop Acrylic could report success and stay flat. The composition-attribute variant picked up the test backdrop. The production radial shell uses antialiased per-pixel geometry and a bounded in-memory frost sample.
+- The isolated desktop probe verified Alt tap, Alt chord, Alt hold and release, mouse selection without foreground activation, three settings expand and dismiss cycles, all four Settings tabs, the notification-area menu, and the themed native-caption notice.
+- Native single-display runs passed at 100%, 125%, 150%, and 175%. The placement calculation passed at 200%. Native 200%, older Windows, multi-monitor, and mixed-DPI runs remain on the manual checklist.
+- Release restore and build, all 107 automated tests, and each of the five existing smoke tests passed. The drawing probe finalized a continuous stroke and restored foreground focus. The navigation probe also passed with Windows transparency and animation effects disabled and with the Aquatic contrast theme. The drawing projects are outside the appearance change.
+- The probe uses in-memory settings and a substituted startup service. Verification compared the user profile file hashes before and after the isolated runs.
+
+## Navigation motion and shortcut feedback
+
+On 2026-12-02, the wheel received fixed wedge hit areas, animated hover and press states, and revised entrance and dismissal motion. A click-through badge confirms drawing shortcuts and keyboard palette changes. Five drawing cursors were redrawn at their existing DPI sizes and hotspots.
+
+- Release restore and build, 107 automated tests, and all five smoke modes passed. The smoke modes ran against the self-contained Windows executable.
+- The interactive checks passed at native 100% on a single display. They covered Alt hold and release, foreground preservation, Settings expansion, both edges of every wedge, shortcut and palette feedback, and continuous freehand drawing. Native 200% and mixed-DPI remain on the manual checklist.
+
+### Wheel opening and fine strokes
+
+The opening fans the visible wedges outward while the tool targets stay fixed from the Settings hub to the rim. Selecting a tool dismisses the wheel immediately. The Arrow cursor hotspot now sits at the tip at all three bundled sizes.
+
+- The same Windows handwriting probe lost its turn with the previous build and retained the turn and 33 points with this build. The probe also passed continuous drawing and focus restoration at native 100%.
+- The Windows navigation probes passed for the sector seams, the inner Rectangle target, Alt hold and release, shortcut feedback, and Settings expansion. The Release build, 107 automated tests and all five portable smoke modes passed. Physical stylus and mixed-DPI verification remain on the manual checklist.
+
+### Store preview and first-run guide
+
+ScreenMarker now opens a three-page guide on first interactive launch. The guide has a practice canvas and can be reopened from General settings. The executable, tray, guide, and Store logos use the new ink-stroke icon. The shared palette adds coral and plum tones. Exact Alt+G assignments are retired during settings load and profile import.
+
+- In three paired runs of the isolated tray-start probe, median private memory was 54.42 MiB before the changes and 51.13 MiB after them. Settings is built when opened, and the common glass capture path writes directly into a 42×42 bitmap.
+- The 109 automated tests passed. Windows probes checked navigation, drawing, the guide's buttons, isolated ink, completion persistence, and Settings replay.
+- Windows SDK MakeAppx created the x64 MSIX with the preview identity and new logo assets. Final Partner Center identity, installed-package startup verification, and certification are pending.
+
+### Porcelain, ink violet, and apricot theme
+
+The shared theme now gives light and dark surfaces different edge highlights and uses apricot for primary actions and selections. The first-run guide has original annotation artwork, progress markers, and a compact layout. Settings, tooltips, tray actions, shortcut feedback, and notices use the updated palette. Supported Windows captions get matching colors and retain system contrast colors.
+
+- Desktop checks exercised light and dark colors, selection and button contrast, the first-run pages and narrow layout, Settings tabs, tray menu, and shortcut feedback. The input check verified wheel targeting, focus restoration, and continuous drawing at 100% on one display.
+- Release build and 109 automated tests passed. Windows SDK MakeAppx created the unsigned x64 Store preview under the development identity.
+
+### GitHub landing page
+
+The README opens with light and dark wheel screenshots, a three-step quick start, and a gallery of the guide, Settings, and tray. The build section links to the Windows SDK requirements, portable publish instructions, and release documentation.
+
+- Before publishing, the Release build passed with zero warnings, all 109 automated tests passed, and all five smoke modes exited successfully.
