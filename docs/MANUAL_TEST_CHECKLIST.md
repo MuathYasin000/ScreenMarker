@@ -13,7 +13,36 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Mouse input.
 - [ ] Stylus input where hardware is available.
 
+## Interactive navigation regression
+
+Run this from the repository root in an unlocked Windows desktop session. The checker uses a synthetic foreground window and isolated settings. Keep the mouse and keyboard still while it runs.
+
+```powershell
+dotnet run --project tests/ScreenMarker.ToolbarCheck/ScreenMarker.ToolbarCheck.csproj -c Release
+```
+
+- [ ] Tap Left Alt briefly and verify the wheel stays hidden. Hold it and verify the wheel opens at the pointer. Release it and verify the wheel disappears.
+- [ ] A native mouse click changes a quick color while `GetForegroundWindow` continues to return the fixture. The foreground event hook reports any transient wheel activation.
+- [ ] Open and close Settings three times. Verify the center button expands Settings without opening a second WPF window, the view stays open after Alt release, and closing restores the fixture foreground.
+- [ ] Run at Windows scales of 100%, 125%, 150%, and 200% on one display. The checker prints the native HWND DPI. Verify all wheel controls fit near every screen edge, and scroll each Settings tab when the desktop work area is short.
+- [ ] Repeat with Windows Transparency effects off, Animation effects off, and a contrast theme. Check solid palette fallbacks, focus and readability. Repeat the solid fallback on a Windows build without the supported Acrylic backdrop.
+- [ ] Add `-- --capture <directory>` to capture the wheel and Settings over the checker backdrop, or `-- --shell-capture <directory>` for the tray menu and native-caption notice.
+- [ ] Add `-- --drawing` and verify the first pen mark appears promptly, the continuous stroke finalizes, a one-pixel-step stroke keeps its turn, and the fixture regains focus when drawing ends.
+- [ ] Add `-- --motion` to check all six tool targets from the Settings hub to the rim, select Rectangle from the gap next to Settings, and check that shortcut feedback stays click-through. Add a directory after `--motion` to save two screenshots.
+
+## Multi-monitor and mixed-DPI manual checks
+
+- [ ] With two or more displays, hold Left Alt over each display. Verify the wheel stays inside that display's work area, including near screen edges. Repeat after changing the primary display.
+- [ ] Put a secondary display above or left of the primary and configure a different DPI scale on each. Verify pointer alignment, native cursor sizes and hotspots, and drawing input on every display.
+- [ ] While drawing across monitors, verify overlay capture leaves the underlying apps unblurred. Escape returns keyboard input to the previous foreground application.
+- [ ] Disconnect and reconnect a monitor, then repeat after sleep and resume. Check overlay coverage, wheel placement, shortcuts, and focus restoration.
+
 ## Lifecycle
+
+- [ ] Launch with a fresh profile. The three-page guide introduces the wheel, shortcuts, tray, and isolated practice ink. Check Next, Back, Done, Skip, and Windows native close.
+- [ ] Launch a second time after closing the guide. Confirm that it skips the guide and that Settings → General → Getting started reopens it.
+- [ ] Add `-- --onboarding` to the interactive checker to verify completion in an isolated profile. Pass a directory after the option to save screenshots.
+- [ ] Append `--light` or `--dark` after a checker option to preview an app theme without changing Windows preferences. Verify the native title bars and the compact guide layout.
 
 - [ ] First launch succeeds.
 - [ ] Repeated launch and exit does not leave duplicate tray icons.
@@ -36,22 +65,16 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Mouse cursor changes to the professional custom Pen/notebook, Eraser, Line, Arrow, or Rectangle cursor and remains crisp at 100%, 150%, and 200% display scaling.
 - [ ] Protected content and elevated windows are documented as restricted where applicable.
 
-## Toolbar
+## Navigation wheel
 
-- [ ] Side toolbar docks to the right edge of the primary screen.
-- [ ] Toolbar and expanded settings panel use the vibrant themed background and colorful tool icons.
-- [ ] Toolbar shows every tool and color without scrolling.
-- [ ] Toolbar-only mode is a narrow aligned panel with no blank expanded settings region.
-- [ ] Toolbar hide button removes the panel from the screen and leaves the app available from the notification area.
-- [ ] Toolbar remains clickable while an overlay drawing tool or notebook mode is active.
-- [ ] Tool icons activate the expected drawing modes.
-- [ ] Eraser icon activates eraser mode.
-- [ ] Undo and redo icons render as centered mirrored curved arrows.
-- [ ] Color swatches update the active drawing color.
-- [ ] Four pen-thickness buttons update the active drawing thickness and their icons visibly match their thickness.
-- [ ] Mouse wheel up increases pen thickness and mouse wheel down decreases pen thickness from the toolbar and active overlay.
-- [ ] Number keys `1` through `9` update the active drawing color while drawing.
-- [ ] Number keys update color on the first press after using toolbar buttons.
+- [ ] The wheel appears only during the Alt hold unless it was opened from the notification area.
+- [ ] The tool segments, Settings center, all nine colors, four stroke widths, and four history and exit actions fit without scrolling.
+- [ ] The wheel remains usable with the drawing input shield active. The gaps allow interaction with the surface behind it.
+- [ ] Tools activate the expected modes, and the accent updates for the active tool.
+- [ ] Palette clicks, number keys, and mouse-wheel thickness changes apply to the active drawing style.
+- [ ] Pressing an existing Alt shortcut while the wheel is open dismisses the wheel and invokes its normal action.
+- [ ] Hold Left Alt and sweep across the tools as the wheel opens. Verify that the artwork fans out while the targets stay fixed. Move from the Settings hub to the rim and across the seams between wedges. Check that the closest tool highlights throughout the arc and that space outside the arc stays click-through.
+- [ ] Select a drawing tool and start a stroke immediately. The wheel disappears on selection so its animation cannot overlap the start of the stroke.
 
 ## Drawing Tools
 
@@ -60,6 +83,7 @@ Use this checklist once the corresponding features exist. Record environment det
 - [ ] Freehand pen draws with stylus where available.
 - [ ] Line tool previews and finalizes.
 - [ ] Arrow tool previews and finalizes.
+- [ ] An arrow stroke starts at the upper-right tip of its cursor. Check alignment at each supported DPI scale.
 - [ ] Rectangle tool previews and finalizes when dragged in every direction.
 - [ ] Eraser removes touched pen, line, arrow, and rectangle annotations.
 - [ ] Tool switching through shortcuts is responsive.
@@ -87,25 +111,27 @@ Use this checklist once the corresponding features exist. Record environment det
 ## Shortcuts
 
 - [ ] Default shortcuts register.
+- [ ] Load or import a legacy profile that assigned Alt+G. That action becomes unassigned while its other bindings remain available.
 - [ ] `Alt+D` selects Pen while another application is foregrounded.
 - [ ] `Alt+E` selects Eraser while another application is foregrounded.
 - [ ] `Alt+C` clears drawings while another application is foregrounded.
-- [ ] `Alt+C` clears on the first press after drawing, erasing, or using the toolbar.
+- [ ] `Alt+C` clears on the first press after drawing, erasing, or using the wheel.
 - [ ] Shortcut changes apply without restart.
+- [ ] Press drawing shortcuts and number keys while drawing. Verify that the badge shows the action or color and its shortcut, updates on successive presses, and disappears on its own. With Windows animation effects off, verify that the badge appears and disappears without motion.
 - [ ] Internal shortcut conflicts are rejected.
 - [ ] External registration failures are reported clearly without disabling shortcuts that registered successfully.
 - [ ] Escape works on its first key-down while overlay drawing is active.
 - [ ] Pressing `Alt+C` and then Escape immediately, including before releasing Alt, exits drawing mode without a second press or delay.
 - [ ] Pressing Escape while Alt is still held does not invoke Windows `Alt+Esc`, cycle to another application, or move the previous application in Z-order.
 - [ ] After activating a tool from another application and exiting with Escape, that application receives keyboard input immediately without an intervening mouse click.
-- [ ] Selecting Pen from the collapsed toolbar does not activate the toolbar; after Escape, keyboard input returns to the exact application used before the toolbar click.
+- [ ] Selecting Pen from the wheel does not activate the wheel; after Escape, keyboard input returns to the exact application used before the wheel click.
 - [ ] Escape closes expanded settings and exits drawing/notebook mode in one press.
 - [ ] Unrelated keyboard input is not swallowed.
 
 ## Settings
 
 - [ ] Settings persist after restart.
-- [ ] Settings opens as an expanded area of the docked toolbar, not a separate window.
+- [ ] Settings expands from the center of the wheel inside the same window.
 - [ ] Escape closes the expanded settings panel before exiting drawing mode.
 - [ ] General settings update startup, launch-minimized, and tray behavior.
 - [ ] Appearance settings update pen color, thickness, opacity, and notebook theme.
@@ -123,7 +149,7 @@ Use this checklist once the corresponding features exist. Record environment det
 
 - [ ] Tray icon appears exactly once.
 - [ ] Tray icon uses the professional display, annotation-stroke, and stylus ScreenMarker app icon.
-- [ ] Left-click restores the control window.
+- [ ] Left-click opens the wheel.
 - [ ] Double-click resumes freehand drawing.
 - [ ] Resume Drawing works from the context menu.
 - [ ] Settings opens the settings/control window.

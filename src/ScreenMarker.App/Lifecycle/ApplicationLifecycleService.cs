@@ -1,4 +1,3 @@
-using System.Windows;
 using WpfApplication = System.Windows.Application;
 
 namespace ScreenMarker.App.Lifecycle;
@@ -38,22 +37,13 @@ public sealed class ApplicationLifecycleService
             return;
         }
 
-        if (!_mainWindow.IsVisible)
-        {
-            _mainWindow.Show();
-        }
-
-        if (_mainWindow.WindowState == WindowState.Minimized)
-        {
-            _mainWindow.WindowState = WindowState.Normal;
-        }
-
         if (openSettingsPanel)
         {
             _mainWindow.OpenSettingsPanel();
+            return;
         }
 
-        _mainWindow.Activate();
+        _mainWindow.ShowNavigation();
     }
 
     public void RequestShutdown(int exitCode = 0)

@@ -9,6 +9,7 @@ internal static class WindowZOrderService
     private static readonly IntPtr HwndTopmost = new(-1);
     private static readonly IntPtr HwndNoZOrderChange = IntPtr.Zero;
     private const int ExtendedWindowStyleIndex = -20;
+    private const long ExtendedStyleTransparent = 0x00000020;
     private const long ExtendedStyleNoActivate = 0x08000000;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
@@ -17,7 +18,13 @@ internal static class WindowZOrderService
     private const uint SwpFrameChanged = 0x0020;
     private const uint SwpShowWindow = 0x0040;
 
-    public static void SetActivationEnabled(Window window, bool isEnabled)
+    public static void SetActivationEnabled(Window window, bool isEnabled) =>
+        SetExtendedStyle(window, ExtendedStyleNoActivate, enabled: !isEnabled);
+
+    public static void SetPointerPassthrough(Window window, bool enabled) =>
+        SetExtendedStyle(window, ExtendedStyleTransparent, enabled);
+
+    private static void SetExtendedStyle(Window window, long flag, bool enabled)
     {
         ArgumentNullException.ThrowIfNull(window);
 
@@ -28,9 +35,7 @@ internal static class WindowZOrderService
         }
 
         var currentStyle = GetWindowLongPtr(handle, ExtendedWindowStyleIndex).ToInt64();
-        var targetStyle = isEnabled
-            ? currentStyle & ~ExtendedStyleNoActivate
-            : currentStyle | ExtendedStyleNoActivate;
+        var targetStyle = enabled ? currentStyle | flag : currentStyle & ~flag;
         if (targetStyle == currentStyle)
         {
             return;
@@ -65,6 +70,13 @@ internal static class WindowZOrderService
             cx: 0,
             cy: 0,
             SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
+    }
+
+    public static void MoveWithoutActivation(Window window, System.Drawing.Rectangle bounds)
+    {
+        var handle = new WindowInteropHelper(window).EnsureHandle();
+        _ = SetWindowPos(handle, HwndNoZOrderChange, bounds.X, bounds.Y, bounds.Width, bounds.Height,
+            SwpNoZOrder | SwpNoActivate);
     }
 
     private static IntPtr GetWindowLongPtr(IntPtr windowHandle, int index)

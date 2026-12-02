@@ -39,7 +39,7 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
 
         foreach (var (actionId, gesture) in shortcuts)
         {
-            if (!HotkeyVirtualKeyMapper.TryMap(gesture, out var modifiers, out var virtualKey))
+            if (gesture.IsRetired || !HotkeyVirtualKeyMapper.TryMap(gesture, out var modifiers, out var virtualKey))
             {
                 localOnlyActions.Add(actionId);
                 continue;

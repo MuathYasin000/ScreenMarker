@@ -1,0 +1,35 @@
+<Window x:Class="ScreenMarker.App.Navigation.ShortcutFeedback"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="218" Height="70" ResizeMode="NoResize"
+        WindowStyle="None" WindowStartupLocation="Manual" ShowActivated="False" ShowInTaskbar="False"
+        AllowsTransparency="True" Background="Transparent" Topmost="True" IsHitTestVisible="False"
+        FontFamily="{DynamicResource GlassFont}" Foreground="{DynamicResource GlassTextBrush}">
+    <Border x:Name="Badge" Margin="4,5,4,8" Style="{StaticResource GlassSurface}"
+            Background="{DynamicResource GlassPanelBrush}" CornerRadius="18" Padding="10,5">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="43" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="34" Height="34" CornerRadius="12" Background="{DynamicResource GlassSelectedBrush}"
+                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Grid>
+                    <Path x:Name="Glyph" Width="19" Height="19" Stretch="Uniform" StrokeThickness="1.65"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Stroke="{DynamicResource GlassSelectedTextBrush}" />
+                    <Ellipse x:Name="Swatch" Width="17" Height="17" StrokeThickness="1"
+                             Stroke="{DynamicResource GlassControlBorderBrush}" Visibility="Collapsed" />
+                </Grid>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="ActionLabel" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <Border HorizontalAlignment="Left" Background="{DynamicResource GlassSectionBrush}" CornerRadius="5"
+                        Margin="0,2,0,0" Padding="5,1">
+                    <TextBlock x:Name="GestureLabel" FontSize="10.5" Foreground="{DynamicResource GlassMutedTextBrush}"
+                               TextTrimming="CharacterEllipsis" />
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

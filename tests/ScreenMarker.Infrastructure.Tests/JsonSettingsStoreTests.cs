@@ -100,6 +100,23 @@ public sealed class JsonSettingsStoreTests
         Assert.Equal("Alt+E", settings.KeyboardShortcuts[ToolIds.Line].ToString());
     }
 
+    [Fact]
+    public void Migration_RetiresAltGAndKeepsOtherBindings()
+    {
+        var options = SettingsJsonOptions.Create();
+        var migration = new SettingsMigrationService(options);
+        var original = AppSettings.CreateDefault();
+        original.KeyboardShortcuts[ToolIds.Redo] = HotkeyGesture.Parse("Alt+G");
+        original.KeyboardShortcuts[ToolIds.Line] = HotkeyGesture.Parse("Ctrl+Alt+G");
+
+        var settings = migration.DeserializeAndMigrate(JsonSerializer.Serialize(original, options));
+
+        Assert.Equal(HotkeyGesture.None, settings.KeyboardShortcuts[ToolIds.Redo]);
+        Assert.Equal(HotkeyGesture.Parse("Ctrl+Alt+G"), settings.KeyboardShortcuts[ToolIds.Line]);
+        Assert.Equal(HotkeyGesture.Parse("Alt+D"), settings.KeyboardShortcuts[ToolIds.Freehand]);
+        Assert.Equal(HotkeyGesture.Parse("Alt+Z"), AppSettings.CreateDefaultShortcuts()[ToolIds.Redo]);
+    }
+
     private static JsonSettingsStore CreateStore(string root)
     {
         var options = SettingsJsonOptions.Create();

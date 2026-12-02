@@ -69,7 +69,7 @@ public sealed class ShortcutProfileService
                 continue;
             }
 
-            known[actionId] = gesture;
+            known[actionId] = gesture.IsRetired ? HotkeyGesture.None : gesture;
         }
 
         var conflicts = ShortcutConflictDetector.DetectInternalConflicts(known);

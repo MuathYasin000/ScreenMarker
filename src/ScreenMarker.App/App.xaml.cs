@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ScreenMarker.App.Composition;
+using ScreenMarker.App.Dialogs;
 using ScreenMarker.App.Lifecycle;
 using ScreenMarker.App.Settings;
 using ScreenMarker.App.Startup;
@@ -19,7 +20,6 @@ using ScreenMarker.Rendering.Wpf.Diagnostics;
 using ScreenMarker.Rendering.Wpf.Input;
 using ScreenMarker.Rendering.Wpf.Monitors;
 using ScreenMarker.Rendering.Wpf.Overlay;
-using WpfMessageBox = System.Windows.MessageBox;
 
 namespace ScreenMarker.App;
 
@@ -118,8 +118,9 @@ public partial class App : System.Windows.Application
                 _serviceProvider.GetRequiredService<IOverlayCoordinator>().ShowOverlays();
             }
 
-            var launchHidden = options.IsTraySmokeTest
-                || options.IsMinimizedRequested
+            var gettingStarted = _serviceProvider.GetRequiredService<GettingStartedService>();
+            var showGettingStarted = !options.IsAutomatedSmokeTest && !options.IsMinimizedRequested && gettingStarted.ShouldShow;
+            var launchHidden = showGettingStarted || options.IsTraySmokeTest || options.IsMinimizedRequested
                 || (!options.IsAutomatedSmokeTest && appSettings.Behavior.LaunchMinimized);
 
             if (launchHidden)
@@ -128,7 +129,12 @@ public partial class App : System.Windows.Application
             }
             else
             {
-                mainWindow.Show();
+                await mainWindow.ShowNavigationAsync().ConfigureAwait(true);
+            }
+
+            if (showGettingStarted)
+            {
+                gettingStarted.Show();
             }
 
             if (options.IsSettingsSmokeTest)
@@ -163,10 +169,9 @@ public partial class App : System.Windows.Application
             }
             else
             {
-                WpfMessageBox.Show(
-                    $"ScreenMarker could not start.{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                GlassNotice.ShowMessage(
                     "ScreenMarker Startup Error",
-                    MessageBoxButton.OK,
+                    $"ScreenMarker could not start.{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                     MessageBoxImage.Error);
             }
 

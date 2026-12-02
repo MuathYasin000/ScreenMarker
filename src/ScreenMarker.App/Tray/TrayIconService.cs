@@ -12,6 +12,7 @@ public sealed class TrayIconService : IDisposable
 {
     private readonly IOverlayDrawingController _drawingController;
     private readonly ApplicationLifecycleService _lifecycle;
+    private readonly AppSettingsProvider _settingsProvider;
     private Forms.NotifyIcon? _notifyIcon;
     private Forms.ContextMenuStrip? _contextMenu;
     private DrawingIcon? _trayIcon;
@@ -19,11 +20,15 @@ public sealed class TrayIconService : IDisposable
 
     public TrayIconService(
         IOverlayDrawingController drawingController,
-        ApplicationLifecycleService lifecycle)
+        ApplicationLifecycleService lifecycle,
+        AppSettingsProvider settingsProvider)
     {
         _drawingController = drawingController ?? throw new ArgumentNullException(nameof(drawingController));
         _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
+        _settingsProvider = settingsProvider ?? throw new ArgumentNullException(nameof(settingsProvider));
     }
+
+    internal Forms.ContextMenuStrip? ContextMenu => _contextMenu;
 
     public void Initialize(AppSettings settings)
     {
@@ -35,12 +40,12 @@ public sealed class TrayIconService : IDisposable
             return;
         }
 
-        _contextMenu = new Forms.ContextMenuStrip();
-        _contextMenu.Items.Add(CreateMenuItem("Resume Drawing", (_, _) => ResumeDrawing()));
-        _contextMenu.Items.Add(CreateMenuItem("Settings", (_, _) => _lifecycle.ShowSettingsPanel()));
-        _contextMenu.Items.Add(CreateMenuItem("Clear Drawings", (_, _) => _drawingController.Clear()));
+        _contextMenu = new GlassTrayMenu(() => _settingsProvider.Current.Appearance.Mode);
+        _contextMenu.Items.Add(CreateMenuItem("Resume Drawing", "\uE70F", (_, _) => ResumeDrawing()));
+        _contextMenu.Items.Add(CreateMenuItem("Settings", "\uE713", (_, _) => _lifecycle.ShowSettingsPanel()));
+        _contextMenu.Items.Add(CreateMenuItem("Clear Drawings", "\uE74D", (_, _) => _drawingController.Clear()));
         _contextMenu.Items.Add(new Forms.ToolStripSeparator());
-        _contextMenu.Items.Add(CreateMenuItem("Exit", (_, _) => _lifecycle.RequestShutdown()));
+        _contextMenu.Items.Add(CreateMenuItem("Exit", "\uE711", (_, _) => _lifecycle.RequestShutdown()));
 
         _trayIcon = LoadApplicationIcon();
         _notifyIcon = new Forms.NotifyIcon
@@ -99,9 +104,14 @@ public sealed class TrayIconService : IDisposable
         return (DrawingIcon)DrawingSystemIcons.Application.Clone();
     }
 
-    private static Forms.ToolStripMenuItem CreateMenuItem(string text, EventHandler onClick)
+    private static Forms.ToolStripMenuItem CreateMenuItem(string text, string glyph, EventHandler onClick)
     {
-        var item = new Forms.ToolStripMenuItem(text);
+        var item = new Forms.ToolStripMenuItem(text)
+        {
+            AccessibleName = text,
+            Tag = glyph,
+            Padding = new Forms.Padding(36, 7, 16, 7),
+        };
         item.Click += onClick;
         return item;
     }

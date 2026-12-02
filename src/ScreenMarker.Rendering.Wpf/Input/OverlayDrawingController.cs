@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.History;
 using ScreenMarker.Rendering.Wpf.Diagnostics;
@@ -48,13 +50,15 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     private OverlayWindow? _activeWindow;
     private CanvasPoint? _shapeStart;
     private CanvasPoint? _shapeCurrent;
-    private TimeSpan _lastPreviewRender = TimeSpan.Zero;
+    private long _lastPreviewRender;
+    private long _minimumPreviewFrameTicks = PreviewFrameTicks(DefaultPreviewFrameRate);
+    private bool _isPreviewPending;
+    private bool _hasPreviewTail;
     private int _activePreviewChunkStartIndex;
     private DrawingStyle _activePreviewStyle = DrawingStyle.Default;
     private double _minimumPointDistance = DefaultMinimumPointDistance;
     private bool _smoothingEnabled = true;
     private double _smoothingStrength = DefaultSmoothingStrength;
-    private int _previewFrameRate = DefaultPreviewFrameRate;
     private bool _disposed;
 
     public OverlayDrawingController(
@@ -69,6 +73,8 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     }
 
     public event EventHandler? InputCaptureStateChanged;
+
+    public event EventHandler<int>? PaletteShortcutSelected;
 
     public DrawingCanvasState CurrentState => _history.CurrentState;
 
@@ -101,7 +107,8 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     public void ConfigurePreviewFrameRate(int activeFrameRateLimit)
     {
         ThrowIfDisposed();
-        _previewFrameRate = Math.Clamp(activeFrameRateLimit, MinimumPreviewFrameRate, MaximumPreviewFrameRate);
+        _minimumPreviewFrameTicks = PreviewFrameTicks(
+            Math.Clamp(activeFrameRateLimit, MinimumPreviewFrameRate, MaximumPreviewFrameRate));
     }
 
     public void SetDrawingColor(ColorRgba color)
@@ -413,8 +420,10 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
         if (_activeWindow == window)
         {
+            CancelPendingPreview();
             _activeWindow = null;
             _activePoints.Clear();
+            _hasPreviewTail = false;
             _activeEraseElementIds.Clear();
             _activePreviewChunkStartIndex = 0;
             _shapeStart = null;
@@ -460,10 +469,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
         _activeWindow = window;
         _activePoints.Clear();
+        _hasPreviewTail = false;
         _activePoints.Add(point);
         _shapeStart = point;
         _shapeCurrent = point;
-        _lastPreviewRender = TimeSpan.Zero;
+        _lastPreviewRender = 0;
         _activePreviewChunkStartIndex = 0;
         _activePreviewStyle = CurrentStyle;
         window.VisualHost.ClearActivePreview();
@@ -500,9 +510,9 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
             AddPreviewPoint(point);
         }
 
-        if (ToolMode != OverlayToolMode.Eraser && ShouldRenderPreview())
+        if (ToolMode != OverlayToolMode.Eraser)
         {
-            RenderPreview(_activeWindow);
+            RequestPreview(_activeWindow);
         }
 
         e.Handled = true;
@@ -551,7 +561,6 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         AdjustDrawingThicknessByWheelDelta(e.Delta);
         if (_activeWindow is not null && ToolMode != OverlayToolMode.Eraser)
         {
-            _lastPreviewRender = TimeSpan.Zero;
             RenderPreview(_activeWindow);
         }
 
@@ -572,7 +581,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         }
         else if (OverlayColorPalette.TryGetShortcutNumber(e.Key, out var shortcutNumber))
         {
-            TrySetPaletteColor(shortcutNumber);
+            if (TrySetPaletteColor(shortcutNumber))
+            {
+                PaletteShortcutSelected?.Invoke(this, shortcutNumber);
+            }
+
             e.Handled = true;
         }
     }
@@ -583,10 +596,11 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
     {
         _activeWindow = window;
         _activePoints.Clear();
+        _hasPreviewTail = false;
         _activeEraseElementIds.Clear();
         _shapeStart = null;
         _shapeCurrent = null;
-        _lastPreviewRender = TimeSpan.Zero;
+        _lastPreviewRender = 0;
         window.VisualHost.ClearActivePreview();
         window.CaptureMouse();
         EraseAtPoint(point);
@@ -694,19 +708,23 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
 
     private void ClearActiveData()
     {
+        CancelPendingPreview();
         _activeWindow?.VisualHost.ClearActivePreview();
         _activeWindow = null;
         _activePoints.Clear();
+        _hasPreviewTail = false;
         _activeEraseElementIds.Clear();
         _activePreviewChunkStartIndex = 0;
         _activePreviewStyle = CurrentStyle;
         _shapeStart = null;
         _shapeCurrent = null;
-        _lastPreviewRender = TimeSpan.Zero;
+        _lastPreviewRender = 0;
     }
 
     private void RenderPreview(OverlayWindow window)
     {
+        CancelPendingPreview();
+        _lastPreviewRender = Stopwatch.GetTimestamp();
         if (ToolMode == OverlayToolMode.Freehand)
         {
             RenderFreehandPreview(window);
@@ -801,28 +819,53 @@ public sealed class OverlayDrawingController : IOverlayDrawingController
         }
 
         var previewMinimumDistance = Math.Max(MinimumAllowedPointDistance, _minimumPointDistance * 0.75);
-        if (force || _activePoints[^1].DistanceTo(point) >= previewMinimumDistance)
-        {
-            _activePoints.Add(point);
-        }
-        else if (_activePoints.Count > 1)
+        if (_hasPreviewTail)
         {
             _activePoints[^1] = point;
+            _hasPreviewTail = !force && _activePoints[^2].DistanceTo(point) < previewMinimumDistance;
+        }
+        else if (_activePoints[^1] != point)
+        {
+            _hasPreviewTail = !force && _activePoints[^1].DistanceTo(point) < previewMinimumDistance;
+            _activePoints.Add(point);
         }
     }
 
-    private bool ShouldRenderPreview()
+    private static long PreviewFrameTicks(int framesPerSecond) =>
+        (long)Math.Ceiling((double)Stopwatch.Frequency / framesPerSecond);
+
+    private bool CanRenderPreview() =>
+        Stopwatch.GetTimestamp() - _lastPreviewRender >= _minimumPreviewFrameTicks;
+
+    private void RequestPreview(OverlayWindow window)
     {
-        var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        var minimumFrameInterval = TimeSpan.FromSeconds(1.0 / _previewFrameRate);
-
-        if (_lastPreviewRender != TimeSpan.Zero && now - _lastPreviewRender < minimumFrameInterval)
+        if (CanRenderPreview())
         {
-            return false;
+            RenderPreview(window);
         }
+        else if (!_isPreviewPending)
+        {
+            // Flush the latest point even if the pointer pauses before another move arrives.
+            _isPreviewPending = true;
+            CompositionTarget.Rendering += OnPreviewFrame;
+        }
+    }
 
-        _lastPreviewRender = now;
-        return true;
+    private void OnPreviewFrame(object? sender, EventArgs e)
+    {
+        if (_activeWindow is { } window && CanRenderPreview())
+        {
+            RenderPreview(window);
+        }
+    }
+
+    private void CancelPendingPreview()
+    {
+        if (_isPreviewPending)
+        {
+            CompositionTarget.Rendering -= OnPreviewFrame;
+            _isPreviewPending = false;
+        }
     }
 
     private IDrawingElement CreateShapeElement(Guid id, CanvasPoint start, CanvasPoint end)

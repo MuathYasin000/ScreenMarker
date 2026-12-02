@@ -45,7 +45,8 @@ public sealed class SettingsMigrationService
     {
         var normalized = shortcuts is null
             ? new Dictionary<string, HotkeyGesture>(StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, HotkeyGesture>(shortcuts, StringComparer.OrdinalIgnoreCase);
+            : shortcuts.ToDictionary(entry => entry.Key,
+                entry => entry.Value.IsRetired ? HotkeyGesture.None : entry.Value, StringComparer.OrdinalIgnoreCase);
 
         foreach (var (actionId, defaultGesture) in AppSettings.CreateDefaultShortcuts())
         {

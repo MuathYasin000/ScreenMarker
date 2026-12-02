@@ -33,14 +33,34 @@ ScreenMarker.Rendering.Tests
 ## Runtime Components
 
 - Application host: WPF startup, dependency injection, single-instance coordination, lifetime management.
-- Docked toolbar: fixed right-edge WPF control surface with icon tool buttons, quick color swatches, and hide-to-tray behavior.
+- Navigation wheel: pointer-centered WPF control surface with tool segments, quick colors, pen thicknesses, and history actions.
 - Tray shell: notification-area icon, context menu, minimize/restore behavior, shutdown.
-- Settings shell: MVVM settings panel embedded into the docked toolbar with General, Drawing, Shortcuts, and System sections.
+- Settings shell: MVVM Settings view expanded from the center of the navigation wheel inside the same WPF window.
 - Overlay coordinator: monitor discovery, overlay-window lifecycle, display and DPI changes.
 - Drawing session: current tool, active preview, cancellation, finalization, undo/redo integration.
 - Retained renderer: one finalized visual per drawing element or another measured efficient grouping, plus one active-preview visual.
 - Hotkey service: global registrations, duplicate checks, partial native-failure reporting, clean unregister.
 - Settings service: validated defaults, atomic JSON writes, backup/recovery, migrations, debounced saves.
+
+## Liquid Glass navigation and appearance
+
+The navigation shell belongs to ScreenMarker.App. A passive Left Alt observer starts a 150 ms dispatcher timer and cancels it on another key. It passes the native key messages through to Windows so registered Alt shortcuts, normal Alt taps, and AltGr retain their usual paths.
+
+The wheel uses a separate layered shell HWND with per-pixel transparency for the antialiased segments and open spaces. The shell keeps `WS_EX_NOACTIVATE` and returns `MA_NOACTIVATE` while showing the wheel. The settings gear expands Settings in that same HWND and permits intentional activation for keyboard input. Closing Settings restores the external foreground window where appropriate.
+
+Fixed tool hit areas extend from the hub to the rim with shared edges between adjacent sectors. The wedge artwork fans out independently, keeping those targets steady through the opening. The shell becomes click-through as soon as dismissal begins, and tool selection hides it before drawing starts. Drawing shortcuts execute immediately, then queue a confirmation in a reusable non-activating, click-through window beside the pointer. The drawing input controller reports keyboard palette selections to the shell through an event.
+
+Freehand preview keeps the last accepted sample as the distance reference while the tail follows the pointer. A high-resolution clock enforces the configured preview frame limit. If a move arrives before the next eligible frame, the overlay submits the latest preview on a composition frame even if the pointer has stopped.
+
+The rectangular toolbar spike tested both documented DWM Desktop Acrylic and the compatibility composition attribute on an inactive HWND. The former stayed flat on the verified Windows build. The latter picked up the backdrop but works on a rectangular surface. The segmented wheel uses a one-time, in-memory desktop sample, reduced in size and clipped to its glass regions. It refreshes when opened. The tray menu blends a similar sample into its tinted surface and keeps the native NotifyIcon menu behavior. Native-caption notice windows can request DWM Desktop Acrylic and native corner rounding. With transparency disabled, high contrast enabled, an unsupported Windows build, or a remote session, the navigation shell uses solid colors.
+
+`Themes/LiquidGlass.xaml` defines shared brushes, type, surfaces and common controls. `Themes/SettingsControls.xaml` defines the Settings control templates. The app applies the system appearance, user-selected Light or Dark mode, and optional Windows accent through its WPF resources. The shell reads Windows Animation effects before running motion. The overlay project retains its existing layered HWNDs, drawing visuals, input capture and rendering pipeline.
+
+The app creates the Settings control on first use. The welcome window uses a local practice canvas and saves a completion marker alongside the user's settings. The glass preview normally scales the desktop region into a 42-pixel sample in native GDI, with the existing capture path available if the display driver cannot perform the direct copy.
+
+The appearance resources define separate light and dark edge gradients and button states. Accent text is blended against its target surface until it meets the contrast target. Color roles also drive the WinForms tray renderer and supported native captions. Windows contrast themes use system colors, and the introduction uses a single content column when the window is narrow.
+
+The phase notes below describe the behavior implemented at the time of each phase.
 
 ## Phase 1 Foundation
 

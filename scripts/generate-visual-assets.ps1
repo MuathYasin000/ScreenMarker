@@ -1,5 +1,6 @@
 param(
-    [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot)
+    [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
+    [switch]$CursorsOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,10 +9,6 @@ Set-StrictMode -Version Latest
 $sourcePath = Join-Path $RepositoryRoot 'src\ScreenMarker.App\Assets\ScreenMarkerIconMaster.png'
 $iconPath = Join-Path $RepositoryRoot 'src\ScreenMarker.App\Assets\ScreenMarker.ico'
 $cursorDirectory = Join-Path $RepositoryRoot 'src\ScreenMarker.Rendering.Wpf\Assets'
-
-if (-not (Test-Path -LiteralPath $sourcePath)) {
-    throw "Icon master was not found: $sourcePath"
-}
 
 Add-Type -AssemblyName System.Drawing
 
@@ -28,39 +25,98 @@ public static class ScreenMarkerVisualAssetGenerator
     private static readonly int[] IconSizes = { 16, 20, 24, 32, 40, 48, 64, 128, 256 };
     private static readonly int[] CursorSizes = { 32, 48, 64 };
 
-    public static void Generate(string iconMasterPath, string iconPath, string cursorDirectory)
+    public static void Generate(string iconMasterPath, string iconPath, string cursorDirectory, bool cursorsOnly)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(iconPath));
         Directory.CreateDirectory(cursorDirectory);
 
-        using (Image source = Image.FromFile(iconMasterPath))
+        if (!cursorsOnly)
         {
-            List<byte[]> images = new List<byte[]>();
-            foreach (int size in IconSizes)
+            Directory.CreateDirectory(Path.GetDirectoryName(iconPath));
+            using (Bitmap master = RenderMark(512))
             {
-                images.Add(RenderIcon(source, size));
-            }
+                master.Save(iconMasterPath, ImageFormat.Png);
+                List<byte[]> images = new List<byte[]>();
+                foreach (int size in IconSizes)
+                {
+                    using (Bitmap icon = RenderMark(size))
+                    {
+                        images.Add(EncodePng(icon));
+                    }
+                }
 
-            WriteIcon(iconPath, IconSizes, images);
+                WriteIcon(iconPath, IconSizes, images);
+            }
         }
 
         WriteCursor(Path.Combine(cursorDirectory, "Pen.cur"), "Pen", 5, 27);
         WriteCursor(Path.Combine(cursorDirectory, "Eraser.cur"), "Eraser", 5, 25);
         WriteCursor(Path.Combine(cursorDirectory, "Line.cur"), "Line", 5, 26);
-        WriteCursor(Path.Combine(cursorDirectory, "Arrow.cur"), "Arrow", 6, 25);
+        WriteCursor(Path.Combine(cursorDirectory, "Arrow.cur"), "Arrow", 24, 7);
         WriteCursor(Path.Combine(cursorDirectory, "Rectangle.cur"), "Rectangle", 7, 24);
     }
 
-    private static byte[] RenderIcon(Image source, int size)
+    private static Bitmap RenderMark(int size)
     {
-        using (Bitmap bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb))
+        Bitmap bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using (Graphics graphics = Graphics.FromImage(bitmap))
         {
             ConfigureGraphics(graphics);
             graphics.Clear(Color.Transparent);
-            graphics.DrawImage(source, new Rectangle(0, 0, size, size));
-            return EncodePng(bitmap);
+            graphics.ScaleTransform(size / 256f, size / 256f);
+            RectangleF bounds = new RectangleF(8, 8, 240, 240);
+            using (GraphicsPath tile = RoundedSquare(bounds, 58))
+            using (LinearGradientBrush surface = new LinearGradientBrush(bounds,
+                Color.FromArgb(77, 49, 146), Color.FromArgb(23, 16, 58), 70))
+            using (Pen edge = new Pen(Color.FromArgb(106, 198, 168, 255), 2))
+            {
+                graphics.FillPath(surface, tile);
+                graphics.DrawPath(edge, tile);
+            }
+
+            if (size >= 32)
+            {
+                using (GraphicsPath display = RoundedSquare(new RectangleF(46, 48, 164, 160), 29))
+                using (Pen frame = new Pen(Color.FromArgb(100, 185, 173, 248), 4))
+                {
+                    graphics.DrawPath(frame, display);
+                }
+            }
+
+            using (GraphicsPath ink = new GraphicsPath())
+            using (LinearGradientBrush color = new LinearGradientBrush(new Rectangle(45, 60, 164, 134),
+                Color.FromArgb(255, 106, 107), Color.FromArgb(255, 216, 134), -34))
+            using (Pen under = new Pen(Color.FromArgb(100, 18, 9, 39), 30))
+            using (Pen stroke = new Pen(color, size <= 20 ? 28 : 24))
+            {
+                ink.AddBezier(56, 169, 83, 169, 87, 106, 110, 111);
+                ink.AddBezier(110, 111, 125, 114, 126, 151, 141, 145);
+                ink.AddBezier(141, 145, 160, 138, 171, 108, 197, 77);
+                under.StartCap = under.EndCap = stroke.StartCap = stroke.EndCap = LineCap.Round;
+                under.LineJoin = stroke.LineJoin = LineJoin.Round;
+                graphics.DrawPath(under, ink);
+                graphics.DrawPath(stroke, ink);
+            }
+
+            using (SolidBrush nib = new SolidBrush(Color.FromArgb(255, 247, 223)))
+            {
+                float dot = size <= 20 ? 18 : 12;
+                graphics.FillEllipse(nib, 197 - dot / 2, 77 - dot / 2, dot, dot);
+            }
         }
+
+        return bitmap;
+    }
+
+    private static GraphicsPath RoundedSquare(RectangleF bounds, float radius)
+    {
+        float diameter = radius * 2;
+        GraphicsPath path = new GraphicsPath();
+        path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+        path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+        path.CloseFigure();
+        return path;
     }
 
     private static void WriteIcon(string path, int[] sizes, IList<byte[]> images)
@@ -176,116 +232,91 @@ public static class ScreenMarkerVisualAssetGenerator
         }
     }
 
+    private static readonly Color CursorInk = Color.FromArgb(26, 23, 22);
+    private static readonly Color CursorLight = Color.FromArgb(255, 249, 239);
+    private static readonly Color CursorAccent = Color.FromArgb(244, 151, 81);
+
     private static void DrawPen(Graphics graphics)
     {
-        PointF[] shadow = Points(5.8f, 29f, 6.5f, 23.6f, 22.7f, 7.2f, 27.5f, 12f, 11.1f, 28.2f);
-        FillPolygon(graphics, shadow, Color.FromArgb(90, 0, 0, 0));
-
-        PointF[] body = Points(5f, 27.6f, 5.8f, 22.6f, 22f, 6.4f, 26.3f, 10.7f, 10.1f, 26.9f);
-        FillAndOutlinePolygon(graphics, body, Color.FromArgb(255, 15, 23, 42), 1.35f);
-
-        PointF[] barrel = Points(6.2f, 22.7f, 21.9f, 7f, 25.6f, 10.7f, 9.8f, 26.3f);
-        using (LinearGradientBrush brush = new LinearGradientBrush(new RectangleF(7, 7, 19, 19), Color.FromArgb(34, 211, 238), Color.FromArgb(59, 130, 246), 45f))
+        using (GraphicsPath pen = new GraphicsPath())
         {
-            graphics.FillPolygon(brush, barrel);
+            pen.AddPolygon(Points(5, 27, 7, 20, 20, 7, 24, 11, 11, 24));
+            pen.StartFigure();
+            pen.AddLine(17, 10, 21, 14);
+            DrawCursorMark(graphics, pen);
         }
-        OutlinePolygon(graphics, barrel, Color.FromArgb(255, 255, 255, 255), 0.75f);
 
-        PointF[] cap = Points(21.8f, 7.1f, 24.2f, 4.7f, 28f, 8.5f, 25.5f, 10.8f);
-        FillAndOutlinePolygon(graphics, cap, Color.FromArgb(251, 113, 133), 1.1f);
-
-        PointF[] nib = Points(4.8f, 27.4f, 6.1f, 22.6f, 9.8f, 26.3f);
-        FillAndOutlinePolygon(graphics, nib, Color.FromArgb(251, 191, 36), 0.9f);
-        FillCircle(graphics, 5f, 27f, 1.1f, Color.FromArgb(255, 15, 23, 42));
-
-        using (Pen highlight = NewPen(Color.FromArgb(220, 255, 255, 255), 0.9f))
-        {
-            graphics.DrawLine(highlight, 9.2f, 21.2f, 21.5f, 8.9f);
-        }
+        DrawHotspot(graphics, 5, 27);
     }
 
     private static void DrawEraser(Graphics graphics)
     {
-        PointF[] shadow = Points(5.7f, 23.8f, 18.8f, 10.1f, 29.1f, 19.5f, 15.3f, 29.2f);
-        FillPolygon(graphics, shadow, Color.FromArgb(90, 0, 0, 0));
-
-        PointF[] body = Points(4.7f, 22.8f, 18.3f, 8.9f, 28.2f, 18.5f, 14.2f, 28.2f);
-        FillAndOutlinePolygon(graphics, body, Color.FromArgb(255, 15, 23, 42), 1.5f);
-
-        PointF[] eraser = Points(10.6f, 16.8f, 18.5f, 9.5f, 27.5f, 18.4f, 20.2f, 26.1f);
-        using (LinearGradientBrush brush = new LinearGradientBrush(new RectangleF(10, 9, 18, 18), Color.FromArgb(251, 113, 133), Color.FromArgb(244, 63, 94), 45f))
+        using (GraphicsPath eraser = new GraphicsPath())
         {
-            graphics.FillPolygon(brush, eraser);
+            eraser.AddPolygon(Points(8, 24, 6, 20, 17, 9, 24, 16, 16, 24));
+            eraser.StartFigure();
+            eraser.AddLine(11, 15, 18, 22);
+            DrawCursorMark(graphics, eraser);
         }
 
-        PointF[] sleeve = Points(5.3f, 22.8f, 10.7f, 17.2f, 20f, 26.3f, 14.1f, 27.5f);
-        using (LinearGradientBrush brush = new LinearGradientBrush(new RectangleF(5, 17, 15, 11), Color.FromArgb(34, 211, 238), Color.FromArgb(59, 130, 246), 20f))
-        {
-            graphics.FillPolygon(brush, sleeve);
-        }
-
-        using (Pen separator = NewPen(Color.White, 1.25f))
-        {
-            graphics.DrawLine(separator, 10.5f, 16.9f, 20.3f, 26.4f);
-        }
-
-        OutlinePolygon(graphics, body, Color.FromArgb(255, 255, 255, 255), 0.6f);
-        FillCircle(graphics, 5f, 25f, 1.05f, Color.FromArgb(255, 15, 23, 42));
+        DrawHotspot(graphics, 5, 25);
     }
 
     private static void DrawLine(Graphics graphics)
     {
-        DrawToolLine(graphics, new PointF(5.7f, 27f), new PointF(26.7f, 6f), Color.FromArgb(85, 0, 0, 0), 5.5f);
-        DrawToolLine(graphics, new PointF(5f, 26f), new PointF(26f, 5f), Color.FromArgb(255, 15, 23, 42), 5f);
-        DrawToolLine(graphics, new PointF(5f, 26f), new PointF(26f, 5f), Color.White, 3f);
-        DrawToolLine(graphics, new PointF(5f, 26f), new PointF(26f, 5f), Color.FromArgb(34, 211, 238), 1.7f);
+        using (GraphicsPath line = new GraphicsPath())
+        {
+            line.AddLine(5, 26, 24, 7);
+            line.StartFigure();
+            line.AddEllipse(22, 5, 4, 4);
+            DrawCursorMark(graphics, line);
+        }
 
-        FillOutlinedCircle(graphics, 5f, 26f, 2.9f, Color.FromArgb(251, 191, 36));
-        FillOutlinedCircle(graphics, 26f, 5f, 2.9f, Color.FromArgb(251, 113, 133));
-        DrawCrosshair(graphics, 5f, 26f);
+        DrawHotspot(graphics, 5, 26);
     }
 
     private static void DrawArrow(Graphics graphics)
     {
-        DrawToolLine(graphics, new PointF(6.7f, 26f), new PointF(23.8f, 8.9f), Color.FromArgb(90, 0, 0, 0), 6f);
-        DrawToolLine(graphics, new PointF(6f, 25f), new PointF(23.2f, 7.8f), Color.FromArgb(255, 15, 23, 42), 5.5f);
-        DrawToolLine(graphics, new PointF(6f, 25f), new PointF(23.2f, 7.8f), Color.White, 3.5f);
-        DrawToolLine(graphics, new PointF(6f, 25f), new PointF(23.2f, 7.8f), Color.FromArgb(34, 211, 238), 2f);
-
-        PointF[] arrowhead = Points(27.5f, 4.5f, 25.3f, 14f, 21.9f, 10.4f, 17.8f, 11.2f, 21.1f, 7.8f, 17.4f, 4.7f);
-        FillAndOutlinePolygon(graphics, arrowhead, Color.FromArgb(251, 113, 133), 1.35f);
-        using (Pen highlight = NewPen(Color.FromArgb(235, 255, 255, 255), 0.8f))
+        using (GraphicsPath arrow = new GraphicsPath())
         {
-            graphics.DrawLine(highlight, 20f, 6.2f, 25.8f, 5.7f);
+            arrow.AddLine(6, 25, 24, 7);
+            arrow.StartFigure();
+            arrow.AddLines(Points(16, 7, 24, 7, 24, 15));
+            DrawCursorMark(graphics, arrow);
         }
 
-        FillOutlinedCircle(graphics, 6f, 25f, 2.8f, Color.FromArgb(251, 191, 36));
-        DrawCrosshair(graphics, 6f, 25f);
+        DrawHotspot(graphics, 24, 7);
     }
 
     private static void DrawRectangle(Graphics graphics)
     {
-        RectangleF shadow = new RectangleF(7.8f, 7.8f, 19f, 18f);
-        using (Pen pen = NewPen(Color.FromArgb(90, 0, 0, 0), 5f))
+        using (GraphicsPath rectangle = new GraphicsPath())
         {
-            graphics.DrawRectangle(pen, shadow.X, shadow.Y, shadow.Width, shadow.Height);
+            rectangle.AddRectangle(new RectangleF(7, 8, 17, 16));
+            DrawCursorMark(graphics, rectangle);
         }
 
-        RectangleF bounds = new RectangleF(7f, 6f, 18f, 18f);
-        using (Pen outline = NewPen(Color.FromArgb(255, 15, 23, 42), 5f))
-        using (Pen white = NewPen(Color.White, 3f))
-        using (Pen color = NewPen(Color.FromArgb(167, 139, 250), 1.7f))
-        {
-            graphics.DrawRectangle(outline, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-            graphics.DrawRectangle(white, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-            graphics.DrawRectangle(color, bounds.X, bounds.Y, bounds.Width, bounds.Height);
-        }
+        DrawHotspot(graphics, 7, 24);
+    }
 
-        FillOutlinedSquare(graphics, 7f, 6f, 3.5f, Color.FromArgb(34, 211, 238));
-        FillOutlinedSquare(graphics, 25f, 6f, 3.5f, Color.FromArgb(251, 191, 36));
-        FillOutlinedSquare(graphics, 25f, 24f, 3.5f, Color.FromArgb(251, 113, 133));
-        FillOutlinedSquare(graphics, 7f, 24f, 3.7f, Color.FromArgb(34, 211, 238));
-        DrawCrosshair(graphics, 7f, 24f);
+    private static void DrawCursorMark(Graphics graphics, GraphicsPath mark)
+    {
+        using (Pen outline = NewPen(CursorInk, 4))
+        using (Pen face = NewPen(CursorLight, 1.65f))
+        {
+            graphics.DrawPath(outline, mark);
+            graphics.DrawPath(face, mark);
+        }
+    }
+
+    private static void DrawHotspot(Graphics graphics, float x, float y)
+    {
+        using (SolidBrush outline = new SolidBrush(CursorInk))
+        using (SolidBrush face = new SolidBrush(CursorAccent))
+        {
+            graphics.FillEllipse(outline, x - 2.6f, y - 2.6f, 5.2f, 5.2f);
+            graphics.FillEllipse(face, x - 1.35f, y - 1.35f, 2.7f, 2.7f);
+        }
     }
 
     private static void ConfigureGraphics(Graphics graphics)
@@ -305,14 +336,6 @@ public static class ScreenMarkerVisualAssetGenerator
         return pen;
     }
 
-    private static void DrawToolLine(Graphics graphics, PointF start, PointF end, Color color, float width)
-    {
-        using (Pen pen = NewPen(color, width))
-        {
-            graphics.DrawLine(pen, start, end);
-        }
-    }
-
     private static PointF[] Points(params float[] values)
     {
         PointF[] points = new PointF[values.Length / 2];
@@ -322,67 +345,6 @@ public static class ScreenMarkerVisualAssetGenerator
         }
 
         return points;
-    }
-
-    private static void FillPolygon(Graphics graphics, PointF[] points, Color color)
-    {
-        using (SolidBrush brush = new SolidBrush(color))
-        {
-            graphics.FillPolygon(brush, points);
-        }
-    }
-
-    private static void OutlinePolygon(Graphics graphics, PointF[] points, Color color, float width)
-    {
-        using (Pen pen = NewPen(color, width))
-        {
-            graphics.DrawPolygon(pen, points);
-        }
-    }
-
-    private static void FillAndOutlinePolygon(Graphics graphics, PointF[] points, Color fill, float width)
-    {
-        FillPolygon(graphics, points, fill);
-        OutlinePolygon(graphics, points, Color.FromArgb(255, 15, 23, 42), width);
-    }
-
-    private static void FillCircle(Graphics graphics, float centerX, float centerY, float radius, Color color)
-    {
-        using (SolidBrush brush = new SolidBrush(color))
-        {
-            graphics.FillEllipse(brush, centerX - radius, centerY - radius, radius * 2, radius * 2);
-        }
-    }
-
-    private static void FillOutlinedCircle(Graphics graphics, float centerX, float centerY, float radius, Color fill)
-    {
-        FillCircle(graphics, centerX, centerY, radius, Color.FromArgb(255, 15, 23, 42));
-        FillCircle(graphics, centerX, centerY, radius - 0.9f, Color.White);
-        FillCircle(graphics, centerX, centerY, radius - 1.45f, fill);
-    }
-
-    private static void FillOutlinedSquare(Graphics graphics, float centerX, float centerY, float size, Color fill)
-    {
-        RectangleF outer = new RectangleF(centerX - (size / 2), centerY - (size / 2), size, size);
-        RectangleF inner = RectangleF.Inflate(outer, -0.8f, -0.8f);
-        using (SolidBrush outline = new SolidBrush(Color.FromArgb(255, 15, 23, 42)))
-        using (SolidBrush color = new SolidBrush(fill))
-        {
-            graphics.FillRectangle(outline, outer);
-            graphics.FillRectangle(color, inner);
-        }
-    }
-
-    private static void DrawCrosshair(Graphics graphics, float centerX, float centerY)
-    {
-        using (Pen dark = NewPen(Color.FromArgb(255, 15, 23, 42), 0.9f))
-        using (Pen light = NewPen(Color.White, 0.45f))
-        {
-            graphics.DrawLine(dark, centerX - 3.4f, centerY, centerX + 3.4f, centerY);
-            graphics.DrawLine(dark, centerX, centerY - 3.4f, centerX, centerY + 3.4f);
-            graphics.DrawLine(light, centerX - 3.1f, centerY, centerX + 3.1f, centerY);
-            graphics.DrawLine(light, centerX, centerY - 3.1f, centerX, centerY + 3.1f);
-        }
     }
 
     private static byte[] EncodePng(Bitmap bitmap)
@@ -397,9 +359,9 @@ public static class ScreenMarkerVisualAssetGenerator
 '@
 
 Add-Type -TypeDefinition $source -ReferencedAssemblies System.Drawing
-[ScreenMarkerVisualAssetGenerator]::Generate($sourcePath, $iconPath, $cursorDirectory)
+[ScreenMarkerVisualAssetGenerator]::Generate($sourcePath, $iconPath, $cursorDirectory, $CursorsOnly.IsPresent)
 
-Write-Host "Generated $iconPath"
+if (-not $CursorsOnly) { Write-Host "Generated $iconPath" }
 Get-ChildItem -LiteralPath $cursorDirectory -Filter '*.cur' |
     Sort-Object Name |
     ForEach-Object { Write-Host "Generated $($_.FullName)" }

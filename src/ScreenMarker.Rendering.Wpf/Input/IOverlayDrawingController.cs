@@ -8,6 +8,8 @@ public interface IOverlayDrawingController : IDisposable
 {
     event EventHandler? InputCaptureStateChanged;
 
+    event EventHandler<int>? PaletteShortcutSelected;
+
     DrawingCanvasState CurrentState { get; }
 
     OverlayToolMode ToolMode { get; }

@@ -50,7 +50,7 @@ Equivalent script entry points are maintained under `scripts/`:
 ./scripts/generate-visual-assets.ps1
 ```
 
-`generate-visual-assets.ps1` uses the committed `ScreenMarkerIconMaster.png` source to recreate the multi-size executable icon and generates the five multi-resolution Windows cursor resources. Run the related release-layout and rendering tests after changing the source or generator.
+`generate-visual-assets.ps1` draws each icon size from the same vector paths, exports `ScreenMarkerIconMaster.png` for the guide and Store assets, and generates the five multi-resolution Windows cursors. Run the release-layout and rendering tests after changing the generator.
 
 To create the portable release:
 

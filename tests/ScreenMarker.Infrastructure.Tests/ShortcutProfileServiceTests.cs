@@ -46,6 +46,23 @@ public sealed class ShortcutProfileServiceTests
     }
 
     [Fact]
+    public void Import_ClearsRetiredAltGAndPreservesOtherBindings()
+    {
+        var service = new ShortcutProfileService();
+        var shortcuts = new Dictionary<string, HotkeyGesture>
+        {
+            [ToolIds.Redo] = HotkeyGesture.Parse("Alt+G"),
+            [ToolIds.Line] = HotkeyGesture.Parse("Ctrl+Alt+G"),
+        };
+
+        var result = service.Import(service.Export("Legacy", shortcuts));
+
+        Assert.True(result.IsValid);
+        Assert.Equal(HotkeyGesture.None, result.Shortcuts[ToolIds.Redo]);
+        Assert.Equal(shortcuts[ToolIds.Line], result.Shortcuts[ToolIds.Line]);
+    }
+
+    [Fact]
     public void Import_RejectsDuplicateShortcuts()
     {
         var service = new ShortcutProfileService();

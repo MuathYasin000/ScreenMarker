@@ -6,6 +6,8 @@ public sealed record HotkeyGesture(HotkeyKey Key, HotkeyModifiers Modifiers)
 
     public bool IsGlobal => Key != HotkeyKey.None && Key != HotkeyKey.Escape && Modifiers != HotkeyModifiers.None;
 
+    public bool IsRetired => Key == HotkeyKey.G && Modifiers == HotkeyModifiers.Alt;
+
     public override string ToString()
     {
         if (Key == HotkeyKey.None)

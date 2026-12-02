@@ -12,9 +12,6 @@ namespace ScreenMarker.App.ViewModels;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
-    public const double ToolbarWidthValue = 112;
-    public const double ExpandedSettingsWidthValue = 620;
-
     private readonly IOverlayDrawingController _drawingController;
     private bool _isSettingsPanelOpen;
     private string _selectedColorHex = DrawingStyle.Default.Color.ToHex();
@@ -64,14 +61,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ClearCommand = new RelayCommand(() => _drawingController.Clear());
         SettingsCommand = new RelayCommand(ToggleSettingsPanel);
         CloseSettingsCommand = new RelayCommand(CloseSettingsPanel);
-        MinimizePanelCommand = new RelayCommand(RequestPanelMinimize);
         ColorCommand = new RelayCommand(SelectColor);
         ThicknessCommand = new RelayCommand(SelectThickness);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
-
-    public event EventHandler? MinimizePanelRequested;
 
     public string ProductName { get; }
 
@@ -101,19 +95,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
             _isSettingsPanelOpen = value;
             OnPropertyChanged(nameof(IsSettingsPanelOpen));
-            OnPropertyChanged(nameof(PanelWidth));
-            OnPropertyChanged(nameof(SettingsPanelWidth));
-            OnPropertyChanged(nameof(SettingsToolTip));
         }
     }
-
-    public double PanelWidth => ToolbarWidthValue + SettingsPanelWidth;
-
-    public double ToolbarWidth => ToolbarWidthValue;
-
-    public double SettingsPanelWidth => IsSettingsPanelOpen ? ExpandedSettingsWidthValue : 0;
-
-    public string SettingsToolTip => IsSettingsPanelOpen ? "Close settings" : "Settings";
 
     public string SelectedColorHex
     {
@@ -169,11 +152,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public RelayCommand CloseSettingsCommand { get; }
 
-    public RelayCommand MinimizePanelCommand { get; }
-
     public RelayCommand ColorCommand { get; }
 
     public RelayCommand ThicknessCommand { get; }
+
+    public void RefreshNavigationSelection()
+    {
+        SelectedColorHex = _drawingController.CurrentStyle.Color.ToHex();
+        SelectedThickness = _drawingController.CurrentStyle.Thickness;
+    }
 
     public bool TrySelectColorShortcut(Key key)
     {
@@ -204,11 +191,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void ExitDrawingMode()
     {
         _drawingController.ExitDrawingMode();
-    }
-
-    private void RequestPanelMinimize()
-    {
-        MinimizePanelRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void OpenSettingsPanel()

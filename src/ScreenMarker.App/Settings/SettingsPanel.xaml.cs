@@ -33,7 +33,15 @@ public partial class SettingsPanel : System.Windows.Controls.UserControl
 
         if (TryCreateGesture(e, out var gesture))
         {
-            row.SetPending(gesture);
+            if (gesture.IsRetired)
+            {
+                (DataContext as SettingsViewModel)?.ReportRetiredShortcut();
+            }
+            else
+            {
+                row.SetPending(gesture);
+            }
+
             e.Handled = true;
         }
     }

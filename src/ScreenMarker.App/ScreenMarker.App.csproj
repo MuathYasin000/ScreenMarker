@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\ScreenMarkerIconMaster.png" />
     <Content Include="Assets\ScreenMarker.ico"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="Never" />

@@ -90,7 +90,7 @@ public sealed class ReleaseLayoutTests
         var expectedSizes = new[] { 32, 48, 64 };
         var expectedCursors = new Dictionary<string, (ushort HotspotX, ushort HotspotY)>
         {
-            ["Arrow.cur"] = (6, 25),
+            ["Arrow.cur"] = (24, 7),
             ["Eraser.cur"] = (5, 25),
             ["Line.cur"] = (5, 26),
             ["Pen.cur"] = (5, 27),
@@ -147,51 +147,42 @@ public sealed class ReleaseLayoutTests
     }
 
     [Fact]
-    public void ToolbarLayout_IsExpandedNonScrollableAndMinimizesToTray()
+    public void WheelLayout_ShowsAllDrawingControlsAndOpensSettings()
     {
         var root = FindRepositoryRoot();
-        var xaml = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml"));
+        var wheel = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Navigation/NavigationWheel.xaml"));
+        var segments = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Navigation/NavigationWheel.xaml.cs"));
+        var gesture = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Native/HoldAltGesture.cs"));
 
-        Assert.DoesNotContain("<ScrollViewer", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("CollapsedPanel", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("Width=\"110\"", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("Margin=\"8\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Width=\"{Binding ToolbarWidth}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("<WrapPanel Grid.Row=\"1\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("<ItemsControl Grid.Row=\"3\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("<WrapPanel Grid.Row=\"4\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding ThicknessPalette}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("EraserCommand", xaml, StringComparison.Ordinal);
-        Assert.Contains("ToolTip=\"Eraser (Alt+E)\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("<Setter Property=\"Focusable\" Value=\"False\" />", xaml, StringComparison.Ordinal);
-        Assert.Contains("ThicknessCommand", xaml, StringComparison.Ordinal);
-        Assert.Contains("StrokeThickness=\"{Binding Thickness}\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("MinimizePanelCommand", xaml, StringComparison.Ordinal);
-        Assert.Contains("Hide to tray", xaml, StringComparison.Ordinal);
-        Assert.Contains("M9,8 L5,12 L9,16", xaml, StringComparison.Ordinal);
-        Assert.Contains("M15,8 L19,12 L15,16", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("<ScrollViewer", wheel, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name", wheel, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{Binding ColorPalette}\"", wheel, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{Binding ThicknessPalette}\"", wheel, StringComparison.Ordinal);
+        Assert.Contains("ThicknessCommand", wheel, StringComparison.Ordinal);
+        Assert.Contains("SettingsCommand", wheel, StringComparison.Ordinal);
+        Assert.Contains("UndoCommand", wheel, StringComparison.Ordinal);
+        Assert.Contains("RedoCommand", wheel, StringComparison.Ordinal);
+        Assert.Contains("ClearCommand", wheel, StringComparison.Ordinal);
+        Assert.Contains("ExitDrawingCommand", wheel, StringComparison.Ordinal);
+        Assert.Contains("model.EraserCommand", segments, StringComparison.Ordinal);
+        Assert.Contains("CreateSegment", segments, StringComparison.Ordinal);
+        Assert.Contains("CallNextHookEx", gesture, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void VisualTheme_UsesVibrantToolbarAndSettingsResources()
+    public void VisualTheme_UsesSharedGlassResourcesForWheelAndShell()
     {
         var root = FindRepositoryRoot();
         var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml"));
-        var settingsPanel = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsPanel.xaml"));
+        var wheel = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Navigation/NavigationWheel.xaml"));
+        var theme = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Themes/LiquidGlass.xaml"));
 
-        Assert.Contains("ShellBackgroundBrush", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("ToolbarRailBrush", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("AccentRibbonBrush", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("ToolButtonHoverBrush", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("#22D3EE", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("#FB7185", mainWindow, StringComparison.Ordinal);
-        Assert.DoesNotContain("Background=\"#20242A\"", mainWindow, StringComparison.Ordinal);
-
-        Assert.Contains("SettingsSectionBrush", settingsPanel, StringComparison.Ordinal);
-        Assert.Contains("SettingsButtonHoverBrush", settingsPanel, StringComparison.Ordinal);
-        Assert.Contains("TargetType=\"TabControl\"", settingsPanel, StringComparison.Ordinal);
-        Assert.Contains("TargetType=\"GroupBox\"", settingsPanel, StringComparison.Ordinal);
-        Assert.Contains("TextElement.Foreground=\"#F8FAFC\"", settingsPanel, StringComparison.Ordinal);
+        Assert.Contains("navigation:NavigationWheel", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("ShowActivated=\"False\"", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("DynamicResource GlassSliceBrush", wheel, StringComparison.Ordinal);
+        Assert.Contains("DynamicResource GlassEdgeBrush", wheel, StringComparison.Ordinal);
+        Assert.Contains("GlassSpecularBrush", theme, StringComparison.Ordinal);
+        Assert.Contains("Segoe UI Variable", theme, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -207,13 +198,15 @@ public sealed class ReleaseLayoutTests
     }
 
     [Fact]
-    public void SettingsSurface_IsEmbeddedInDockedToolbar()
+    public void SettingsSurface_IsEmbeddedInNavigationWindow()
     {
         var root = FindRepositoryRoot();
         var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml"));
+        var codeBehind = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml.cs"));
         var host = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/Composition/ScreenMarkerHost.cs"));
 
-        Assert.Contains("settings:SettingsPanel", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"SettingsContent\"", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("SettingsContent.Content ??= new SettingsPanel", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("SettingsWindowService", host, StringComparison.Ordinal);
         Assert.DoesNotContain("SettingsWindow", host, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(root, "src/ScreenMarker.App/Settings/SettingsWindow.xaml")));
@@ -271,7 +264,7 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("CaptureExternalForegroundWindow", mainWindow, StringComparison.Ordinal);
         Assert.Contains("RestoreForegroundWindowAfterInput", mainWindow, StringComparison.Ordinal);
         Assert.Contains("TryRestoreForegroundWindow", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("UpdateToolbarActivationBehavior", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("UpdateNavigationActivationBehavior", mainWindow, StringComparison.Ordinal);
         Assert.Contains("SetActivationEnabled", toolbarNative, StringComparison.Ordinal);
         Assert.Contains("ExtendedStyleNoActivate", toolbarNative, StringComparison.Ordinal);
         Assert.Contains("_drawingController.ExitDrawingMode();", mainWindow, StringComparison.Ordinal);
@@ -282,7 +275,7 @@ public sealed class ReleaseLayoutTests
     }
 
     [Fact]
-    public void MouseWheel_AdjustsPenThicknessFromToolbarAndOverlay()
+    public void MouseWheel_AdjustsPenThicknessFromNavigationAndOverlay()
     {
         var root = FindRepositoryRoot();
         var mainWindow = File.ReadAllText(Path.Combine(root, "src/ScreenMarker.App/MainWindow.xaml.cs"));
@@ -300,7 +293,7 @@ public sealed class ReleaseLayoutTests
         Assert.Contains("RenderPreview(_activeWindow)", controller, StringComparison.Ordinal);
         Assert.Contains("AdjustThicknessFromMouseWheel", viewModel, StringComparison.Ordinal);
         Assert.Contains("OnPreviewMouseWheel", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("IsPointerOverToolbar(e)", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("!_viewModel.IsSettingsPanelOpen && _viewModel.AdjustThicknessFromMouseWheel", mainWindow, StringComparison.Ordinal);
     }
 
     [Fact]

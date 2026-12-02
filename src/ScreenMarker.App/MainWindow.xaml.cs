@@ -1,9 +1,16 @@
 using System.ComponentModel;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using ScreenMarker.App.Navigation;
+using ScreenMarker.App.Themes;
+using Forms = System.Windows.Forms;
 using System.Windows.Threading;
 using ScreenMarker.App.Lifecycle;
+using ScreenMarker.App.Dialogs;
 using ScreenMarker.App.Native;
 using ScreenMarker.App.Settings;
 using ScreenMarker.App.ViewModels;
@@ -17,16 +24,19 @@ using WpfApplication = System.Windows.Application;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfMouseButtonEventArgs = System.Windows.Input.MouseButtonEventArgs;
 using WpfMouseWheelEventArgs = System.Windows.Input.MouseWheelEventArgs;
-using WpfMessageBox = System.Windows.MessageBox;
 
 namespace ScreenMarker.App;
 
 public partial class MainWindow : Window
 {
     private const int WmActivate = 0x0006;
+    private const int WmMouseActivate = 0x0021;
+    private const int MouseActivateNoActivate = 3;
     private const int WmKeyDown = 0x0100;
     private const int WmSysKeyDown = 0x0104;
     private const int WindowActivationInactive = 0;
+    private const double SettingsWidth = 660;
+    private const double SettingsHeight = 644;
 
     private readonly IGlobalHotkeyService _hotkeyService;
     private readonly IEscapeKeyCaptureService _escapeKeyCaptureService;
@@ -36,6 +46,13 @@ public partial class MainWindow : Window
     private readonly ApplicationLifecycleService _lifecycle;
     private readonly MainViewModel _viewModel;
     private HwndSource? _hwndSource;
+    private readonly HoldAltGesture _altGesture;
+    private System.Drawing.Point? _navigationAnchor;
+    private bool _openedByAlt;
+    private bool _navigationDismissing;
+    private ShortcutFeedback? _shortcutFeedback;
+    private DispatcherOperation? _pendingShortcutFeedback;
+    private int _navigationRequest;
     private bool _isThreadMessageHooked;
     private bool _globalHotkeysInitialized;
     private IntPtr _lastExternalForegroundWindow;
@@ -62,19 +79,24 @@ public partial class MainWindow : Window
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
         _escapeKeyCaptureService.EscapePressed += OnEscapeKeyCaptured;
         _drawingController.InputCaptureStateChanged += OnInputCaptureStateChanged;
-        _viewModel.MinimizePanelRequested += OnMinimizePanelRequested;
+        _drawingController.PaletteShortcutSelected += OnPaletteShortcutSelected;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.Settings.PropertyChanged += OnSettingsAppearanceChanged;
+        SystemEvents.UserPreferenceChanged += OnSystemAppearanceChanged;
 
+        _altGesture = new HoldAltGesture(Dispatcher);
+        _altGesture.HoldStarted += OnAltHoldStarted;
+        _altGesture.HoldEnded += OnAltHoldEnded;
+        _altGesture.EscapePressed += OnNavigationEscape;
         InitializeComponent();
         DataContext = viewModel;
-        ApplyPanelWidth();
+        Wheel.ToolInvoked += OnWheelToolInvoked;
     }
 
     protected override void OnContentRendered(EventArgs e)
     {
         base.OnContentRendered(e);
-        DockToSide();
-        KeepToolbarOnTop();
+        KeepNavigationOnTop();
     }
 
     public void InitializeHidden()
@@ -89,9 +111,15 @@ public partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         _hwndSource = HwndSource.FromHwnd(handle);
         _hwndSource?.AddHook(WndProc);
-        UpdateToolbarActivationBehavior();
+        UpdateNavigationActivationBehavior();
         ComponentDispatcher.ThreadFilterMessage += OnThreadFilterMessage;
         _isThreadMessageHooked = true;
+
+        if (WpfApplication.Current.Properties["EnableAltWheelProbe"] is true
+            || WpfApplication.Current.Properties["SkipGlobalHotkeys"] is not true)
+        {
+            _ = _altGesture.Start();
+        }
 
         if (WpfApplication.Current.Properties["SkipGlobalHotkeys"] is true)
         {
@@ -104,10 +132,9 @@ public partial class MainWindow : Window
         UpdateEscapeHotkeyCapture();
         if (!result.Succeeded)
         {
-            WpfMessageBox.Show(
-                string.Join(Environment.NewLine, result.Failures.Select(failure => $"{failure.ActionId}: {failure.Gesture} - {failure.Message}")),
+            GlassNotice.ShowMessage(
                 "ScreenMarker Shortcut Conflict",
-                MessageBoxButton.OK,
+                string.Join(Environment.NewLine, result.Failures.Select(failure => $"{failure.ActionId}: {failure.Gesture} - {failure.Message}")),
                 MessageBoxImage.Warning);
         }
     }
@@ -115,6 +142,12 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _globalHotkeysInitialized = false;
+        ++_navigationRequest;
+        _altGesture.Dispose();
+        Wheel.ToolInvoked -= OnWheelToolInvoked;
+        _altGesture.HoldStarted -= OnAltHoldStarted;
+        _altGesture.HoldEnded -= OnAltHoldEnded;
+        _altGesture.EscapePressed -= OnNavigationEscape;
         _hwndSource?.RemoveHook(WndProc);
         if (_isThreadMessageHooked)
         {
@@ -125,8 +158,12 @@ public partial class MainWindow : Window
         _hotkeyService.HotkeyPressed -= OnHotkeyPressed;
         _escapeKeyCaptureService.EscapePressed -= OnEscapeKeyCaptured;
         _drawingController.InputCaptureStateChanged -= OnInputCaptureStateChanged;
-        _viewModel.MinimizePanelRequested -= OnMinimizePanelRequested;
+        _drawingController.PaletteShortcutSelected -= OnPaletteShortcutSelected;
+        _pendingShortcutFeedback?.Abort();
+        _shortcutFeedback?.Close();
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.Settings.PropertyChanged -= OnSettingsAppearanceChanged;
+        SystemEvents.UserPreferenceChanged -= OnSystemAppearanceChanged;
         _escapeKeyCaptureService.TrySetEnabled(false);
         _hotkeyService.UnregisterAll();
         base.OnClosed(e);
@@ -142,7 +179,7 @@ public partial class MainWindow : Window
         if (ShouldHideToTray())
         {
             e.Cancel = true;
-            Hide();
+            HideNavigation();
             WindowState = WindowState.Normal;
             return;
         }
@@ -156,30 +193,23 @@ public partial class MainWindow : Window
 
         if (WindowState == WindowState.Minimized && ShouldHideToTray())
         {
-            Hide();
+            HideNavigation();
             WindowState = WindowState.Normal;
         }
-    }
-
-    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
-    {
-        base.OnRenderSizeChanged(sizeInfo);
-        DockToSide();
-        KeepToolbarOnTop();
     }
 
     protected override void OnPreviewMouseUp(WpfMouseButtonEventArgs e)
     {
         base.OnPreviewMouseUp(e);
-        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepNavigationOnTop);
     }
 
     protected override void OnPreviewMouseWheel(WpfMouseWheelEventArgs e)
     {
-        if (IsPointerOverToolbar(e) && _viewModel.AdjustThicknessFromMouseWheel(e.Delta))
+        if (!_viewModel.IsSettingsPanelOpen && _viewModel.AdjustThicknessFromMouseWheel(e.Delta))
         {
             e.Handled = true;
-            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepNavigationOnTop);
             return;
         }
 
@@ -217,6 +247,12 @@ public partial class MainWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (message == WmMouseActivate && !_viewModel.IsSettingsPanelOpen)
+        {
+            handled = true;
+            return MouseActivateNoActivate;
+        }
+
         if (message == WmActivate
             && (wParam.ToInt64() & 0xFFFF) != WindowActivationInactive
             && _foregroundWindowService.IsRestorableExternalWindow(lParam))
@@ -249,8 +285,9 @@ public partial class MainWindow : Window
 
     private void OnHotkeyPressed(object? sender, HotkeyPressedEventArgs e)
     {
-        InvokeShortcutAction(e.ActionId);
-        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+        _settingsProvider.Current.KeyboardShortcuts.TryGetValue(e.ActionId, out var gesture);
+        InvokeShortcutAction(e.ActionId, gesture);
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepNavigationOnTop);
     }
 
     private void OnEscapeKeyCaptured(object? sender, EventArgs e)
@@ -334,26 +371,42 @@ public partial class MainWindow : Window
 
         if (key == Key.Escape)
         {
+            if (_viewModel.IsSettingsPanelOpen && !_drawingController.IsInputCaptureActive && IsSettingsDropdownOpen())
+            {
+                return false;
+            }
+
             if (_viewModel.IsSettingsPanelOpen)
             {
                 _viewModel.CloseSettingsPanel();
             }
 
+            var wasDrawing = _drawingController.IsInputCaptureActive;
             _drawingController.ExitDrawingMode();
-            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+            HideNavigation();
+            if (wasDrawing)
+            {
+                QueueFeedback(NavigationGlyph.ForAction(ToolIds.ExitDrawingMode)!, "Esc");
+            }
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepNavigationOnTop);
             return true;
         }
 
         if (!IsTextInputFocused() && Keyboard.Modifiers == ModifierKeys.None && _viewModel.TrySelectColorShortcut(key))
         {
+            if (OverlayColorPalette.TryGetShortcutNumber(key, out var number))
+            {
+                ShowPaletteFeedback(number);
+            }
+
             return true;
         }
 
         if (TryCreateGesture(key, Keyboard.Modifiers, out var gesture)
             && TryFindActionForGesture(gesture, out var actionId))
         {
-            InvokeShortcutAction(actionId);
-            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepToolbarDockedOnTop);
+            InvokeShortcutAction(actionId, gesture);
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, (Action)KeepNavigationOnTop);
             return true;
         }
 
@@ -362,6 +415,12 @@ public partial class MainWindow : Window
 
     private bool TryFindActionForGesture(HotkeyGesture gesture, out string actionId)
     {
+        if (gesture.IsRetired)
+        {
+            actionId = string.Empty;
+            return false;
+        }
+
         foreach (var (candidateActionId, candidateGesture) in _settingsProvider.Current.KeyboardShortcuts)
         {
             if (candidateGesture == gesture)
@@ -375,8 +434,20 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private void InvokeShortcutAction(string actionId)
+    private void InvokeShortcutAction(string actionId, HotkeyGesture? gesture)
     {
+        var glyph = NavigationGlyph.ForAction(actionId);
+        if (glyph is null)
+        {
+            return;
+        }
+
+        if (!_viewModel.IsSettingsPanelOpen)
+        {
+            HideNavigation(animate: false);
+        }
+
+        var label = glyph.Label;
         switch (actionId)
         {
             case ToolIds.Freehand:
@@ -398,18 +469,50 @@ public partial class MainWindow : Window
                 _drawingController.Clear();
                 break;
             case ToolIds.Undo:
-                _drawingController.Undo();
+                label = _drawingController.Undo() ? "Undo" : "Nothing to undo";
                 break;
             case ToolIds.Redo:
-                _drawingController.Redo();
+                label = _drawingController.Redo() ? "Redo" : "Nothing to redo";
                 break;
             case ToolIds.Notebook:
                 _drawingController.ToggleNotebookMode();
+                label = _drawingController.IsNotebookModeEnabled ? "Notebook on" : "Notebook off";
                 break;
             case ToolIds.ExitDrawingMode:
                 _drawingController.ExitDrawingMode();
                 break;
         }
+
+        QueueFeedback(glyph with { Label = label }, gesture?.ToString() ?? "Shortcut");
+    }
+
+    private void OnPaletteShortcutSelected(object? sender, int number) => ShowPaletteFeedback(number);
+
+    private void ShowPaletteFeedback(int number)
+    {
+        var color = _viewModel.ColorPalette.First(item => item.ShortcutNumber == number);
+        QueueFeedback(new NavigationGlyph(color.Name, string.Empty), number.ToString(), color.Brush);
+    }
+
+    private void QueueFeedback(NavigationGlyph glyph, string gesture, System.Windows.Media.Brush? color = null)
+    {
+        _pendingShortcutFeedback?.Abort();
+        _pendingShortcutFeedback = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+        {
+            _pendingShortcutFeedback = null;
+            if (_lifecycle.IsShutdownRequested || Dispatcher.HasShutdownStarted)
+            {
+                return;
+            }
+
+            if (_shortcutFeedback is null)
+            {
+                _ = ApplyAppearance();
+                _shortcutFeedback = new ShortcutFeedback();
+            }
+
+            _shortcutFeedback.Present(glyph.Label, gesture, color is null ? glyph.Path : null, color);
+        });
     }
 
     private static bool TryCreateGesture(Key key, ModifierKeys keyboardModifiers, out HotkeyGesture gesture)
@@ -530,30 +633,38 @@ public partial class MainWindow : Window
         return element is System.Windows.Controls.TextBox { DataContext: ShortcutSettingViewModel };
     }
 
+    private static bool IsSettingsDropdownOpen() => Keyboard.FocusedElement switch
+    {
+        System.Windows.Controls.ComboBox combo => combo.IsDropDownOpen,
+        System.Windows.Controls.ComboBoxItem item =>
+            System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(item) is System.Windows.Controls.ComboBox { IsDropDownOpen: true },
+        _ => System.Windows.Input.Mouse.Captured is System.Windows.Controls.ComboBox { IsDropDownOpen: true },
+    };
+
     private static bool IsTextInputFocused()
     {
         return Keyboard.FocusedElement is System.Windows.Controls.TextBox;
     }
 
-    private void OnMinimizePanelRequested(object? sender, EventArgs e)
-    {
-        HidePanelToTray();
-    }
-
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.IsSettingsPanelOpen) or "")
+        if (e.PropertyName is not (nameof(MainViewModel.IsSettingsPanelOpen) or ""))
         {
-            UpdateToolbarActivationBehavior();
+            return;
         }
 
-        if (e.PropertyName is nameof(MainViewModel.PanelWidth) or nameof(MainViewModel.SettingsPanelWidth) or "")
+        UpdateNavigationActivationBehavior();
+        if (_viewModel.IsSettingsPanelOpen)
         {
-            Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action)ApplyPanelWidthAndDock);
+            PresentSettings();
+        }
+        else
+        {
+            HideNavigation();
         }
     }
 
-    private void UpdateToolbarActivationBehavior()
+    private void UpdateNavigationActivationBehavior()
     {
         if (_viewModel.IsSettingsPanelOpen)
         {
@@ -584,74 +695,218 @@ public partial class MainWindow : Window
             && _settingsProvider.Current.Behavior.MinimizeToTray;
     }
 
-    private void DockToSide()
+    public void ShowNavigation() => _ = ShowNavigationAsync();
+
+    public Task ShowNavigationAsync() => PresentNavigationAsync(openedByAlt: false);
+
+    public void OpenSettingsPanel() => _viewModel.OpenSettingsPanel();
+
+    private async Task PresentNavigationAsync(bool openedByAlt)
     {
-        if (!IsLoaded)
+        if (_viewModel.IsSettingsPanelOpen)
         {
             return;
         }
 
-        var workArea = SystemParameters.WorkArea;
-        Left = workArea.Right - ActualWidth;
-        Top = workArea.Top + Math.Max(16, (workArea.Height - ActualHeight) / 2);
-    }
+        if (_navigationDismissing)
+        {
+            FinishHideNavigation();
+        }
 
-    private void ApplyPanelWidth()
-    {
-        MinWidth = MainViewModel.ToolbarWidthValue;
-        MaxWidth = MainViewModel.ToolbarWidthValue + MainViewModel.ExpandedSettingsWidthValue;
-        Width = _viewModel.PanelWidth;
-    }
+        _openedByAlt = openedByAlt;
+        _viewModel.RefreshNavigationSelection();
+        var request = ++_navigationRequest;
+        if (IsVisible)
+        {
+            Wheel.SelectTool(_drawingController.ToolMode, _drawingController.IsNotebookModeEnabled);
+            KeepNavigationOnTop();
+            return;
+        }
 
-    private void ApplyPanelWidthAndDock()
-    {
-        ApplyPanelWidth();
-        DockToSide();
-        KeepToolbarOnTop();
-    }
-
-    private void KeepToolbarDockedOnTop()
-    {
-        DockToSide();
-        KeepToolbarOnTop();
-    }
-
-    private void KeepToolbarOnTop()
-    {
-        if (!IsLoaded || !IsVisible)
+        _navigationAnchor = Forms.Cursor.Position;
+        var position = NavigationPlacement.CenteredAt(_navigationAnchor.Value,
+            NavigationWheel.Diameter, NavigationWheel.Diameter, 169.0 / NavigationWheel.Diameter);
+        var useGlass = ApplyAppearance();
+        var image = useGlass ? await Task.Run(() => DesktopGlass.Capture(position.Bounds)) : null;
+        if (request != _navigationRequest)
         {
             return;
         }
 
-        Topmost = true;
-        WindowZOrderService.PlaceTopmostNoActivate(this);
+        SettingsSurface.Visibility = Visibility.Collapsed;
+        WheelViewport.Visibility = Visibility.Visible;
+        Wheel.SelectTool(_drawingController.ToolMode, _drawingController.IsNotebookModeEnabled);
+        Wheel.SetBackdrop(image);
+        ApplyPlacement(position);
+        Wheel.PlayEntrance();
+        Show();
+        KeepNavigationOnTop();
     }
 
-    private void HidePanelToTray()
+    private void PresentSettings()
     {
-        if (!_lifecycle.IsTrayAvailable)
+        SettingsContent.Content ??= new SettingsPanel { DataContext = _viewModel.Settings };
+        ++_navigationRequest;
+        if (_navigationDismissing)
+        {
+            ResetDismissal();
+        }
+        _openedByAlt = false;
+        _navigationAnchor ??= Forms.Cursor.Position;
+        _ = ApplyAppearance();
+        Wheel.StopEntrance();
+        Wheel.SetBackdrop(null);
+        var position = NavigationPlacement.CenteredAt(_navigationAnchor.Value, SettingsWidth, SettingsHeight, 0.5);
+        WheelViewport.Visibility = Visibility.Collapsed;
+        SettingsSurface.Visibility = Visibility.Visible;
+        ApplyPlacement(position);
+        AnimateSurface(SettingsSurface, 0.94, 220);
+        if (!IsVisible)
+        {
+            Show();
+        }
+
+        KeepNavigationOnTop();
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (IsVisible && _viewModel.IsSettingsPanelOpen)
+            {
+                _ = Activate();
+                _ = CloseSettingsButton.Focus();
+            }
+        });
+    }
+
+    private bool ApplyAppearance() =>
+        NavigationAppearance.Apply(_viewModel.Settings.AppearanceMode, _viewModel.Settings.UseWindowsAccent);
+
+    private void OnSettingsAppearanceChanged(object? sender, PropertyChangedEventArgs e) => RefreshVisibleAppearance();
+
+    private void RefreshVisibleAppearance()
+    {
+        if (!ApplyAppearance() && IsVisible)
+        {
+            Wheel.SetBackdrop(null);
+        }
+    }
+
+    private void OnSystemAppearanceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, (Action)RefreshVisibleAppearance);
+    }
+
+    private void ApplyPlacement(NavigationPlacement position)
+    {
+        Width = position.Width;
+        Height = position.Height;
+        WindowZOrderService.MoveWithoutActivation(this, position.Bounds);
+    }
+
+    private static void AnimateSurface(FrameworkElement surface, double initialScale, int milliseconds)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            surface.BeginAnimation(OpacityProperty, null);
+            surface.RenderTransform = Transform.Identity;
+            return;
+        }
+
+        var scale = new ScaleTransform(1, 1);
+        surface.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
+        surface.RenderTransform = scale;
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, NavigationMotion.EaseTo(1, milliseconds, initialScale));
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, NavigationMotion.EaseTo(1, milliseconds, initialScale));
+        surface.BeginAnimation(OpacityProperty, NavigationMotion.EaseTo(1, milliseconds, 0.35));
+    }
+
+    private void OnAltHoldStarted(object? sender, EventArgs e) => _ = PresentNavigationAsync(openedByAlt: true);
+
+    private void OnAltHoldEnded(object? sender, EventArgs e)
+    {
+        if (_openedByAlt && !_viewModel.IsSettingsPanelOpen)
+        {
+            HideNavigation();
+        }
+    }
+
+    private void OnNavigationEscape(object? sender, EventArgs e)
+    {
+        if (!_viewModel.IsSettingsPanelOpen && IsVisible)
+        {
+            HideNavigation();
+        }
+    }
+
+    private void OnWheelToolInvoked(object? sender, EventArgs e) => HideNavigation(animate: false);
+
+    private void KeepNavigationOnTop()
+    {
+        if (IsLoaded && IsVisible && !_navigationDismissing)
+        {
+            WindowZOrderService.PlaceTopmostNoActivate(this);
+        }
+    }
+
+    private void HideNavigation(bool animate = true)
+    {
+        if (_navigationDismissing)
+        {
+            if (!animate)
+            {
+                FinishHideNavigation();
+            }
+
+            return;
+        }
+
+        var request = ++_navigationRequest;
+        _openedByAlt = false;
+        _navigationAnchor = null;
+        if (_viewModel.IsSettingsPanelOpen)
+        {
+            _viewModel.CloseSettingsPanel();
+            return;
+        }
+
+        if (!IsVisible)
         {
             return;
         }
 
+        if (!animate || _drawingController.IsInputCaptureActive
+            || WindowState != WindowState.Normal || !SystemParameters.ClientAreaAnimation)
+        {
+            FinishHideNavigation();
+            return;
+        }
+
+        _navigationDismissing = true;
+        WindowZOrderService.SetPointerPassthrough(this, true);
+        var surface = SettingsSurface.IsVisible ? (FrameworkElement)SettingsSurface : WheelViewport;
+        var fade = NavigationMotion.EaseTo(0, 135);
+        fade.Completed += (_, _) =>
+        {
+            if (request == _navigationRequest && _navigationDismissing)
+            {
+                FinishHideNavigation();
+            }
+        };
+        surface.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void FinishHideNavigation()
+    {
         Hide();
-        WindowState = WindowState.Normal;
+        Wheel.StopEntrance();
+        Wheel.SetBackdrop(null);
+        ResetDismissal();
     }
 
-    private bool IsPointerOverToolbar(WpfMouseWheelEventArgs e)
+    private void ResetDismissal()
     {
-        if (ActualWidth <= 0)
-        {
-            return true;
-        }
-
-        var point = e.GetPosition(this);
-        return point.X >= ActualWidth - _viewModel.ToolbarWidth;
-    }
-
-    public void OpenSettingsPanel()
-    {
-        _viewModel.OpenSettingsPanel();
-        ApplyPanelWidthAndDock();
+        _navigationDismissing = false;
+        WheelViewport.BeginAnimation(OpacityProperty, null);
+        SettingsSurface.BeginAnimation(OpacityProperty, null);
+        WindowZOrderService.SetPointerPassthrough(this, false);
     }
 }

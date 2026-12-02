@@ -7,193 +7,13 @@
              d:DesignHeight="680"
              d:DesignWidth="600">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <SolidColorBrush x:Key="SettingsTextBrush" Color="#F8FAFC" />
-        <SolidColorBrush x:Key="SettingsMutedTextBrush" Color="#9FB1C5" />
-        <SolidColorBrush x:Key="SettingsFieldBrush" Color="#111827" />
-        <SolidColorBrush x:Key="SettingsFieldBorderBrush" Color="#3B82F6" />
-        <SolidColorBrush x:Key="SettingsSectionBrush" Color="#1E293B" />
-        <SolidColorBrush x:Key="SettingsSectionBorderBrush" Color="#38BDF8" />
-        <SolidColorBrush x:Key="SettingsButtonBrush" Color="#23445A" />
-        <SolidColorBrush x:Key="SettingsButtonHoverBrush" Color="#0F766E" />
-        <SolidColorBrush x:Key="SettingsButtonPressedBrush" Color="#9333EA" />
-
-        <Style TargetType="Button">
-            <Setter Property="MinHeight" Value="30" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="Margin" Value="0,0,8,0" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Background" Value="{StaticResource SettingsButtonBrush}" />
-            <Setter Property="BorderBrush" Value="#5EEAD4" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              RecognizesAccessKey="True" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{StaticResource SettingsButtonHoverBrush}" />
-                                <Setter Property="BorderBrush" Value="#FACC15" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="{StaticResource SettingsButtonPressedBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.55" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Background" Value="{StaticResource SettingsFieldBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource SettingsFieldBorderBrush}" />
-            <Setter Property="CaretBrush" Value="#FACC15" />
-            <Setter Property="SelectionBrush" Value="#0EA5E9" />
-            <Setter Property="Padding" Value="6,2" />
-        </Style>
-        <Style TargetType="ComboBox">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Background" Value="{StaticResource SettingsFieldBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource SettingsFieldBorderBrush}" />
-        </Style>
-        <Style TargetType="GroupBox">
-            <Setter Property="Margin" Value="0,0,0,12" />
-            <Setter Property="Padding" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GroupBox">
-                        <Grid SnapsToDevicePixels="True">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Border Grid.Row="0"
-                                    HorizontalAlignment="Left"
-                                    Margin="10,0,0,0"
-                                    Padding="10,3"
-                                    Background="#312E81"
-                                    BorderBrush="#A78BFA"
-                                    BorderThickness="1"
-                                    CornerRadius="6">
-                                <ContentPresenter ContentSource="Header"
-                                                  TextElement.Foreground="#F8FAFC" />
-                            </Border>
-                            <Border Grid.Row="1"
-                                    Margin="0,-1,0,0"
-                                    Padding="{TemplateBinding Padding}"
-                                    Background="{StaticResource SettingsSectionBrush}"
-                                    BorderBrush="{StaticResource SettingsSectionBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
-                                <ContentPresenter />
-                            </Border>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="TabControl">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TabControl">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <TabPanel Grid.Row="0"
-                                      Margin="0,0,0,-1"
-                                      Background="Transparent"
-                                      IsItemsHost="True" />
-                            <Border Grid.Row="1"
-                                    Background="#162033"
-                                    BorderBrush="#335A72"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="8">
-                                <ContentPresenter ContentSource="SelectedContent" />
-                            </Border>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="Margin" Value="0,0,4,0" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="TabBorder"
-                                Background="#25324A"
-                                BorderBrush="#38556A"
-                                BorderThickness="1"
-                                CornerRadius="7,7,0,0"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              TextElement.Foreground="{TemplateBinding Foreground}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="#1F5F70" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="#22D3EE" />
-                                <Setter Property="Foreground" Value="#08111A" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="ListView">
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Background" Value="#111827" />
-            <Setter Property="BorderBrush" Value="#335A72" />
-        </Style>
-        <Style TargetType="ListViewItem">
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style TargetType="GridViewColumnHeader">
-            <Setter Property="Foreground" Value="{StaticResource SettingsTextBrush}" />
-            <Setter Property="Background" Value="#26364E" />
-            <Setter Property="BorderBrush" Value="#335A72" />
-        </Style>
+        <ResourceDictionary Source="/ScreenMarker;component/Themes/SettingsControls.xaml" />
     </UserControl.Resources>
 
-    <DockPanel TextElement.Foreground="#F8FAFC">
-        <Grid DockPanel.Dock="Bottom"
-              Margin="0,12,0,0">
+    <DockPanel TextElement.Foreground="{DynamicResource GlassTextBrush}" TextElement.FontSize="13">
+        <Border DockPanel.Dock="Bottom" Margin="0,10,0,0" BorderBrush="{DynamicResource GlassDividerBrush}"
+                BorderThickness="0,1,0,0" Padding="0,10,0,0">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -201,21 +21,39 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock VerticalAlignment="Center"
-                       Foreground="{StaticResource SettingsMutedTextBrush}"
+                       Foreground="{DynamicResource GlassMutedTextBrush}"
                        Text="{Binding StatusText}"
                        TextTrimming="CharacterEllipsis" />
             <Button Grid.Column="1"
+                    Style="{StaticResource PrimarySettingsButton}"
                     Command="{Binding SaveCommand}"
                     Content="Save" />
             <Button Grid.Column="2"
+                    MinHeight="36" Padding="14,5" Style="{StaticResource GlassQuietButton}"
                     Command="{Binding ResetSettingsCommand}"
                     Content="Reset" />
         </Grid>
+        </Border>
 
         <TabControl>
-            <TabItem Header="General">
+            <TabItem Header="General" Tag="&#xE713;">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="2,14,14,14">
+                    <StackPanel Margin="1,2,8,2">
+                        <GroupBox Header="Appearance">
+                            <StackPanel>
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock VerticalAlignment="Center" Text="Theme" />
+                                    <ComboBox DockPanel.Dock="Right" Width="164" AutomationProperties.Name="Theme"
+                                              ItemsSource="{Binding AppearanceModes}" DisplayMemberPath="DisplayName"
+                                              SelectedValue="{Binding AppearanceMode}" SelectedValuePath="Value" />
+                                </DockPanel>
+                                <CheckBox Margin="0,9,0,0" Content="Use Windows accent color" IsChecked="{Binding UseWindowsAccent}" />
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Help">
+                            <Button HorizontalAlignment="Left" Content="Getting started"
+                                    Command="{Binding ShowGettingStartedCommand}" />
+                        </GroupBox>
                         <GroupBox Header="Startup">
                             <StackPanel>
                                 <CheckBox Margin="0,0,0,10"
@@ -224,7 +62,7 @@
                                 <CheckBox Margin="0,0,0,10"
                                           Content="Launch hidden"
                                           IsChecked="{Binding LaunchMinimized}" />
-                                <CheckBox Content="Hide panel to tray"
+                                <CheckBox Content="Keep running in the tray when closed"
                                           IsChecked="{Binding MinimizeToTray}" />
                             </StackPanel>
                         </GroupBox>
@@ -243,29 +81,38 @@
 
                                 <TextBlock VerticalAlignment="Center" Text="Color" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <Button Width="30" Background="#DC2626" BorderBrush="#7F1D1D" Click="OnColorSwatchClick" Tag="#FFDC2626" />
-                                    <Button Width="30" Background="#2563EB" BorderBrush="#1D4ED8" Click="OnColorSwatchClick" Tag="#FF2563EB" />
-                                    <Button Width="30" Background="#16A34A" BorderBrush="#15803D" Click="OnColorSwatchClick" Tag="#FF16A34A" />
-                                    <Button Width="30" Background="#111827" BorderBrush="#111827" Click="OnColorSwatchClick" Tag="#FF111827" />
+                                    <ItemsControl ItemsSource="{Binding PenSwatches}" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource SettingsColorSwatch}" Background="{Binding Brush}"
+                                                        Click="OnColorSwatchClick" Tag="{Binding Hex}"
+                                                        AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <TextBox Width="130"
                                              Margin="8,0,0,0"
+                                             AutomationProperties.Name="Pen color in hexadecimal"
                                              Text="{Binding PenColorHex, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
                                 <TextBlock Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center" Text="Thickness" />
-                                <Slider Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Maximum="32" Minimum="1" TickFrequency="1" Value="{Binding PenThickness}" />
+                                <Slider Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Maximum="32" Minimum="1" TickFrequency="1" AutomationProperties.Name="Pen thickness" Value="{Binding PenThickness}" />
 
                                 <TextBlock Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Center" Text="Opacity" />
-                                <Slider Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Maximum="1" Minimum="0.1" TickFrequency="0.1" Value="{Binding PenOpacity}" />
+                                <Slider Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Maximum="1" Minimum="0.1" TickFrequency="0.1" AutomationProperties.Name="Pen opacity" Value="{Binding PenOpacity}" />
                             </Grid>
                         </GroupBox>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Drawing">
+            <TabItem Header="Drawing" Tag="&#xE70F;">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="2,14,14,14">
+                    <StackPanel Margin="1,2,8,2">
                         <GroupBox Header="Freehand">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -281,11 +128,11 @@
 
                                 <CheckBox Grid.ColumnSpan="2" Content="Smoothing" IsChecked="{Binding SmoothingEnabled}" />
                                 <TextBlock Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center" Text="Smoothing" />
-                                <Slider Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Maximum="0.85" Minimum="0" TickFrequency="0.05" Value="{Binding SmoothingStrength}" />
+                                <Slider Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Maximum="0.85" Minimum="0" TickFrequency="0.05" AutomationProperties.Name="Smoothing strength" Value="{Binding SmoothingStrength}" />
                                 <TextBlock Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Center" Text="Point spacing" />
-                                <Slider Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Maximum="12" Minimum="0.75" TickFrequency="0.25" Value="{Binding MinimumPointDistance}" />
+                                <Slider Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Maximum="12" Minimum="0.75" TickFrequency="0.25" AutomationProperties.Name="Point spacing" Value="{Binding MinimumPointDistance}" />
                                 <TextBlock Grid.Row="3" Margin="0,10,0,0" VerticalAlignment="Center" Text="Undo actions" />
-                                <TextBox Grid.Row="3" Grid.Column="1" Margin="0,10,0,0" Width="90" HorizontalAlignment="Left" Text="{Binding MaximumUndoActions, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Margin="0,10,0,0" Width="90" HorizontalAlignment="Left" AutomationProperties.Name="Maximum undo actions" Text="{Binding MaximumUndoActions, UpdateSourceTrigger=PropertyChanged}" />
                             </Grid>
                         </GroupBox>
 
@@ -300,7 +147,7 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <TextBlock VerticalAlignment="Center" Text="Theme" />
-                                <ComboBox Grid.Column="1" DisplayMemberPath="DisplayName" ItemsSource="{Binding NotebookThemes}" SelectedValue="{Binding NotebookThemeId}" SelectedValuePath="Value" />
+                                <ComboBox Grid.Column="1" DisplayMemberPath="DisplayName" ItemsSource="{Binding NotebookThemes}" AutomationProperties.Name="Notebook theme" SelectedValue="{Binding NotebookThemeId}" SelectedValuePath="Value" />
                                 <CheckBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Content="Preserve drawings after exit" IsChecked="{Binding NotebookPreservesDrawings}" />
                             </Grid>
                         </GroupBox>
@@ -308,8 +155,8 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Shortcuts">
-                <DockPanel Margin="2,14,14,14">
+            <TabItem Header="Shortcuts" Tag="&#xE765;">
+                <DockPanel Margin="1,2,8,2">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" Orientation="Horizontal">
                         <Button Command="{Binding RestoreAllShortcutsCommand}" Content="Restore Defaults" />
                         <Button Command="{Binding ImportShortcutsCommand}" Content="Import" />
@@ -326,7 +173,7 @@
                                             <TextBox Width="124"
                                                      GotKeyboardFocus="OnShortcutGotKeyboardFocus"
                                                      PreviewKeyDown="OnShortcutPreviewKeyDown"
-                                                     Text="{Binding DisplayGesture, Mode=OneWay}" />
+                                                     AutomationProperties.Name="Shortcut key" Text="{Binding DisplayGesture, Mode=OneWay}" />
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -354,9 +201,9 @@
                 </DockPanel>
             </TabItem>
 
-            <TabItem Header="System">
+            <TabItem Header="System" Tag="&#xE770;">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="2,14,14,14">
+                    <StackPanel Margin="1,2,8,2">
                         <GroupBox Header="Rendering">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -370,10 +217,10 @@
                                 </Grid.RowDefinitions>
 
                                 <TextBlock VerticalAlignment="Center" Text="Quality" />
-                                <ComboBox Grid.Column="1" DisplayMemberPath="DisplayName" ItemsSource="{Binding RenderingQualities}" SelectedValue="{Binding RenderingQuality}" SelectedValuePath="Value" />
+                                <ComboBox Grid.Column="1" DisplayMemberPath="DisplayName" ItemsSource="{Binding RenderingQualities}" AutomationProperties.Name="Rendering quality" SelectedValue="{Binding RenderingQuality}" SelectedValuePath="Value" />
                                 <CheckBox Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0" Content="Prefer hardware acceleration" IsChecked="{Binding PreferHardwareAcceleration}" />
                                 <TextBlock Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Center" Text="Frame limit" />
-                                <TextBox Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Width="90" HorizontalAlignment="Left" Text="{Binding ActiveFrameRateLimit, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Width="90" HorizontalAlignment="Left" AutomationProperties.Name="Active frame rate limit" Text="{Binding ActiveFrameRateLimit, UpdateSourceTrigger=PropertyChanged}" />
                             </Grid>
                         </GroupBox>
 

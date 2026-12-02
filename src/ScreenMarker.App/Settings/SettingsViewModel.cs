@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 using ScreenMarker.App.Lifecycle;
+using ScreenMarker.App.Startup;
+using ScreenMarker.App.Themes;
 using ScreenMarker.App.ViewModels;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.Hotkeys;
@@ -34,12 +36,13 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private bool _isUpdating;
     private bool _hasHotkeyMessageTarget;
     private IntPtr _hotkeyWindowHandle;
-    private string _statusText = "Ready.";
+    private string _statusText = string.Empty;
     private bool _startWithWindows;
     private bool _launchMinimized;
     private bool _minimizeToTray;
     private bool _autoSaveSettings;
     private AppearanceMode _appearanceMode;
+    private bool _useWindowsAccent = ThemePreferenceStore.ReadUseWindowsAccent();
     private string _penColorHex = ColorRgba.Red.ToHex();
     private double _penThickness;
     private double _penOpacity;
@@ -63,7 +66,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         IStartupRegistrationService startupRegistrationService,
         SettingsPathProvider settingsPathProvider,
         ShortcutProfileService shortcutProfileService,
-        ToolRegistry toolRegistry)
+        ToolRegistry toolRegistry,
+        GettingStartedService gettingStarted)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _settingsProvider = settingsProvider ?? throw new ArgumentNullException(nameof(settingsProvider));
@@ -112,6 +116,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         ImportShortcutsCommand = new RelayCommand(ImportShortcuts);
         ExportShortcutsCommand = new RelayCommand(ExportShortcuts);
         OpenDataFolderCommand = new RelayCommand(OpenDataFolder);
+        ShowGettingStartedCommand = new RelayCommand(gettingStarted.Show);
 
         _saveTimer = new DispatcherTimer
         {
@@ -130,6 +135,24 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     public ObservableCollection<OptionItem<AppearanceMode>> AppearanceModes { get; }
 
+    public IReadOnlyList<ColorPaletteItem> PenSwatches { get; } = OverlayColorPalette.Items
+        .Where(item => item.ShortcutNumber is 1 or 2 or 6 or 3)
+        .Select(item => new ColorPaletteItem(item.ShortcutNumber, item.Name, item.Color))
+        .ToArray();
+
+    public bool UseWindowsAccent
+    {
+        get => _useWindowsAccent;
+        set
+        {
+            if (SetField(ref _useWindowsAccent, value, queueSave: false)
+                && !ThemePreferenceStore.TryWriteUseWindowsAccent(value))
+            {
+                StatusText = "The Windows accent preference could not be saved.";
+            }
+        }
+    }
+
     public ObservableCollection<OptionItem<RenderingQuality>> RenderingQualities { get; }
 
     public ObservableCollection<OptionItem<string>> NotebookThemes { get; }
@@ -145,6 +168,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public RelayCommand ImportShortcutsCommand { get; }
 
     public RelayCommand ExportShortcutsCommand { get; }
+
+    public RelayCommand ShowGettingStartedCommand { get; }
 
     public RelayCommand OpenDataFolderCommand { get; }
 
@@ -286,6 +311,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         StatusText = FormatHotkeyStatus(result);
         return result;
     }
+
+    internal void ReportRetiredShortcut() => StatusText = "Alt+G is no longer used. Choose a different shortcut.";
 
     public void SetPenColor(ColorRgba color)
     {
@@ -434,6 +461,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private void ResetSettings()
     {
         ApplyFromSettings(AppSettings.CreateDefault());
+        UseWindowsAccent = false;
         _ = SaveAsync();
     }
 
