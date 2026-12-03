@@ -1,6 +1,6 @@
 # Architecture
 
-ScreenMarker will be a Windows 11 WPF desktop application targeting .NET 10 stable. The architecture separates domain state, persistence/native services, WPF rendering, and application composition.
+Markio is a Windows 11 WPF desktop application targeting .NET 10. The solution and internal compatibility identifiers use the ScreenMarker name. The architecture separates domain state, persistence/native services, WPF rendering, and application composition.
 
 ## Project Graph
 

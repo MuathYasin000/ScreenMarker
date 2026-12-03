@@ -1,59 +1,64 @@
 <div align="center">
-  <img src="src/ScreenMarker.App/Assets/ScreenMarkerIconMaster.png" width="80" alt="">
-  <h1>ScreenMarker</h1>
-  <p><strong>Draw directly on your Windows screen.</strong></p>
-  <p>Hold Left Alt to choose a tool. Mark up a presentation, sketch over an app, or open a ruled notebook.</p>
+  <img src="src/ScreenMarker.App/Assets/ScreenMarkerIconMaster.png" width="72" alt="">
+  <h1>Markio</h1>
+  <p><strong>Draw directly on your Windows 11 screen.</strong></p>
+  <p>Mark up a presentation, point to a detail, or sketch an idea in a ruled notebook.</p>
   <p>
     <a href="#quick-start">Quick start</a> ·
-    <a href="#preview">Preview</a> ·
-    <a href="#build-and-test">Build and test</a>
+    <a href="#watch-the-trailer">Watch the trailer</a> ·
+    <a href="#build-on-windows">Build on Windows</a>
   </p>
-  <img src="docs/images/wheel-light.png" width="318" alt="The ScreenMarker wheel in light mode, with the Rectangle tool highlighted">
-  <img src="docs/images/wheel-dark.png" width="318" alt="The ScreenMarker wheel in dark mode, showing the six tools, color swatches, and stroke widths">
+  <img src="docs/media/markio/hero.webp" width="960" alt="A violet and apricot glass ink stroke suspended above two transparent panels">
 </div>
 
-## Quick start
+## See Markio in action
 
-1. Launch ScreenMarker on Windows 11. The first-run guide includes a practice canvas.
-2. Hold **Left Alt** and click a tool anywhere in its wedge. Drag on the screen to draw.
-3. Press **Esc** to exit drawing and return keyboard focus to the previous app.
-
-The gear in the center opens Settings. The notification-area icon gives you access to the wheel, drawings, and app controls. If you are starting with this repository, follow the [Windows build steps](#build-and-test).
-
-| While drawing | Control |
+| **Tools at your pointer** | **Draw over any ordinary app window** |
 | --- | --- |
-| Choose a color | **1–9** |
-| Change stroke width | **Mouse wheel** |
-| Switch to Pen or Eraser | **Alt+D** or **Alt+E** |
-| Undo or redo | **Alt+F** or **Alt+Z** |
-| Toggle Notebook | **Alt+V** |
-
-The wheel also includes Line, Arrow, Rectangle, Clear, and Exit Drawing. You can customize global shortcuts in **Settings → Shortcuts**.
-
-## Preview
-
-The Liquid Glass theme pairs cool porcelain and ink violet with apricot highlights. It supports light and dark mode, Windows accent colors, and system accessibility preferences.
-
-<p align="center">
-  <img src="docs/images/getting-started.png" width="700" alt="The first-run guide introduces the Alt wheel alongside violet artwork showing a handwritten annotation">
-</p>
+| ![Markio’s glass wheel showing drawing tools, nine colors, and stroke widths](docs/media/markio/tool-wheel.webp) | ![Orange ink underlining a presentation title, with an arrow pointing to an outlined card](docs/media/markio/screen-annotation.webp) |
+| Hold **Left Alt** to open the wheel. Choose the pen, eraser, line, arrow, or rectangle. | Highlight a detail during a walkthrough. **Esc** returns keyboard focus to the previous app. |
+| **Think on a ruled page** | **Try your first stroke** |
+| ![A ruled notebook showing three hand-drawn boxes connected by arrows](docs/media/markio/notebook.webp) | ![The Markio getting-started guide introducing on-screen annotation](docs/media/markio/getting-started.webp) |
+| Press **Alt+V** to open Notebook mode and sketch a flow. | The first-run guide has an isolated practice canvas. Reopen it from Settings at any time. |
 
 <details>
-<summary>See the practice canvas, Settings, and tray menu</summary>
+<summary>See Settings and the practice canvas</summary>
 
-<p align="center">
-  <img src="docs/images/practice-dark.png" width="700" alt="The dark-mode practice page with a handwritten stroke">
-</p>
-<p align="center">
-  <img src="docs/images/settings-dark.png" width="488" alt="Expanded Settings in dark mode">
-  <img src="docs/images/tray-dark.png" width="158" alt="Tray menu with Resume Drawing, Settings, Clear Drawings, and Exit">
-</p>
+| **Settings** | **Practice canvas** |
+| --- | --- |
+| ![Markio Settings showing theme, startup, and behavior controls](docs/media/markio/settings.webp) | ![Markio’s practice canvas with a curved apricot stroke](docs/media/markio/practice.webp) |
+| Choose Light, Dark, or System, use the Windows accent, and customize shortcuts. | Try the controls before drawing over your desktop. |
 
 </details>
 
-## Build and test
+## Quick start
 
-Use **Windows 11 x64** and the **.NET 10 SDK** specified in [global.json](global.json).
+1. Launch **Markio** on Windows 11.
+2. Hold **Left Alt** and click a tool anywhere in its wedge. Release Alt and drag to draw.
+3. Press **Esc** to leave drawing mode.
+
+The gear at the center opens **Settings**. The notification-area icon offers Resume Drawing, Settings, Clear Drawings, and Exit.
+
+| Action | Default control |
+| --- | --- |
+| Open the tool wheel | Hold **Left Alt** |
+| Pen / Eraser | **Alt+D** / **Alt+E** |
+| Choose a quick color while drawing | **1–9** |
+| Adjust stroke width while drawing | **Mouse wheel** |
+| Undo / Redo | **Alt+F** / **Alt+Z** |
+| Toggle Notebook | **Alt+V** |
+
+## Watch the trailer
+
+<a href="docs/media/markio/trailer-preview.mp4"><img src="docs/media/markio/trailer-cover.webp" width="560" alt="Watch the Markio trailer. The title card reads Markio — Draw directly on your screen."></a>
+
+[Trailer MP4](docs/media/markio/trailer-preview.mp4) · [English captions](docs/media/markio/trailer.en-US.vtt) · [English audio description](docs/media/markio/trailer-audio-description.en-US.mp3) · [Full-resolution media kit](https://github.com/MuathYasin000/ScreenMarker/releases/tag/markio-1.2.0-media)
+
+Music by Scott Buckley. [Track and license details](docs/media/markio/trailer-music-credit.txt)
+
+## Build on Windows
+
+Use **Windows 11 x64** and the **.NET 10 SDK** specified in [global.json](global.json). The repository and solution use the original ScreenMarker name.
 
 ```powershell
 git clone https://github.com/MuathYasin000/ScreenMarker.git
@@ -66,10 +71,8 @@ dotnet test ScreenMarker.sln -c Release
 .\scripts\publish-portable.ps1
 ```
 
-The portable build writes `ScreenMarker.exe` to `artifacts/publish/win-x64/`. See the [release guide](docs/RELEASE.md) for MSI and MSIX packaging.
+The portable build writes `ScreenMarker.exe` to `artifacts/publish/win-x64/`.
 
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md) and [development setup](docs/DEVELOPMENT.md)
-- [Testing](docs/TESTING.md) and the [manual checklist](docs/MANUAL_TEST_CHECKLIST.md)
-- [Implementation status](docs/progress/IMPLEMENTATION_STATUS.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md)
+- [Testing](docs/TESTING.md) · [Manual checklist](docs/MANUAL_TEST_CHECKLIST.md)
+- [Release and Microsoft Store packaging](docs/RELEASE.md) · [Store listing copy and media guide](docs/STORE_MEDIA.md)

@@ -2,7 +2,7 @@
 
 ## Release Goals
 
-The completed ScreenMarker release must provide:
+A Markio release must provide:
 
 - A Release build with zero errors.
 - Passing automated tests.
@@ -42,15 +42,17 @@ The executable uses a multi-size icon with a luminous ink stroke on a violet til
 
 ## Microsoft Store packaging
 
-Use the package identity and publisher values from Partner Center when preparing a paid listing. Run the packaging script in Windows PowerShell with the Windows SDK installed.
+Use the package identity, publisher values, and reserved app name from Partner Center when preparing a paid listing. Run the packaging script in Windows PowerShell with the Windows SDK installed.
 
 ```powershell
-.\scripts\package-store.ps1 -IdentityName 'PartnerCenter.PackageName' -Publisher 'CN=PartnerCenterPublisherId' -PublisherDisplayName 'Publisher name' -PackageVersion '1.1.0.0'
+.\scripts\package-store.ps1 -IdentityName 'PartnerCenter.PackageName' -Publisher 'CN=PartnerCenterPublisherId' -PublisherDisplayName 'Publisher name' -AppDisplayName 'Reserved app name' -PackageVersion '1.1.0.0'
 ```
 
 The script emits an unsigned self-contained x64 MSIX in `artifacts/store/`. The Store route provides Microsoft-hosted distribution, updates, and paid price tiers. The Store submission needs the real identity and price selection. [Microsoft Store distribution](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/choose-distribution-path) · [MSIX pricing and availability](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/price-and-availability)
 
 Before submitting, sign a test build for a clean Windows environment and verify install, upgrade, uninstall, the first-run guide, tray, hotkeys, and overlays. Verify startup registration under package identity, since the portable app uses the per-user Run key. Validate the package with the Windows App Certification Kit and fill out the Store's full-trust capability declaration for desktop annotation. [MSIX packaging for desktop apps](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-manual-conversion)
+
+See the [Store listing copy and media guide](STORE_MEDIA.md) for the description, screenshots, artwork, and trailer files.
 
 ## Installer Strategy
 

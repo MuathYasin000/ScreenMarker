@@ -3183,6 +3183,7 @@ ScreenMarker now opens a three-page guide on first interactive launch. The guide
 - In three paired runs of the isolated tray-start probe, median private memory was 54.42 MiB before the changes and 51.13 MiB after them. Settings is built when opened, and the common glass capture path writes directly into a 42×42 bitmap.
 - The 109 automated tests passed. Windows probes checked navigation, drawing, the guide's buttons, isolated ink, completion persistence, and Settings replay.
 - Windows SDK MakeAppx created the x64 MSIX with the preview identity and new logo assets. Final Partner Center identity, installed-package startup verification, and certification are pending.
+- The Store packaging script accepts the reserved app name for both manifest display-name fields.
 
 ### Porcelain, ink violet, and apricot theme
 
@@ -3196,3 +3197,15 @@ The shared theme now gives light and dark surfaces different edge highlights and
 The README opens with light and dark wheel screenshots, a three-step quick start, and a gallery of the guide, Settings, and tray. The build section links to the Windows SDK requirements, portable publish instructions, and release documentation.
 
 - Before publishing, the Release build passed with zero warnings, all 109 automated tests passed, and all five smoke modes exited successfully.
+
+### Markio app name
+
+The first-run guide, Settings heading, tray, dialogs, shortcut exports, and Windows product metadata display Markio. The settings directory, startup registration key, and single-instance identifiers use their original values to preserve compatibility.
+
+### Markio GitHub gallery and media kit
+
+The repository landing page now uses the Markio name, real screenshots of the wheel, drawing, notebook, and first-run guide, plus the final trailer and its English accessibility tracks. The linked media kit includes the full-resolution artwork and Store listing copy. The release scripts and published app branding retain the existing ScreenMarker compatibility identifiers.
+
+- The Release build passed with zero warnings. All 109 automated tests and five app smoke modes passed.
+- The desktop checker passed the wheel focus, drawing, onboarding, and tray checks on one display at 100% DPI. The placement calculation passed at 100%, 125%, 150%, and 200%.
+- All 20 media kit entries matched their source files by SHA-256 after packaging.
