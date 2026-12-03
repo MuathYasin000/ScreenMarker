@@ -133,7 +133,7 @@ public partial class MainWindow : Window
         if (!result.Succeeded)
         {
             GlassNotice.ShowMessage(
-                "ScreenMarker Shortcut Conflict",
+                $"{_viewModel.ProductName} Shortcut Conflict",
                 string.Join(Environment.NewLine, result.Failures.Select(failure => $"{failure.ActionId}: {failure.Gesture} - {failure.Message}")),
                 MessageBoxImage.Warning);
         }

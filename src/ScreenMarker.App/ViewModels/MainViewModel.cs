@@ -32,7 +32,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         var renderingDiagnostics = renderingDiagnosticsProvider.Capture();
 
-        ProductName = screenMarkerIdentity.ProductName;
         VersionText = $"Version {screenMarkerIdentity.DisplayVersion}";
         StatusText = "Ready.";
         RenderingTierText = $"WPF rendering tier {renderingDiagnostics.Tier}";
@@ -67,7 +66,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public string ProductName { get; }
+    public string ProductName => ScreenMarkerIdentity.DisplayName;
 
     public string VersionText { get; }
 

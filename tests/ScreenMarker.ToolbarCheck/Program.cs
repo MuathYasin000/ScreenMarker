@@ -330,6 +330,9 @@ internal static class Program
         guide.Show();
         await SettleAsync();
         var welcome = app.Windows.OfType<GettingStartedWindow>().Single();
+        Require(welcome.Title == "Getting started with Markio" && ((TextBlock)welcome.FindName("BrandName")).Text == "Markio"
+            && ((TextBlock)welcome.FindName("Description")).Text.Contains("When Markio is tucked away", StringComparison.Ordinal),
+            "The first-run guide did not show Markio consistently.");
         VerifyThemeContrast(app);
         var hwnd = new WindowInteropHelper(welcome).Handle;
         Require(GetForegroundWindow() == hwnd && !toolbar.IsVisible, "The guide did not open as the first foreground window.");
@@ -391,6 +394,8 @@ internal static class Program
         Require(!reloaded.ShouldShow, "The completed guide would reappear at next launch.");
         toolbar.OpenSettingsPanel();
         await SettleAsync();
+        Require(toolbar.Title == "Markio" && Visuals<TextBlock>(toolbar).Any(text => text.Text == "Markio Settings"),
+            "The Settings panel did not display Markio.");
         viewModel.Settings.ShowGettingStartedCommand.Execute(null);
         await SettleAsync();
         var replay = app.Windows.OfType<GettingStartedWindow>().Single();
@@ -580,6 +585,7 @@ internal static class Program
         var tray = services.GetRequiredService<TrayIconService>();
         tray.Initialize(AppSettings.CreateDefault());
         var menu = tray.ContextMenu ?? throw new InvalidOperationException("The tray menu was not created.");
+        Require(menu.AccessibleName == "Markio", "The tray menu did not use the Markio name.");
         var workArea = Bounds(foreground);
         var center = new Drawing.Point(workArea.Left + workArea.Width / 2, workArea.Top + workArea.Height / 2);
         Require(SetCursorPos(center.X, center.Y), "Could not position the test cursor.");
@@ -622,7 +628,7 @@ internal static class Program
             }
         };
         timer.Start();
-        GlassNotice.ShowMessage("ScreenMarker Shortcut Conflict",
+        GlassNotice.ShowMessage("Markio Shortcut Conflict",
             "Redo (Alt+Z) could not be registered because another app is using it.", MessageBoxImage.Warning);
         await completion.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Console.WriteLine("PASS: The four-action notification-area menu and native-caption notice both rendered.");

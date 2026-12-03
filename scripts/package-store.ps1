@@ -8,7 +8,9 @@ param(
     [string]$PublisherDisplayName,
     [Parameter(Mandatory = $true)]
     [version]$PackageVersion,
-    [string]$Destination
+    [string]$Destination,
+    [ValidateNotNullOrEmpty()]
+    [string]$AppDisplayName
 )
 
 $ErrorActionPreference = 'Stop'
@@ -82,6 +84,10 @@ $manifest.Package.Identity.SetAttribute('Name', $IdentityName)
 $manifest.Package.Identity.SetAttribute('Publisher', $Publisher)
 $manifest.Package.Identity.SetAttribute('Version', $PackageVersion.ToString())
 $manifest.Package.Properties.PublisherDisplayName = $PublisherDisplayName
+if ($AppDisplayName) {
+    $manifest.Package.Properties.DisplayName = $AppDisplayName
+    $manifest.Package.Applications.Application.VisualElements.SetAttribute('DisplayName', $AppDisplayName)
+}
 $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
 
 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Destination))

@@ -31,7 +31,7 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Image Width="36" Height="36" Source="/ScreenMarker;component/Assets/ScreenMarkerIconMaster.png"
                                IsHitTestVisible="False" Margin="0,0,10,0" />
-                        <TextBlock VerticalAlignment="Center" Text="Settings" FontSize="25" FontWeight="SemiBold"
+                        <TextBlock VerticalAlignment="Center" Text="{Binding ProductName, StringFormat='{}{0} Settings'}" FontSize="25" FontWeight="SemiBold"
                                    AutomationProperties.HeadingLevel="Level1" />
                     </StackPanel>
                     <Button Grid.Column="1" x:Name="CloseSettingsButton"

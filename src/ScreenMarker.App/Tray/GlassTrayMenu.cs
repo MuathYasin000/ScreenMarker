@@ -4,6 +4,7 @@ using System.Windows;
 using ScreenMarker.App.Native;
 using ScreenMarker.App.Navigation;
 using ScreenMarker.App.Themes;
+using ScreenMarker.Core.Application;
 using ScreenMarker.Core.Settings;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
@@ -23,7 +24,7 @@ internal sealed class GlassTrayMenu : Forms.ContextMenuStrip
     {
         _mode = mode;
         _glassRenderer = new MenuRenderer(_glyphFont);
-        AccessibleName = "ScreenMarker";
+        AccessibleName = ScreenMarkerIdentity.DisplayName;
         ShowImageMargin = false;
         ShowCheckMargin = false;
         Font = _menuFont;

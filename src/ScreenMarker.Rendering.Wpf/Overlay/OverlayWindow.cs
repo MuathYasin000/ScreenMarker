@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ScreenMarker.Core.Application;
 using ScreenMarker.Rendering.Wpf.Monitors;
 using ScreenMarker.Rendering.Wpf.Native;
 using ScreenMarker.Rendering.Wpf.Notebook;
@@ -38,7 +39,7 @@ public sealed class OverlayWindow : Window
         WindowStyle = WindowStyle.None;
         Focusable = false;
         IsHitTestVisible = false;
-        Title = "ScreenMarker Overlay";
+        Title = $"{ScreenMarkerIdentity.DisplayName} Overlay";
         _contentRoot = new Grid
         {
             Background = IdleInputBrush,

@@ -6,7 +6,7 @@
          IgnorableNamespaces="uap uap10 rescap">
   <Identity Name="ScreenMarker.Preview" Publisher="CN=ScreenMarker Development" Version="1.0.0.0" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>ScreenMarker</DisplayName>
+    <DisplayName>Markio</DisplayName>
     <PublisherDisplayName>ScreenMarker Development</PublisherDisplayName>
     <Description>Annotate your screen with a pen, shapes, and notebook mode.</Description>
     <Logo>StoreAssets\StoreLogo.png</Logo>
@@ -20,7 +20,7 @@
   <Applications>
     <Application Id="ScreenMarker" Executable="ScreenMarker.exe"
                  uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
-      <uap:VisualElements DisplayName="ScreenMarker"
+      <uap:VisualElements DisplayName="Markio"
                           Description="Draw on your screen without leaving the app in front of you."
                           BackgroundColor="transparent"
                           Square44x44Logo="StoreAssets\Square44x44Logo.png"

@@ -6,6 +6,9 @@ public sealed record ScreenMarkerIdentity(
     string SettingsDirectoryName,
     Version Version)
 {
+    public const string DisplayName = "Markio";
+
+    // Keep legacy identifiers for profiles, startup registrations, and the single-instance channel.
     public static ScreenMarkerIdentity Current { get; } = new(
         ProductName: "ScreenMarker",
         CompanyName: "ScreenMarker",

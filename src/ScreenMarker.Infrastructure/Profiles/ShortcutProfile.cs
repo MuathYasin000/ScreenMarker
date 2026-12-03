@@ -1,3 +1,4 @@
+using ScreenMarker.Core.Application;
 using ScreenMarker.Core.Hotkeys;
 
 namespace ScreenMarker.Infrastructure.Profiles;
@@ -8,7 +9,7 @@ public sealed record ShortcutProfile
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
 
-    public string ProfileName { get; init; } = "ScreenMarker Shortcuts";
+    public string ProfileName { get; init; } = $"{ScreenMarkerIdentity.DisplayName} Shortcuts";
 
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 

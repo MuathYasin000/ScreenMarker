@@ -2,7 +2,8 @@
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Getting started with ScreenMarker" Width="814" Height="516" MinWidth="468" MinHeight="330"
+        xmlns:branding="clr-namespace:ScreenMarker.Core.Application;assembly=ScreenMarker.Core"
+        Width="814" Height="516" MinWidth="468" MinHeight="330"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Icon="/ScreenMarker;component/Assets/ScreenMarkerIconMaster.png"
         Background="{DynamicResource GlassPanelBrush}" Foreground="{DynamicResource GlassTextBrush}"
@@ -68,7 +69,8 @@
                 </Viewbox>
                 <StackPanel Margin="20,19,0,0" VerticalAlignment="Top" HorizontalAlignment="Left" Orientation="Horizontal">
                     <Image Width="35" Height="35" Source="/ScreenMarker;component/Assets/ScreenMarkerIconMaster.png" IsHitTestVisible="False" />
-                    <TextBlock Margin="8,0,0,0" FontSize="16" FontWeight="SemiBold" Text="ScreenMarker"
+                    <TextBlock x:Name="BrandName" Margin="8,0,0,0" FontSize="16" FontWeight="SemiBold"
+                               Text="{x:Static branding:ScreenMarkerIdentity.DisplayName}"
                                VerticalAlignment="Center" Foreground="{DynamicResource GuideArtworkTextBrush}" />
                 </StackPanel>
             </Grid>

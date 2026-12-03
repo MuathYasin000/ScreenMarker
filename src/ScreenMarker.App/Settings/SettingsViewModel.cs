@@ -7,6 +7,7 @@ using ScreenMarker.App.Lifecycle;
 using ScreenMarker.App.Startup;
 using ScreenMarker.App.Themes;
 using ScreenMarker.App.ViewModels;
+using ScreenMarker.Core.Application;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.Hotkeys;
 using ScreenMarker.Core.Settings;
@@ -534,7 +535,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         try
         {
             var shortcuts = ShortcutRows.ToDictionary(row => row.ActionId, row => row.Gesture, StringComparer.OrdinalIgnoreCase);
-            File.WriteAllText(dialog.FileName, _shortcutProfileService.Export("ScreenMarker Shortcuts", shortcuts));
+            File.WriteAllText(dialog.FileName, _shortcutProfileService.Export($"{ScreenMarkerIdentity.DisplayName} Shortcuts", shortcuts));
             StatusText = "Exported shortcut profile.";
         }
         catch (IOException ex)

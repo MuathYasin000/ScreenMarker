@@ -11,6 +11,7 @@ using ScreenMarker.App.Lifecycle;
 using ScreenMarker.App.Settings;
 using ScreenMarker.App.Startup;
 using ScreenMarker.App.Tray;
+using ScreenMarker.Core.Application;
 using ScreenMarker.Core.Drawing;
 using ScreenMarker.Core.Settings;
 using ScreenMarker.Infrastructure.Diagnostics;
@@ -170,8 +171,8 @@ public partial class App : System.Windows.Application
             else
             {
                 GlassNotice.ShowMessage(
-                    "ScreenMarker Startup Error",
-                    $"ScreenMarker could not start.{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                    $"{ScreenMarkerIdentity.DisplayName} Startup Error",
+                    $"{ScreenMarkerIdentity.DisplayName} could not start.{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                     MessageBoxImage.Error);
             }
 
@@ -233,7 +234,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex) when (IsRecoverableDiagnosticsFailure(ex))
         {
-            Debug.WriteLine($"ScreenMarker diagnostics logging failed: {ex.Message}");
+            Debug.WriteLine($"{ScreenMarkerIdentity.DisplayName} diagnostics logging failed: {ex.Message}");
         }
     }
 
@@ -259,7 +260,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex) when (IsRecoverableDiagnosticsFailure(ex))
         {
-            Debug.WriteLine($"ScreenMarker startup failure logging failed: {ex.Message}");
+            Debug.WriteLine($"{ScreenMarkerIdentity.DisplayName} startup failure logging failed: {ex.Message}");
         }
     }
 

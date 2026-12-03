@@ -3,6 +3,7 @@ using DrawingIcon = System.Drawing.Icon;
 using DrawingSystemIcons = System.Drawing.SystemIcons;
 using Forms = System.Windows.Forms;
 using ScreenMarker.App.Lifecycle;
+using ScreenMarker.Core.Application;
 using ScreenMarker.Core.Settings;
 using ScreenMarker.Rendering.Wpf.Input;
 
@@ -52,7 +53,7 @@ public sealed class TrayIconService : IDisposable
         {
             ContextMenuStrip = _contextMenu,
             Icon = _trayIcon,
-            Text = "ScreenMarker",
+            Text = ScreenMarkerIdentity.DisplayName,
             Visible = true,
         };
 

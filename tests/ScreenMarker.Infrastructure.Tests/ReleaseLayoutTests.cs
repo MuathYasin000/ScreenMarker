@@ -50,7 +50,8 @@ public sealed class ReleaseLayoutTests
         Assert.Equal("1.0.0", properties["Version"]);
         Assert.Equal("1.0.0.0", properties["FileVersion"]);
         Assert.Equal("false", properties["IncludeSourceRevisionInInformationalVersion"]);
-        Assert.Equal("ScreenMarker", properties["Product"]);
+        Assert.Equal("Markio", properties["Product"]);
+        Assert.Equal("Markio", properties["AssemblyTitle"]);
         Assert.Equal(@"Assets\ScreenMarker.ico", properties["ApplicationIcon"]);
     }
 

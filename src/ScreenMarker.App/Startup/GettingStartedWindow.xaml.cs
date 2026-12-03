@@ -3,6 +3,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using ScreenMarker.App.Native;
 using ScreenMarker.App.Navigation;
+using ScreenMarker.Core.Application;
 using ScreenMarker.Core.Hotkeys;
 using ScreenMarker.Core.Tools;
 
@@ -18,6 +19,7 @@ internal partial class GettingStartedWindow : Window
     internal GettingStartedWindow(bool isDark, IReadOnlyDictionary<string, HotkeyGesture> shortcuts)
     {
         InitializeComponent();
+        Title = $"Getting started with {ScreenMarkerIdentity.DisplayName}";
         _isDark = isDark;
         _penHint = shortcuts.TryGetValue(ToolIds.Freehand, out var pen) && pen.IsGlobal
             ? $"{pen} for Pen  ·  Esc to exit drawing"
@@ -87,7 +89,7 @@ internal partial class GettingStartedWindow : Window
         (Heading.Text, Description.Text, Keys.Text) = page switch
         {
             0 => ("Mark up your screen",
-                "Draw over a window, point out a detail, or open a notebook. When ScreenMarker is tucked away, find it in the Windows notification area.",
+                $"Draw over a window, point out a detail, or open a notebook. When {ScreenMarkerIdentity.DisplayName} is tucked away, find it in the Windows notification area.",
                 "Hold Left Alt to open the tool wheel"),
             1 => ("Pick a tool and draw",
                 "Hold Left Alt, then click a tool anywhere in its slice. Drag on the screen to draw. Open the gear in the middle of the wheel to change shortcuts and appearance.",

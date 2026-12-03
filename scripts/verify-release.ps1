@@ -41,7 +41,7 @@ if ($settingsFiles.Count -gt 0) {
 }
 
 $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($executablePath)
-if ($versionInfo.ProductName -ne 'ScreenMarker') {
+if ($versionInfo.ProductName -ne 'Markio') {
     throw "Unexpected product metadata on published executable: '$($versionInfo.ProductName)'"
 }
 
